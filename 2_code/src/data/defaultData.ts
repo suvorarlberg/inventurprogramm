@@ -32,7 +32,6 @@ export const CATEGORIES: CategoryInfo[] = [
 ];
 
 export const DEFAULT_ALLOWED_MEMBERS: string[] = [
-  'Vorname27 Nachname27',
   'Vorname01 Nachname01',
   'Vorname02 Nachname02',
   'Vorname03 Nachname03',
@@ -40,26 +39,27 @@ export const DEFAULT_ALLOWED_MEMBERS: string[] = [
   'Vorname05 Nachname05',
   'Vorname06 Nachname06',
   'Vorname07 Nachname07',
+  'Vorname08 Nachname08',
+  'Vorname09 Nachname09',
   'Vorname10 Nachname10',
+  'Vorname11 Nachname11',
   'Vorname12 Nachname12',
   'Vorname13 Nachname13',
   'Vorname14 Nachname14',
   'Vorname15 Nachname15',
-  'Vorname17 Nachname17',
   'Vorname16 Nachname16',
+  'Vorname17 Nachname17',
   'Vorname18 Nachname18',
   'Vorname19 Nachname19',
   'Vorname20 Nachname20',
   'Vorname21 Nachname21',
-  'Vorname09 Nachname09',
   'Vorname22 Nachname22',
   'Vorname23 Nachname23',
+  'Vorname24 Nachname24',
   'Vorname25 Nachname25',
   'Vorname26 Nachname26',
-  'Vorname24 Nachname24',
+  'Vorname27 Nachname27',
   'Vorname28 Nachname28',
-  'Vorname11 Nachname11',
-  'Vorname08 Nachname08',
 ];
 
 /**
@@ -130,7 +130,6 @@ export function generateRandomMemberPassword(): string {
 }
 
 const INITIAL_PASSWORDS_BY_NAME: Record<string, string> = {
-  'Vorname27 Nachname27': 'SU-XXXX-XXXX',
   'Vorname01 Nachname01': 'SU-XXXX-XXXX',
   'Vorname02 Nachname02': 'SU-XXXX-XXXX',
   'Vorname03 Nachname03': 'SU-XXXX-XXXX',
@@ -138,26 +137,27 @@ const INITIAL_PASSWORDS_BY_NAME: Record<string, string> = {
   'Vorname05 Nachname05': 'SU-XXXX-XXXX',
   'Vorname06 Nachname06': 'SU-XXXX-XXXX',
   'Vorname07 Nachname07': 'SU-XXXX-XXXX',
+  'Vorname08 Nachname08': 'SU-XXXX-XXXX',
+  'Vorname09 Nachname09': 'SU-XXXX-XXXX',
   'Vorname10 Nachname10': 'SU-XXXX-XXXX',
+  'Vorname11 Nachname11': 'SU-XXXX-XXXX',
   'Vorname12 Nachname12': 'SU-XXXX-XXXX',
   'Vorname13 Nachname13': 'SU-XXXX-XXXX',
   'Vorname14 Nachname14': 'SU-XXXX-XXXX',
   'Vorname15 Nachname15': 'SU-XXXX-XXXX',
-  'Vorname17 Nachname17': 'SU-XXXX-XXXX',
   'Vorname16 Nachname16': 'SU-XXXX-XXXX',
+  'Vorname17 Nachname17': 'SU-XXXX-XXXX',
   'Vorname18 Nachname18': 'SU-XXXX-XXXX',
   'Vorname19 Nachname19': 'SU-XXXX-XXXX',
   'Vorname20 Nachname20': 'SU-XXXX-XXXX',
   'Vorname21 Nachname21': 'SU-XXXX-XXXX',
-  'Vorname09 Nachname09': 'SU-XXXX-XXXX',
   'Vorname22 Nachname22': 'SU-XXXX-XXXX',
   'Vorname23 Nachname23': 'SU-XXXX-XXXX',
+  'Vorname24 Nachname24': 'SU-XXXX-XXXX',
   'Vorname25 Nachname25': 'SU-XXXX-XXXX',
   'Vorname26 Nachname26': 'SU-XXXX-XXXX',
-  'Vorname24 Nachname24': 'SU-XXXX-XXXX',
+  'Vorname27 Nachname27': 'SU-XXXX-XXXX',
   'Vorname28 Nachname28': 'SU-XXXX-XXXX',
-  'Vorname11 Nachname11': 'SU-XXXX-XXXX',
-  'Vorname08 Nachname08': 'SU-XXXX-XXXX',
 };
 
 export const DEFAULT_MEMBER_ACCOUNTS: MemberAccount[] = DEFAULT_ALLOWED_MEMBERS.map((name) => ({
@@ -168,7 +168,8 @@ export const DEFAULT_MEMBER_ACCOUNTS: MemberAccount[] = DEFAULT_ALLOWED_MEMBERS.
 
 /**
  * Stellt sicher, dass für jeden Namen in `allowedMembers` ein vollständiger `MemberAccount`
- * (mit Benutzername nach Schema vorname1-vorname2.nachname@schuelerunion.at und Passwort) existiert.
+ * (mit Benutzername nach Schema vorname1-vorname2.nachname@schuelerunion.at und Passwort) existiert
+ * und gibt die Liste alphabetisch sortiert zurück.
  */
 export function reconcileMemberAccounts(
   allowedMembers: string[],
@@ -195,22 +196,28 @@ export function reconcileMemberAccounts(
     }
   }
 
-  return names.map((rawName) => {
-    const cleanName = rawName.trim();
-    const existing = accountMap.get(cleanName.toLowerCase());
-    if (existing) {
+  return names
+    .map((rawName) => {
+      const cleanName = rawName.trim();
+      const existing = accountMap.get(cleanName.toLowerCase());
+      if (existing) {
+        return {
+          name: cleanName,
+          username: buildMemberUsername(cleanName),
+          password:
+            existing.password ||
+            INITIAL_PASSWORDS_BY_NAME[cleanName] ||
+            generateRandomMemberPassword(),
+        };
+      }
       return {
         name: cleanName,
         username: buildMemberUsername(cleanName),
-        password: existing.password || INITIAL_PASSWORDS_BY_NAME[cleanName] || generateRandomMemberPassword(),
+        password:
+          INITIAL_PASSWORDS_BY_NAME[cleanName] || generateRandomMemberPassword(),
       };
-    }
-    return {
-      name: cleanName,
-      username: buildMemberUsername(cleanName),
-      password: INITIAL_PASSWORDS_BY_NAME[cleanName] || generateRandomMemberPassword(),
-    };
-  });
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
