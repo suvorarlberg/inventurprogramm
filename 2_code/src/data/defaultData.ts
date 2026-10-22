@@ -65,7 +65,8 @@ export const DEFAULT_ALLOWED_MEMBERS: string[] = [
 /**
  * Erzeugt aus einem Vor- und Nachnamen den Benutzernamen nach dem Schema:
  * vorname.nachname@schuelerunion.at
- * (Bei Bindestrich-Namen oder Doppelnamen: vorname1.vorname2.nachname@schuelerunion.at)
+ * (Bei Doppelnamen / Bindestrich im Vor- oder Nachnamen:
+ *  vorname1-vorname2.nachname@schuelerunion.at bzw. vorname.nachname1-nachname2@schuelerunion.at)
  */
 export function buildMemberUsername(fullName: string): string {
   const cleaned = fullName
@@ -78,12 +79,21 @@ export function buildMemberUsername(fullName: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-  const parts = cleaned
-    .split(/[\s.-]+/)
-    .map((p) => p.replace(/[^a-z0-9]/g, ''))
+  const words = cleaned
+    .split(/\s+/)
+    .map((w) => w.replace(/[^a-z0-9-]+/g, '').replace(/-+/g, '-').replace(/^-|-$/g, ''))
     .filter(Boolean);
 
-  return `${parts.join('.')}@schuelerunion.at`;
+  if (words.length === 0) {
+    return 'mitglied@schuelerunion.at';
+  }
+  if (words.length === 1) {
+    return `${words[0]}@schuelerunion.at`;
+  }
+
+  const lastName = words[words.length - 1];
+  const firstNames = words.slice(0, -1).join('-');
+  return `${firstNames}.${lastName}@schuelerunion.at`;
 }
 
 /**
@@ -104,15 +114,19 @@ export function normalizeUsernameForComparison(rawUsername: string): string {
 }
 
 /**
- * Erzeugt ein gut lesbares zufälliges 8-stelliges Passwort für neu angelegte Personen.
+ * Erzeugt ein gut lesbares zufälliges Passwort für neu angelegte Personen.
  */
 export function generateRandomMemberPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  let result = 'SU-';
-  for (let i = 0; i < 6; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  let part1 = '';
+  let part2 = '';
+  for (let i = 0; i < 4; i++) {
+    part1 += chars.charAt(Math.floor(Math.random() * chars.length));
   }
-  return result;
+  for (let i = 0; i < 2; i++) {
+    part2 += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `SU-${part1}-${part2}`;
 }
 
 const INITIAL_PASSWORDS_BY_NAME: Record<string, string> = {
@@ -154,7 +168,7 @@ export const DEFAULT_MEMBER_ACCOUNTS: MemberAccount[] = DEFAULT_ALLOWED_MEMBERS.
 
 /**
  * Stellt sicher, dass für jeden Namen in `allowedMembers` ein vollständiger `MemberAccount`
- * (mit Benutzername und Passwort) existiert.
+ * (mit Benutzername nach Schema vorname1-vorname2.nachname@schuelerunion.at und Passwort) existiert.
  */
 export function reconcileMemberAccounts(
   allowedMembers: string[],
@@ -174,7 +188,7 @@ export function reconcileMemberAccounts(
       if (acc && acc.name) {
         accountMap.set(acc.name.trim().toLowerCase(), {
           name: acc.name.trim(),
-          username: acc.username?.trim() || buildMemberUsername(acc.name),
+          username: buildMemberUsername(acc.name),
           password: acc.password?.trim() || generateRandomMemberPassword(),
         });
       }
@@ -187,7 +201,7 @@ export function reconcileMemberAccounts(
     if (existing) {
       return {
         name: cleanName,
-        username: existing.username || buildMemberUsername(cleanName),
+        username: buildMemberUsername(cleanName),
         password: existing.password || INITIAL_PASSWORDS_BY_NAME[cleanName] || generateRandomMemberPassword(),
       };
     }
