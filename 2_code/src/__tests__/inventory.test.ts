@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_ITEMS } from '../data/defaultData';
+import {
+  DEFAULT_ITEMS,
+  DEFAULT_MEMBER_ACCOUNTS,
+  buildMemberUsername,
+  normalizeUsernameForComparison,
+} from '../data/defaultData';
 import { InventoryItem } from '../types';
 import { formatStockDisplay, toPrimaryUnitQuantity } from '../utils/units';
 import { parseFreeTextBlock } from '../utils/textParser';
@@ -207,3 +212,30 @@ describe('CSV / Excel Export & Import für die Erstinventur', () => {
     expect(lichterkette.category).toBe('cat-deko-partybedarf');
   });
 });
+
+describe('Mitglieder-Login & Benutzernamen-Format (@schuelerunion.at)', () => {
+  it('erzeugt vorname.nachname@schuelerunion.at inkl. Bindestrich-Auflösung und Doppel-Nachnamen', () => {
+    expect(buildMemberUsername('Vorname07 Nachname07')).toBe('vorname07.nachname07@schuelerunion.at');
+    expect(buildMemberUsername('Vorname05 Nachname05')).toBe('vorname05.nachname05@schuelerunion.at');
+    expect(buildMemberUsername('Vorname28 Nachname28')).toBe('vorname28.nachname28@schuelerunion.at');
+    expect(buildMemberUsername('Vorname27 Nachname27')).toBe('vorname27.nachname27@schuelerunion.at');
+    expect(buildMemberUsername('Max Müller-Lüdenscheidt')).toBe(
+      'max.mueller.luedenscheidt@schuelerunion.at'
+    );
+  });
+
+  it('normalisiert Umlaute beim Login-Vergleich flexibel', () => {
+    expect(normalizeUsernameForComparison('vorname27.nachname27@schuelerunion.at')).toBe(
+      'vorname27.nachname27@schuelerunion.at'
+    );
+  });
+
+  it('enthält alle 28 berechtigten Mitglieder mit individuellem Zufallspasswort', () => {
+    expect(DEFAULT_MEMBER_ACCOUNTS.length).toBe(28);
+    for (const acc of DEFAULT_MEMBER_ACCOUNTS) {
+      expect(acc.username.endsWith('@schuelerunion.at')).toBe(true);
+      expect(acc.password.length).toBeGreaterThanOrEqual(8);
+    }
+  });
+});
+

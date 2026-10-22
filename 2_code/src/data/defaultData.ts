@@ -1,4 +1,10 @@
-import { CategoryInfo, InventoryItem, AppSettings, InventoryTransaction } from '../types';
+import {
+  CategoryInfo,
+  InventoryItem,
+  AppSettings,
+  InventoryTransaction,
+  MemberAccount,
+} from '../types';
 
 export const CATEGORIES: CategoryInfo[] = [
   {
@@ -56,11 +62,150 @@ export const DEFAULT_ALLOWED_MEMBERS: string[] = [
   'Vorname08 Nachname08',
 ];
 
+/**
+ * Erzeugt aus einem Vor- und Nachnamen den Benutzernamen nach dem Schema:
+ * vorname.nachname@schuelerunion.at
+ * (Bei Bindestrich-Namen oder Doppelnamen: vorname1.vorname2.nachname@schuelerunion.at)
+ */
+export function buildMemberUsername(fullName: string): string {
+  const cleaned = fullName
+    .trim()
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  const parts = cleaned
+    .split(/[\s.-]+/)
+    .map((p) => p.replace(/[^a-z0-9]/g, ''))
+    .filter(Boolean);
+
+  return `${parts.join('.')}@schuelerunion.at`;
+}
+
+/**
+ * Normalisiert einen eingegebenen Benutzernamen für den Login-Vergleich
+ * (damit z. B. sowohl "vorname27.nachname27@schuelerunion.at" als auch "vorname27.nachname27@schuelerunion.at" akzeptiert wird).
+ */
+export function normalizeUsernameForComparison(rawUsername: string): string {
+  return rawUsername
+    .trim()
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '');
+}
+
+/**
+ * Erzeugt ein gut lesbares zufälliges 8-stelliges Passwort für neu angelegte Personen.
+ */
+export function generateRandomMemberPassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  let result = 'SU-';
+  for (let i = 0; i < 6; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
+const INITIAL_PASSWORDS_BY_NAME: Record<string, string> = {
+  'Vorname27 Nachname27': 'SU-XXXX-XXXX',
+  'Vorname01 Nachname01': 'SU-XXXX-XXXX',
+  'Vorname02 Nachname02': 'SU-XXXX-XXXX',
+  'Vorname03 Nachname03': 'SU-XXXX-XXXX',
+  'Vorname04 Nachname04': 'SU-XXXX-XXXX',
+  'Vorname05 Nachname05': 'SU-XXXX-XXXX',
+  'Vorname06 Nachname06': 'SU-XXXX-XXXX',
+  'Vorname07 Nachname07': 'SU-XXXX-XXXX',
+  'Vorname10 Nachname10': 'SU-XXXX-XXXX',
+  'Vorname12 Nachname12': 'SU-XXXX-XXXX',
+  'Vorname13 Nachname13': 'SU-XXXX-XXXX',
+  'Vorname14 Nachname14': 'SU-XXXX-XXXX',
+  'Vorname15 Nachname15': 'SU-XXXX-XXXX',
+  'Vorname17 Nachname17': 'SU-XXXX-XXXX',
+  'Vorname16 Nachname16': 'SU-XXXX-XXXX',
+  'Vorname18 Nachname18': 'SU-XXXX-XXXX',
+  'Vorname19 Nachname19': 'SU-XXXX-XXXX',
+  'Vorname20 Nachname20': 'SU-XXXX-XXXX',
+  'Vorname21 Nachname21': 'SU-XXXX-XXXX',
+  'Vorname09 Nachname09': 'SU-XXXX-XXXX',
+  'Vorname22 Nachname22': 'SU-XXXX-XXXX',
+  'Vorname23 Nachname23': 'SU-XXXX-XXXX',
+  'Vorname25 Nachname25': 'SU-XXXX-XXXX',
+  'Vorname26 Nachname26': 'SU-XXXX-XXXX',
+  'Vorname24 Nachname24': 'SU-XXXX-XXXX',
+  'Vorname28 Nachname28': 'SU-XXXX-XXXX',
+  'Vorname11 Nachname11': 'SU-XXXX-XXXX',
+  'Vorname08 Nachname08': 'SU-XXXX-XXXX',
+};
+
+export const DEFAULT_MEMBER_ACCOUNTS: MemberAccount[] = DEFAULT_ALLOWED_MEMBERS.map((name) => ({
+  name,
+  username: buildMemberUsername(name),
+  password: INITIAL_PASSWORDS_BY_NAME[name] || 'SU-XXXX-XXXX',
+}));
+
+/**
+ * Stellt sicher, dass für jeden Namen in `allowedMembers` ein vollständiger `MemberAccount`
+ * (mit Benutzername und Passwort) existiert.
+ */
+export function reconcileMemberAccounts(
+  allowedMembers: string[],
+  existingAccounts?: MemberAccount[]
+): MemberAccount[] {
+  const names =
+    Array.isArray(allowedMembers) && allowedMembers.length > 0
+      ? allowedMembers
+      : DEFAULT_ALLOWED_MEMBERS;
+  const accountMap = new Map<string, MemberAccount>();
+
+  for (const def of DEFAULT_MEMBER_ACCOUNTS) {
+    accountMap.set(def.name.trim().toLowerCase(), def);
+  }
+  if (Array.isArray(existingAccounts)) {
+    for (const acc of existingAccounts) {
+      if (acc && acc.name) {
+        accountMap.set(acc.name.trim().toLowerCase(), {
+          name: acc.name.trim(),
+          username: acc.username?.trim() || buildMemberUsername(acc.name),
+          password: acc.password?.trim() || generateRandomMemberPassword(),
+        });
+      }
+    }
+  }
+
+  return names.map((rawName) => {
+    const cleanName = rawName.trim();
+    const existing = accountMap.get(cleanName.toLowerCase());
+    if (existing) {
+      return {
+        name: cleanName,
+        username: existing.username || buildMemberUsername(cleanName),
+        password: existing.password || INITIAL_PASSWORDS_BY_NAME[cleanName] || generateRandomMemberPassword(),
+      };
+    }
+    return {
+      name: cleanName,
+      username: buildMemberUsername(cleanName),
+      password: INITIAL_PASSWORDS_BY_NAME[cleanName] || generateRandomMemberPassword(),
+    };
+  });
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
   clubName: 'Vereinskeller',
   adminPassword: 'admin',
   adminEmail: '',
   allowedMembers: DEFAULT_ALLOWED_MEMBERS,
+  memberAccounts: DEFAULT_MEMBER_ACCOUNTS,
+  projectLists: [],
   supabaseUrl: import.meta.env.VITE_SUPABASE_URL || 'https://zdduvvluqairhnbdbunk.supabase.co',
   supabaseAnonKey:
     import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_CEjKQudAlYxYtTvykEwDxw_E4KvyUhC',
