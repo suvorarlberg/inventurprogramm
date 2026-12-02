@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { MaintenanceGate } from './components/MaintenanceGate';
 import './index.css';
 
 if ('serviceWorker' in navigator) {
@@ -13,7 +14,9 @@ if ('serviceWorker' in navigator) {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      <MaintenanceGate>
+        <App />
+      </MaintenanceGate>
     </ErrorBoundary>
   </React.StrictMode>
 );
