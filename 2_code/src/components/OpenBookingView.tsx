@@ -701,22 +701,22 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
     withdraw: {
       title: 'Entnehmen (Aus dem Keller holen)',
       subtitle: 'Wähle Artikel aus der Liste oder füge einen Textblock ein.',
-      badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-      buttonClass: 'bg-rose-500 hover:bg-rose-400 text-slate-950 shadow-rose-500/25',
+      badgeClass: 'bg-transparent text-fg border-control',
+      buttonClass: 'bg-accent-500 hover:bg-accent-400 text-on-accent',
       actionText: 'Entnahme jetzt buchen',
     },
     return: {
       title: 'Zurückgeben (Reste & Leihgeräte einräumen)',
       subtitle: 'Gib nicht verbrauchte Reste oder ausgeliehenes Equipment zurück (max. ausgeliehene Menge).',
-      badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-      buttonClass: 'bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-sky-500/25',
+      badgeClass: 'bg-transparent text-fg border-control',
+      buttonClass: 'bg-accent-500 hover:bg-accent-400 text-on-accent',
       actionText: 'Rückgabe jetzt buchen',
     },
     restock: {
       title: 'Befüllen / Einkauf einbuchen',
       subtitle: 'Trage neu gekaufte Getränke, Materialien oder Anschaffungen ein.',
-      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-      buttonClass: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/25',
+      badgeClass: 'bg-transparent text-fg border-control',
+      buttonClass: 'bg-accent-500 hover:bg-accent-400 text-on-accent',
       actionText: 'Einkauf / Befüllung buchen',
     },
   }[mode];
@@ -725,23 +725,23 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
     <div className="space-y-5 pb-36">
       {/* Erfolgs-Banner */}
       {successBanner && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 shadow-lg animate-fade-in">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-lg bg-accent-500/20 border border-ok text-ok animate-fade-in">
+          <CheckCircle2 className="w-5 h-5 text-ok shrink-0" />
           <span className="text-sm font-medium">{successBanner}</span>
         </div>
       )}
 
       {/* Warn-Banner (z. B. fehlender Pflichtname oder Rückgabe-Limit erreicht) */}
       {warningBanner && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-200 shadow-lg animate-fade-in">
-          <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-lg bg-warn/20 border border-warn text-warn animate-fade-in">
+          <AlertCircle className="w-5 h-5 text-warn shrink-0" />
           <span className="text-sm font-medium">{warningBanner}</span>
         </div>
       )}
 
       {!canBook && !canRestock && (
-        <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 flex items-center gap-2.5">
-          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="p-3.5 rounded-lg bg-warn/15 border border-warn text-xs text-warn flex items-center gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-warn shrink-0" />
           <span>
             <strong>Nur-Lese-Ansicht:</strong> Dein Account ist für das Einsehen des Kellerbestands freigeschaltet. Ein-/Ausbuchungen und Nachbestellungen sind für deinen Account deaktiviert.
           </span>
@@ -750,21 +750,21 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
 
       {/* 1. Haupt-Modus-Umschalter: Entnehmen | Zurückgeben | Befüllen */}
       {(canBook || canRestock) && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-2 shadow-lg">
-          <div className="flex flex-wrap sm:grid sm:grid-flow-col sm:auto-cols-fr gap-1.5">
+        <div>
+          <div className="grid grid-flow-col auto-cols-fr gap-1.5">
             {canBook && (
               <button
                 onClick={() => {
                   setMode('withdraw');
                   setActiveReturnTxId(null);
                 }}
-                className={`flex-1 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm transition cursor-pointer ${
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[15px] leading-tight transition-colors cursor-pointer ${
                   mode === 'withdraw'
-                    ? 'bg-rose-500 text-slate-950 shadow-lg shadow-rose-500/25'
-                    : 'text-slate-300 hover:bg-slate-800'
+                    ? 'border-accent-500 bg-accent-500 font-semibold text-on-accent hover:bg-accent-400'
+                    : 'border-control font-medium text-fg hover:bg-raised'
                 }`}
               >
-                <ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                <ArrowUpRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />
                 <span>Entnehmen</span>
               </button>
             )}
@@ -772,20 +772,20 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
             {canBook && (
               <button
                 onClick={() => setMode('return')}
-                className={`flex-1 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm transition cursor-pointer ${
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[15px] leading-tight transition-colors cursor-pointer ${
                   mode === 'return'
-                    ? 'bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25'
-                    : 'text-slate-300 hover:bg-slate-800'
+                    ? 'border-accent-500 bg-accent-500 font-semibold text-on-accent hover:bg-accent-400'
+                    : 'border-control font-medium text-fg hover:bg-raised'
                 }`}
               >
-                <ArrowDownLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                <ArrowDownLeft className="hidden h-4 w-4 sm:block" aria-hidden="true" />
                 <span>Zurückgeben</span>
                 {recentWithdrawals.length > 0 && (
                   <span
                     className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                       mode === 'return'
-                        ? 'bg-slate-950 text-sky-300'
-                        : 'bg-sky-500/20 text-sky-300'
+                        ? 'bg-page text-fg'
+                        : 'bg-accent-500/20 text-fg'
                     }`}
                   >
                     {recentWithdrawals.length}
@@ -800,14 +800,14 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                   setMode('restock');
                   setActiveReturnTxId(null);
                 }}
-                className={`flex-1 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm transition cursor-pointer ${
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[15px] leading-tight transition-colors cursor-pointer ${
                   mode === 'restock'
-                    ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25'
-                    : 'text-slate-300 hover:bg-slate-800'
+                    ? 'border-accent-500 bg-accent-500 font-semibold text-on-accent hover:bg-accent-400'
+                    : 'border-control font-medium text-fg hover:bg-raised'
                 }`}
               >
-                <PackagePlus className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span>Befüllen / Einkauf (Nachbestellen)</span>
+                <PackagePlus className="hidden h-4 w-4 sm:block" aria-hidden="true" />
+                <span>Befüllen</span>
               </button>
             )}
           </div>
@@ -816,18 +816,18 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
 
       {/* Spezial-Bereich bei "Zurückgeben": Frühere Entnahme / Event auswählen */}
       {mode === 'return' && (
-        <div className="bg-slate-900/90 border border-sky-500/30 rounded-2xl p-4 space-y-3">
+        <div className="bg-panel border border-control rounded-lg p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <RotateCcw className="w-5 h-5 text-sky-400" />
-              <h2 className="font-semibold text-white text-sm sm:text-base">
+              <RotateCcw className="w-5 h-5 text-fg" />
+              <h2 className="font-semibold text-fg text-sm sm:text-base">
                 Event- & Ausleih-Rückgabe (Reste nach Veranstaltung einbuchen)
               </h2>
             </div>
             {activeReturnTx && (
               <button
                 onClick={() => setActiveReturnTxId(null)}
-                className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
+                className="text-xs text-muted hover:text-fg underline cursor-pointer"
               >
                 Zurück zur Übersicht
               </button>
@@ -836,12 +836,12 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
 
           {!activeReturnTx ? (
             recentWithdrawals.length === 0 ? (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted">
                 Aktuell gibt es keine offenen Entnahmen. Du kannst nur Artikel zurückgeben, die zuvor entnommen wurden. Neues / zusätzliches Inventar kannst du jederzeit über „Befüllen / Einkauf“ hinzufügen.
               </p>
             ) : (
               <div className="space-y-2">
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-fg">
                   Tippe auf eine frühere Entnahme, um direkt einzutragen, was davon übrig geblieben oder zurückgebracht wurde:
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -849,20 +849,20 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                     <button
                       key={tx.id}
                       onClick={() => initEventReturn(tx.id)}
-                      className="flex items-center justify-between p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-sky-500/50 text-left transition cursor-pointer group"
+                      className="flex items-center justify-between p-3 rounded-lg bg-raised hover:bg-raised border border-control hover:border-control text-left transition cursor-pointer group"
                     >
                       <div className="min-w-0 pr-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm text-sky-300 truncate">
+                          <span className="font-semibold text-sm text-fg truncate">
                             {tx.eventName || 'Entnahme'}
                           </span>
                           {tx.personName && (
-                            <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-raised text-fg">
                               {tx.personName}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-400 mt-0.5 truncate">
+                        <p className="text-xs text-muted mt-0.5 truncate">
                           {new Date(tx.timestamp).toLocaleDateString('de-DE', {
                             day: '2-digit',
                             month: '2-digit',
@@ -872,7 +872,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                           • {tx.items.length} Position(en)
                         </p>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-400 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-muted group-hover:text-fg shrink-0" />
                     </button>
                   ))}
                 </div>
@@ -880,16 +880,16 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
             )
           ) : (
             /* Aktiver Event-Rückgabe-Assistent */
-            <div className="space-y-4 pt-2 border-t border-slate-800">
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-sky-500/10 border border-sky-500/20 rounded-xl p-3">
+            <div className="space-y-4 pt-2 border-t border-line">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-accent-500/10 border border-control rounded-lg p-3">
                 <div>
-                  <span className="text-xs text-sky-300 font-medium">Ausgewählte Entnahme:</span>
-                  <h3 className="font-bold text-white text-sm sm:text-base">
+                  <span className="text-xs text-fg font-medium">Ausgewählte Entnahme:</span>
+                  <h3 className="font-bold text-fg text-sm sm:text-base">
                     {activeReturnTx.eventName || 'Entnahme'}{' '}
                     {activeReturnTx.personName ? `(${activeReturnTx.personName})` : ''}
                   </h3>
                 </div>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-muted">
                   Vom {new Date(activeReturnTx.timestamp).toLocaleString('de-DE')}
                 </span>
               </div>
@@ -911,28 +911,28 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                   return (
                     <div
                       key={line.itemId}
-                      className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="p-3 rounded-lg bg-page border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm text-white">{line.itemName}</span>
+                          <span className="font-semibold text-sm text-fg">{line.itemName}</span>
                           {catalogItem?.isReturnable && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent-500/20 text-fg border border-control">
                               Leihgerät
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        <p className="text-xs text-muted mt-0.5">
                           Damals entnommen:{' '}
-                          <strong className="text-slate-200">
+                          <strong className="text-fg">
                             {formatEnteredAmount(line.enteredAmount, line.enteredUnit)}
                           </strong>
                           {alreadyRet > 0 && catalogItem && (
-                            <span className="text-emerald-400 ml-2">
+                            <span className="text-ok ml-2">
                               (Bereits zurück: {formatGermanNumber(alreadyRet)} {catalogItem.unit})
                             </span>
                           )}
-                          <span className="text-sky-300 ml-2">
+                          <span className="text-fg ml-2">
                             • Max. rückgebbar: {formatEnteredAmount(maxInCurrentUnit, currentReturn.unit)}
                           </span>
                         </p>
@@ -950,8 +950,8 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                           }
                           className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
                             currentReturn.amount === 0
-                              ? 'bg-rose-500/20 border-rose-500/50 text-rose-200'
-                              : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                              ? 'bg-no/20 border-no text-no'
+                              : 'bg-panel border-control text-muted hover:text-fg'
                           }`}
                         >
                           Verbraucht (0)
@@ -972,8 +972,8 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                             className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
                               currentReturn.amount === openPrimary &&
                               currentReturn.unit === catalogItem.unit
-                                ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
-                                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                                ? 'bg-accent-500/20 border-ok text-ok'
+                                : 'bg-panel border-control text-muted hover:text-fg'
                             }`}
                           >
                             Alles zurück ({formatGermanNumber(openPrimary)} {catalogItem.unit})
@@ -981,8 +981,8 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                         )}
 
                         {/* Manuelle Rückgabemenge + Einheit */}
-                        <div className="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
-                          <span className="text-xs text-slate-400">Zurück:</span>
+                        <div className="flex items-center gap-1 bg-panel border border-control rounded-lg px-2 py-1">
+                          <span className="text-xs text-muted">Zurück:</span>
                           <input
                             type="number"
                             min="0"
@@ -1008,7 +1008,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                 },
                               }));
                             }}
-                            className="w-16 bg-transparent text-right font-semibold text-sm text-white focus:outline-none"
+                            className="w-16 bg-transparent text-right font-semibold text-sm text-fg focus:outline-none"
                           />
                           {catalogItem?.subUnit ? (
                             <select
@@ -1028,13 +1028,13 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                   },
                                 }));
                               }}
-                              className="bg-slate-800 text-xs text-sky-300 rounded px-1.5 py-0.5 border border-slate-700"
+                              className="bg-raised text-xs text-fg rounded px-1.5 py-0.5 border border-control"
                             >
                               <option value={catalogItem.unit}>{catalogItem.unit}</option>
                               <option value={catalogItem.subUnit}>{catalogItem.subUnit}</option>
                             </select>
                           ) : (
-                            <span className="text-xs text-slate-300">
+                            <span className="text-xs text-fg">
                               {currentReturn.unit}
                             </span>
                           )}
@@ -1049,14 +1049,14 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveReturnTxId(null)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium cursor-pointer"
+                  className="px-4 py-2.5 rounded-lg bg-raised hover:bg-raised text-fg text-sm font-medium cursor-pointer"
                 >
                   Abbrechen
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmEventReturn}
-                  className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/25 cursor-pointer"
+                  className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm cursor-pointer"
                 >
                   <Check className="w-4 h-4 stroke-[2.5]" />
                   <span>Rückgabe für dieses Event abschließen</span>
@@ -1068,37 +1068,37 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
       )}
 
       {/* 2. Umschalter zwischen "Kategorisierte Klick-Liste" und "Textblock einfügen" */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl p-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-panel border border-line rounded-lg p-3.5">
         <div>
           <span
             className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full border mb-1 ${modeConfig.badgeClass}`}
           >
             {modeConfig.title}
           </span>
-          <p className="text-xs text-slate-400">{modeConfig.subtitle}</p>
+          <p className="text-xs text-muted">{modeConfig.subtitle}</p>
         </div>
 
-        <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800 self-start sm:self-auto w-full sm:w-auto">
+        <div className="flex bg-page p-1 rounded-lg border border-line self-start sm:self-auto w-full sm:w-auto">
           <button
             onClick={() => setInputMethod('list')}
             className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
               inputMethod === 'list'
-                ? 'bg-slate-800 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-raised text-fg'
+                : 'text-muted hover:text-fg'
             }`}
           >
-            <ListChecks className="w-4 h-4 text-sky-400" />
+            <ListChecks className="w-4 h-4 text-fg" />
             <span>Klick-Liste (+/-)</span>
           </button>
           <button
             onClick={() => setInputMethod('text')}
             className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
               inputMethod === 'text'
-                ? 'bg-slate-800 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-raised text-fg'
+                : 'text-muted hover:text-fg'
             }`}
           >
-            <FileText className="w-4 h-4 text-amber-400" />
+            <FileText className="w-4 h-4 text-warn" />
             <span>Textblock einfügen</span>
           </button>
         </div>
@@ -1106,14 +1106,14 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
 
       {/* EINGABEMETHODE B: Intelligenter Textblock-Parser */}
       {inputMethod === 'text' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+        <div className="bg-panel border border-line rounded-lg p-4 sm:p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="font-bold text-white text-base flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400" />
+              <h3 className="font-bold text-fg text-base flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-warn" />
                 <span>Textblock einfügen & automatisch erkennen</span>
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Füge einfach eine WhatsApp-Nachricht oder Liste ein. Mengen, Einheiten (z. B. Kisten, Flaschen, halbe Rollen) und Artikel werden automatisch erkannt.
               </p>
             </div>
@@ -1127,7 +1127,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                     'Fürs Sommerfest:\n3 Kisten Bier, 2 Kisten Cola, 6 Flaschen Wasser, 1,5 Rollen Gaffa-Tape, halbe Packung Servietten, 2x Bierzeltgarnitur'
                   )
                 }
-                className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 cursor-pointer"
+                className="text-[11px] px-2.5 py-1 rounded-lg bg-raised hover:bg-raised text-fg border border-control cursor-pointer"
               >
                 Beispiel-Text einfügen
               </button>
@@ -1139,11 +1139,11 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
             onChange={(e) => setFreeText(e.target.value)}
             rows={4}
             placeholder="Beispiel: Fürs Sommerfest: 2 Kisten Bier, 5 Flaschen Cola, 1,5 Rollen Gaffa, 1x Kabeltrommel ..."
-            className="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none p-3.5 text-sm text-white placeholder:text-slate-500"
+            className="w-full rounded-lg bg-page border border-control focus:border-fg focus:outline-none p-3.5 text-sm text-fg placeholder:text-muted"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-muted">
               Lokale Offline-Erkennung aktiv (funktioniert auch ohne Internet im Keller).
             </span>
             {settings.aiApiKey && (
@@ -1151,7 +1151,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                 type="button"
                 onClick={handleRunAiParser}
                 disabled={isAiLoading || !freeText.trim()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-medium cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-warn/20 hover:bg-warn/30 border border-warn text-warn text-xs font-medium cursor-pointer disabled:opacity-50"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{isAiLoading ? 'KI analysiert...' : 'Zusätzlich mit KI prüfen'}</span>
@@ -1161,8 +1161,8 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
 
           {/* Vorschau der erkannten Artikel */}
           {parsedPreview.length > 0 && (
-            <div className="space-y-3 pt-3 border-t border-slate-800">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <div className="space-y-3 pt-3 border-t border-line">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted">
                 Erkannte Positionen ({parsedPreview.filter((p) => p.matchedItem).length} von{' '}
                 {parsedPreview.length} zugeordnet)
               </h4>
@@ -1171,15 +1171,15 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                 {parsedPreview.map((entry, idx) => (
                   <div
                     key={idx}
-                    className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                    className={`p-3 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
                       entry.matchedItem
-                        ? 'bg-slate-950/90 border-slate-800'
-                        : 'bg-amber-500/10 border-amber-500/30'
+                        ? 'bg-page border-line'
+                        : 'bg-warn/10 border-warn'
                     }`}
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-slate-400 italic">„{entry.rawSegment}“</span>
+                        <span className="text-xs text-muted italic">„{entry.rawSegment}“</span>
                       </div>
                       {/* Manuelle Artikel-Zuordnung per Dropdown möglich */}
                       <div className="flex items-center gap-2">
@@ -1202,7 +1202,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                               )
                             );
                           }}
-                          className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-medium text-white"
+                          className="bg-panel border border-control rounded-lg px-2.5 py-1 text-xs sm:text-sm font-medium text-fg"
                         >
                           <option value="">-- Artikel manuell wählen --</option>
                           {items.map((it) => (
@@ -1247,7 +1247,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                               )
                             );
                           }}
-                          className="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-right text-sm font-bold text-white"
+                          className="w-16 bg-panel border border-control rounded-lg px-2 py-1 text-right text-sm font-bold text-fg"
                         />
 
                         {entry.matchedItem.subUnit ? (
@@ -1269,7 +1269,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                 )
                               );
                             }}
-                            className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-sky-300 font-medium"
+                            className="bg-panel border border-control rounded-lg px-2 py-1 text-xs text-fg font-medium"
                           >
                             <option value={entry.matchedItem.unit}>{entry.matchedItem.unit}</option>
                             <option value={entry.matchedItem.subUnit}>
@@ -1277,7 +1277,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                             </option>
                           </select>
                         ) : (
-                          <span className="text-xs text-slate-300 font-medium px-1">
+                          <span className="text-xs text-fg font-medium px-1">
                             {pluralizeUnit(entry.unit, entry.amount)}
                           </span>
                         )}
@@ -1292,7 +1292,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                   type="button"
                   onClick={applyParsedItemsToCart}
                   disabled={!parsedPreview.some((p) => p.matchedItem && p.amount > 0)}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 cursor-pointer disabled:opacity-40"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm cursor-pointer disabled:opacity-40"
                 >
                   <Check className="w-4 h-4 stroke-[2.5]" />
                   <span>Erkannte Artikel in Auswahl übernehmen</span>
@@ -1311,10 +1311,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
             <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
               <button
                 onClick={() => setSelectedCategory('all')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                   selectedCategory === 'all'
-                    ? 'bg-white text-slate-950 shadow'
-                    : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                    ? 'bg-white text-on-accent'
+                    : 'bg-panel text-fg border border-line hover:bg-raised'
                 }`}
               >
                 Alle ({items.length})
@@ -1325,10 +1325,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                   <button
                     key={cat.id}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                       selectedCategory === cat.id
-                        ? 'bg-sky-500 text-slate-950 shadow'
-                        : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                        ? 'bg-accent-500 text-on-accent'
+                        : 'bg-panel text-fg border border-line hover:bg-raised'
                     }`}
                   >
                     {cat.shortLabel || cat.label} ({count})
@@ -1339,19 +1339,19 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
 
             <div className="flex gap-2 flex-1">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Artikel oder Stellplatz suchen (z. B. Bier, GER-E0-P01)..."
-                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-sky-500 focus:outline-none text-sm text-white placeholder:text-slate-500"
+                  className="w-full pl-9 pr-8 py-2 rounded-lg bg-panel border border-line focus:border-fg focus:outline-none text-sm text-fg placeholder:text-muted"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted hover:text-fg cursor-pointer"
                   >
                     ✕
                   </button>
@@ -1360,10 +1360,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
               <button
                 type="button"
                 onClick={() => setGlobalScannerOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 transition"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent-500/15 hover:bg-accent-500/25 border border-control text-fg text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 transition"
                 title="Stellplatz-QR-Code scannen oder Regal auswählen, um Artikel zu filtern oder nachträglich zuzuweisen"
               >
-                <QrCode className="w-4 h-4 text-sky-400" />
+                <QrCode className="w-4 h-4 text-fg" />
                 <span>Stellplatz-QR</span>
               </button>
             </div>
@@ -1371,13 +1371,13 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
 
           {/* Artikel-Karten */}
           {filteredItems.length === 0 ? (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-              <p className="font-semibold text-white text-sm sm:text-base">
+            <div className="bg-panel border border-line rounded-lg p-8 text-center space-y-2">
+              <p className="font-semibold text-fg text-sm sm:text-base">
                 {items.length === 0
                   ? 'Noch keine Artikel im Vereinskeller angelegt.'
                   : 'Keine Artikel für diesen Filter gefunden.'}
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted">
                 {items.length === 0
                   ? 'Wechsle oben auf „Admin / Inventur“, um deine eigenen Artikel anzulegen oder per CSV/Excel zu importieren.'
                   : 'Probiere eine andere Kategorie oder ändere deinen Suchbegriff.'}
@@ -1401,26 +1401,26 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`p-3.5 sm:p-4 rounded-2xl border transition flex flex-col justify-between gap-3 ${
+                  className={`p-3.5 sm:p-4 rounded-lg border transition flex flex-col justify-between gap-3 ${
                     inCartAmount > 0
-                      ? 'bg-slate-900 border-sky-500/70 shadow-lg shadow-sky-500/10'
-                      : 'bg-slate-900/70 border-slate-800/90 hover:border-slate-700'
+                      ? 'bg-panel border-control'
+                      : 'bg-panel border-line hover:border-control'
                   }`}
                 >
                   {/* Oberer Teil: Titel, Badges & Aktueller Bestand */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="font-bold text-white text-sm sm:text-base leading-snug">
+                        <h3 className="font-bold text-fg text-sm sm:text-base leading-snug">
                           {item.name}
                         </h3>
                         {item.isReturnable && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent-500/15 text-fg border border-control">
                             Leihgerät
                           </span>
                         )}
                         {isLowStock && (
-                          <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/15 text-warn border border-warn">
                             <AlertCircle className="w-3 h-3" />
                             Knapp
                           </span>
@@ -1443,9 +1443,9 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                               if (status === 'expired') {
                                 return (
                                   <span
-                                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 group-hover:bg-rose-500/30 transition"
+                                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-no/20 text-no border border-no group-hover:bg-no/30 transition"
                                   >
-                                    <AlertTriangle className="w-3 h-3 text-rose-400 shrink-0" />
+                                    <AlertTriangle className="w-3 h-3 text-no shrink-0" />
                                     <span>MHD abgelaufen ({formatted})</span>
                                   </span>
                                 );
@@ -1453,18 +1453,18 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                               if (status === 'warning') {
                                 return (
                                   <span
-                                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 group-hover:bg-amber-500/30 transition"
+                                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn group-hover:bg-warn/30 transition"
                                   >
-                                    <Clock className="w-3 h-3 text-amber-400 shrink-0" />
+                                    <Clock className="w-3 h-3 text-warn shrink-0" />
                                     <span>MHD {days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} T.`} ({formatted})</span>
                                   </span>
                                 );
                               }
                               return (
                                 <span
-                                  className="flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 group-hover:border-sky-500/50 group-hover:text-white transition"
+                                  className="flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-raised text-fg border border-control group-hover:border-control group-hover:text-fg transition"
                                 >
-                                  <Calendar className="w-3 h-3 text-sky-400 shrink-0" />
+                                  <Calendar className="w-3 h-3 text-fg shrink-0" />
                                   <span>MHD: {formatted}</span>
                                 </span>
                               );
@@ -1478,10 +1478,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                               setMhdEditingItem(item);
                               setMhdDateDraft('');
                             }}
-                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-sky-300 border border-slate-700/60 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-raised hover:bg-raised text-muted hover:text-fg border border-control transition cursor-pointer"
                             title="Ablaufdatum / MHD für diesen Artikel eintragen"
                           >
-                            <Calendar className="w-3 h-3 text-sky-400 shrink-0" />
+                            <Calendar className="w-3 h-3 text-fg shrink-0" />
                             <span>+ MHD</span>
                           </button>
                         )}
@@ -1495,10 +1495,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                               e.stopPropagation();
                               setLocationEditingItem(item);
                             }}
-                            className="inline-flex items-center gap-1 text-xs text-slate-300 hover:text-sky-300 bg-slate-950/80 hover:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-800 hover:border-sky-500/40 transition cursor-pointer text-left"
+                            className="inline-flex items-center gap-1 text-xs text-fg hover:text-fg bg-page hover:bg-raised px-2 py-0.5 rounded-lg border border-line hover:border-control transition cursor-pointer text-left"
                             title="Stellplatz ändern oder per QR-Code scannen"
                           >
-                            <MapPin className="w-3 h-3 text-sky-400 shrink-0" />
+                            <MapPin className="w-3 h-3 text-fg shrink-0" />
                             <span>{item.location}</span>
                           </button>
                         ) : (
@@ -1508,10 +1508,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                               e.stopPropagation();
                               setLocationEditingItem(item);
                             }}
-                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-sky-300 border border-slate-700/60 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-raised hover:bg-raised text-muted hover:text-fg border border-control transition cursor-pointer"
                             title="Stellplatz per QR-Scan oder Auswahl zuweisen"
                           >
-                            <QrCode className="w-3 h-3 text-sky-400 shrink-0" />
+                            <QrCode className="w-3 h-3 text-fg shrink-0" />
                             <span>+ Stellplatz / QR</span>
                           </button>
                         )}
@@ -1537,10 +1537,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                       [item.id]: !isBoxExpanded,
                                     }));
                                   }}
-                                  className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-warn/20 hover:bg-warn/30 text-warn border border-warn transition cursor-pointer"
                                   title="Kisten-Inhalt / Unterartikel ein- oder ausblenden"
                                 >
-                                  <Box className="w-3 h-3 text-amber-400 shrink-0" />
+                                  <Box className="w-3 h-3 text-warn shrink-0" />
                                   <span>{subItems.length} Unterartikel</span>
                                   {isBoxExpanded ? (
                                     <ChevronUp className="w-3 h-3" />
@@ -1554,7 +1554,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                     e.stopPropagation();
                                     setSubItemsManagingParent(item);
                                   }}
-                                  className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-lg bg-raised hover:bg-raised text-fg border border-control cursor-pointer"
                                   title="Unterartikel in dieser Kiste verwalten oder hinzufügen"
                                 >
                                   <span>+ Inhalt</span>
@@ -1570,10 +1570,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                 e.stopPropagation();
                                 setSubItemsManagingParent(item);
                               }}
-                              className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-amber-300 border border-slate-700/60 transition cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-raised hover:bg-raised text-muted hover:text-warn border border-control transition cursor-pointer"
                               title="Unterartikel für diese Kiste / diesen Artikel anlegen (z. B. 15 Artikel in einer Kiste auf einem Stellplatz)"
                             >
-                              <Box className="w-3 h-3 text-amber-400 shrink-0" />
+                              <Box className="w-3 h-3 text-warn shrink-0" />
                               <span>+ Unterartikel</span>
                             </button>
                           );
@@ -1583,12 +1583,12 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                       {mode === 'return' && (
                         <p className="text-xs mt-1">
                           {openPrimary > 0 ? (
-                            <span className="text-sky-300 font-medium">
+                            <span className="text-fg font-medium">
                               Ausgeliehen / Rückgebbar: max.{' '}
                               {formatEnteredAmount(maxReturnInUnit, selectedUnit)}
                             </span>
                           ) : (
-                            <span className="text-slate-500">
+                            <span className="text-muted">
                               Aktuell nichts ausgeliehen (0 rückgebbar)
                             </span>
                           )}
@@ -1597,23 +1597,23 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                     </div>
 
                     {/* Bestands-Anzeige rechts */}
-                    <div className="text-right shrink-0 bg-slate-950/90 px-2.5 py-1.5 rounded-xl border border-slate-800">
-                      <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                    <div className="text-right shrink-0 bg-page px-2.5 py-1.5 rounded-lg border border-line">
+                      <div className="text-[10px] uppercase tracking-wider text-muted">
                         Im Keller
                       </div>
                       <div
                         className={`font-bold text-xs sm:text-sm ${
                           item.quantity <= 0
-                            ? 'text-rose-400'
+                            ? 'text-no'
                             : isLowStock
-                            ? 'text-amber-300'
-                            : 'text-emerald-300'
+                            ? 'text-warn'
+                            : 'text-ok'
                         }`}
                       >
                         {stockDisplay.primaryText}
                       </div>
                       {stockDisplay.secondaryText && (
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-[10px] text-muted">
                           {stockDisplay.secondaryText}
                         </div>
                       )}
@@ -1621,20 +1621,20 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                   </div>
 
                   {/* Unterer Teil: Einheiten-Umschalter (z. B. Kiste vs Flasche) + Touch +/- Buttons */}
-                  <div className="flex flex-col gap-2 pt-2 border-t border-slate-800/80">
+                  <div className="flex flex-col gap-2 pt-2 border-t border-line">
                     {/* Interaktive Füllstands-Ampel für Gewürze & Schüttgut */}
                     {item.unitProfile === 'spice_bulk' && (
-                      <div className="w-full bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+                      <div className="w-full bg-page p-2.5 rounded-lg border border-line space-y-1.5">
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-slate-300 font-medium flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-rose-400" />
+                          <span className="text-fg font-medium flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-no/90" />
                             <span>Offene Dose (Anbruch-Füllstand):</span>
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
                               item.openPackLevel
                                 ? SPICE_FILL_CONFIG[item.openPackLevel].badgeClass
-                                : 'bg-slate-800 text-slate-400'
+                                : 'bg-raised text-muted'
                             }`}
                           >
                             {item.openPackLevel
@@ -1656,8 +1656,8 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                 }}
                                 className={`py-1.5 px-1 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer border ${
                                   isActive
-                                    ? `${cfg.badgeClass} ring-1 ring-white/30 shadow-md`
-                                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
+                                    ? `${cfg.badgeClass} ring-1 ring-white/30`
+                                    : 'bg-panel border-line text-muted hover:text-fg hover:bg-raised'
                                 }`}
                               >
                                 <span className={`w-1.5 h-1.5 rounded-full ${cfg.dotClass}`} />
@@ -1672,18 +1672,18 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {/* Einheiten-Wahl falls Gebinde vorhanden */}
                       {item.unitProfile === 'spice_bulk' ? (
-                        <span className="text-xs text-slate-400">
-                          Vorrat: <strong className="text-slate-200">Ganze {pluralizeUnit(item.unit, 2)}</strong>
+                        <span className="text-xs text-muted">
+                          Vorrat: <strong className="text-fg">Ganze {pluralizeUnit(item.unit, 2)}</strong>
                         </span>
                       ) : item.subUnit && item.subUnitsPerUnit ? (
-                        <div className="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-xs">
+                        <div className="flex items-center bg-page p-0.5 rounded-lg border border-line text-xs">
                           <button
                             type="button"
                             onClick={() => handleUnitSwitch(item, item.unit)}
                             className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
                               !isSubUnitActive
-                                ? 'bg-sky-500 text-slate-950 font-semibold'
-                                : 'text-slate-400 hover:text-white'
+                                ? 'bg-accent-500 text-on-accent font-semibold'
+                                : 'text-muted hover:text-fg'
                             }`}
                           >
                             {item.unit} ({item.subUnitsPerUnit})
@@ -1693,16 +1693,16 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                             onClick={() => handleUnitSwitch(item, item.subUnit!)}
                             className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
                               isSubUnitActive
-                                ? 'bg-sky-500 text-slate-950 font-semibold'
-                                : 'text-slate-400 hover:text-white'
+                                ? 'bg-accent-500 text-on-accent font-semibold'
+                                : 'text-muted hover:text-fg'
                             }`}
                           >
                             Einzel-{item.subUnit}
                           </button>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">
-                          Einheit: <strong className="text-slate-200">{item.unit}</strong>
+                        <span className="text-xs text-muted">
+                          Einheit: <strong className="text-fg">{item.unit}</strong>
                           {item.allowFractions ? ' (auch ½ möglich)' : ''}
                         </span>
                       )}
@@ -1713,7 +1713,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                         type="button"
                         onClick={() => adjustCartAmount(item, -1)}
                         disabled={inCartAmount <= 0}
-                        className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 flex items-center justify-center text-white font-bold transition cursor-pointer"
+                        className="w-9 h-9 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 flex items-center justify-center text-fg font-bold transition cursor-pointer"
                         title="-1"
                       >
                         <Minus className="w-4 h-4" />
@@ -1726,10 +1726,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                         placeholder="0"
                         disabled={(mode === 'withdraw' || mode === 'return') && maxAllowedInUnit <= 0}
                         onChange={(e) => setExactCartAmount(item, e.target.value)}
-                        className={`w-14 h-9 text-center rounded-xl border font-bold text-sm focus:outline-none disabled:opacity-40 ${
+                        className={`w-14 h-9 text-center rounded-lg border font-bold text-sm focus:outline-none disabled:opacity-40 ${
                           inCartAmount > 0
-                            ? 'bg-sky-500/15 border-sky-500 text-sky-200'
-                            : 'bg-slate-950 border-slate-800 text-slate-400'
+                            ? 'bg-accent-500/15 border-accent-500 text-fg'
+                            : 'bg-page border-line text-muted'
                         }`}
                       />
 
@@ -1739,7 +1739,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                           type="button"
                           onClick={() => adjustCartAmount(item, 0.5)}
                           disabled={isMaxReached}
-                          className="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-sky-300 font-semibold text-xs transition cursor-pointer"
+                          className="h-9 px-2.5 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 text-fg font-semibold text-xs transition cursor-pointer"
                           title="Halbe Einheit hinzufügen (+0,5)"
                         >
                           +½
@@ -1750,7 +1750,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                         type="button"
                         onClick={() => adjustCartAmount(item, 1)}
                         disabled={isMaxReached}
-                        className="w-9 h-9 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-30 text-slate-950 flex items-center justify-center font-bold shadow-sm transition cursor-pointer"
+                        className="w-9 h-9 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-30 text-on-accent flex items-center justify-center font-bold transition cursor-pointer"
                         title="+1"
                       >
                         <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -1761,7 +1761,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                           type="button"
                           onClick={() => adjustCartAmount(item, 5)}
                           disabled={isMaxReached}
-                          className="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-sky-300 font-semibold text-xs transition cursor-pointer"
+                          className="h-9 px-2.5 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 text-fg font-semibold text-xs transition cursor-pointer"
                           title="+5"
                         >
                           +5
@@ -1784,10 +1784,10 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                     if (!isBoxExpanded) return null;
 
                     return (
-                      <div className="mt-1 pt-2.5 border-t border-amber-500/30 bg-slate-950/80 rounded-xl p-2.5 space-y-2">
+                      <div className="mt-1 pt-2.5 border-t border-warn bg-page rounded-lg p-2.5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1.5">
-                            <Box className="w-3.5 h-3.5 text-amber-400" />
+                          <span className="text-[11px] font-bold text-warn flex items-center gap-1.5">
+                            <Box className="w-3.5 h-3.5 text-warn" />
                             <span>
                               Unterartikel in „{item.name}“ ({subItems.length})
                             </span>
@@ -1795,7 +1795,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setSubItemsManagingParent(item)}
-                            className="text-[11px] font-semibold text-sky-400 hover:underline cursor-pointer"
+                            className="text-[11px] font-semibold text-fg hover:underline cursor-pointer"
                           >
                             + Unterartikel bearbeiten
                           </button>
@@ -1814,17 +1814,17 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                 key={sub.id}
                                 className={`p-2 rounded-lg border flex items-center justify-between gap-2 ${
                                   subInCart > 0
-                                    ? 'bg-sky-500/10 border-sky-500/50'
-                                    : 'bg-slate-900/90 border-slate-800'
+                                    ? 'bg-accent-500/10 border-control'
+                                    : 'bg-panel border-line'
                                 }`}
                               >
                                 <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-white truncate">
+                                  <div className="text-xs font-semibold text-fg truncate">
                                     ↳ {sub.name}
                                   </div>
-                                  <div className="text-[10px] text-slate-400">
+                                  <div className="text-[10px] text-muted">
                                     Im Keller:{' '}
-                                    <strong className="text-emerald-300">
+                                    <strong className="text-ok">
                                       {formatStockDisplay(sub).primaryText}
                                     </strong>
                                   </div>
@@ -1834,7 +1834,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                     type="button"
                                     onClick={() => adjustCartAmount(sub, -1)}
                                     disabled={subInCart <= 0}
-                                    className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 flex items-center justify-center text-white text-xs font-bold cursor-pointer"
+                                    className="w-7 h-7 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 flex items-center justify-center text-fg text-xs font-bold cursor-pointer"
                                   >
                                     <Minus className="w-3.5 h-3.5" />
                                   </button>
@@ -1844,13 +1844,13 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                                     value={subInCart > 0 ? formatGermanNumber(subInCart) : ''}
                                     placeholder="0"
                                     onChange={(e) => setExactCartAmount(sub, e.target.value)}
-                                    className="w-10 h-7 text-center rounded-lg bg-slate-950 border border-slate-700 text-xs font-bold text-white"
+                                    className="w-10 h-7 text-center rounded-lg bg-page border border-control text-xs font-bold text-fg"
                                   />
                                   <button
                                     type="button"
                                     onClick={() => adjustCartAmount(sub, 1)}
                                     disabled={subMaxReached}
-                                    className="w-7 h-7 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-30 text-slate-950 flex items-center justify-center text-xs font-bold cursor-pointer"
+                                    className="w-7 h-7 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-30 text-on-accent flex items-center justify-center text-xs font-bold cursor-pointer"
                                   >
                                     <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                                   </button>
@@ -1871,12 +1871,12 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
 
       {/* 3. Sticky Buchungs-Abschlussleiste unten (sobald Artikel ausgewählt sind) */}
       {cartEntries.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/98 backdrop-blur-md border-t border-slate-700 shadow-2xl p-3 sm:p-4 no-print">
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-panel backdrop-blur-md border-t border-control p-3 sm:p-4 no-print">
           <div className="max-w-5xl mx-auto space-y-3">
             {/* Ausgewählte Artikel Chips */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                <span className="text-xs font-semibold text-slate-400 shrink-0 mr-1">
+                <span className="text-xs font-semibold text-muted shrink-0 mr-1">
                   Auswahl ({cartEntries.length}):
                 </span>
                 {cartEntries.map((entry) => {
@@ -1885,9 +1885,9 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                   return (
                     <span
                       key={entry.itemId}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs text-white whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-raised border border-control text-xs text-fg whitespace-nowrap"
                     >
-                      <strong className="text-sky-300">
+                      <strong className="text-fg">
                         {formatEnteredAmount(entry.amount, entry.unit)}
                       </strong>{' '}
                       {item.name}
@@ -1899,7 +1899,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
               <button
                 type="button"
                 onClick={() => setCart({})}
-                className="flex items-center gap-1 text-xs text-slate-400 hover:text-rose-400 shrink-0 cursor-pointer"
+                className="flex items-center gap-1 text-xs text-muted hover:text-no shrink-0 cursor-pointer"
                 title="Auswahl leeren"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -1913,8 +1913,8 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
               <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="relative">
                   {showMemberDropdown && filteredMemberSuggestions.length > 0 && (
-                    <div className="absolute bottom-full left-0 right-0 mb-1.5 max-h-48 overflow-y-auto rounded-xl bg-slate-900 border border-slate-700 shadow-2xl z-50 divide-y divide-slate-800/80">
-                      <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 bg-slate-950/80 sticky top-0">
+                    <div className="absolute bottom-full left-0 right-0 mb-1.5 max-h-48 overflow-y-auto rounded-lg bg-panel border border-control z-50 divide-y divide-line">
+                      <div className="px-3 py-1.5 text-[11px] font-semibold text-muted bg-page sticky top-0">
                         Berechtigte Personen ({filteredMemberSuggestions.length}):
                       </div>
                       {filteredMemberSuggestions.map((member) => {
@@ -1934,12 +1934,12 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                             }}
                             className={`w-full text-left px-3 py-2 text-xs sm:text-sm flex items-center justify-between transition cursor-pointer ${
                               isSelected
-                                ? 'bg-sky-500/20 text-sky-300 font-semibold'
-                                : 'text-slate-200 hover:bg-slate-800'
+                                ? 'bg-accent-500/20 text-fg font-semibold'
+                                : 'text-fg hover:bg-raised'
                             }`}
                           >
                             <span>{member}</span>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-sky-400" />}
+                            {isSelected && <Check className="w-3.5 h-3.5 text-fg" />}
                           </button>
                         );
                       })}
@@ -1948,7 +1948,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
 
                   <User
                     className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${
-                      nameError ? 'text-rose-400' : 'text-slate-400'
+                      nameError ? 'text-no' : 'text-muted'
                     }`}
                   />
                   <input
@@ -1969,24 +1969,24 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                       }
                     }}
                     placeholder="Dein Name"
-                    className={`w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none ${
+                    className={`w-full pl-9 pr-3 py-2 rounded-lg bg-page border text-xs sm:text-sm text-fg placeholder:text-muted focus:outline-none ${
                       nameError
-                        ? 'border-rose-500 ring-2 ring-rose-500/30 focus:border-rose-400'
-                        : 'border-slate-700 focus:border-sky-500'
+                        ? 'border-no ring-2 ring-no focus:border-no'
+                        : 'border-control focus:border-fg'
                     }`}
                   />
                 </div>
 
                 <div className="relative flex items-center gap-1">
                   <div className="relative flex-1">
-                    <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Calendar className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={eventName}
                       onChange={(e) => setEventName(e.target.value)}
                       autoComplete="off"
                       placeholder="Zweck / Event (z.B. Sommerfest)"
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                      className="w-full pl-9 pr-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg placeholder:text-muted focus:border-fg focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1995,7 +1995,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
               <button
                 type="button"
                 onClick={handleConfirmCartBooking}
-                className={`flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm shadow-lg transition cursor-pointer ${modeConfig.buttonClass}`}
+                className={`flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-bold text-sm transition cursor-pointer ${modeConfig.buttonClass}`}
               >
                 <Check className="w-5 h-5 stroke-[2.5]" />
                 <span>
@@ -2004,7 +2004,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
               </button>
             </div>
             {nameError && (
-              <p className="text-xs text-rose-400 font-medium">
+              <p className="text-xs text-no font-medium">
                 {nameErrorMessage ||
                   'Bitte gib deinen Namen ein – bei der Entnahme aus dem Keller ist die Namensangabe verpflichtend.'}
               </p>
@@ -2014,34 +2014,34 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
       )}
       {/* MHD Bearbeitungs-Modal */}
       {mhdEditingItem && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5 max-w-sm w-full space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-page backdrop-blur-sm flex items-center justify-center p-4 no-print">
+          <div className="bg-panel border border-control rounded-lg p-5 max-w-sm w-full space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-white text-base flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-sky-400" />
+              <h3 className="font-bold text-fg text-base flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-fg" />
                 <span>Ablaufdatum / MHD</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setMhdEditingItem(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-muted hover:text-fg p-1 rounded-lg cursor-pointer"
               >
                 ✕
               </button>
             </div>
             <div>
-              <div className="text-xs text-slate-400">Artikel:</div>
-              <div className="font-semibold text-white text-sm">{mhdEditingItem.name}</div>
+              <div className="text-xs text-muted">Artikel:</div>
+              <div className="font-semibold text-fg text-sm">{mhdEditingItem.name}</div>
             </div>
             <div>
-              <label className="block text-xs text-slate-300 mb-1">
+              <label className="block text-xs text-fg mb-1">
                 Ablaufdatum (Mindesthaltbarkeitsdatum):
               </label>
               <input
                 type="date"
                 value={mhdDateDraft}
                 onChange={(e) => setMhdDateDraft(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white [color-scheme:dark] focus:outline-none focus:border-sky-500"
+                className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg [color-scheme:dark] focus:outline-none focus:border-fg"
               />
             </div>
             <div className="flex items-center gap-2 pt-2">
@@ -2054,7 +2054,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                     }
                     setMhdEditingItem(null);
                   }}
-                  className="flex-1 py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-semibold border border-rose-500/40 cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-lg bg-no/20 hover:bg-no/30 text-no text-xs font-semibold border border-no cursor-pointer"
                 >
                   MHD entfernen
                 </button>
@@ -2067,7 +2067,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = ({
                   }
                   setMhdEditingItem(null);
                 }}
-                className="flex-1 py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold shadow-lg shadow-sky-500/20 cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent text-xs font-bold cursor-pointer"
               >
                 Speichern
               </button>

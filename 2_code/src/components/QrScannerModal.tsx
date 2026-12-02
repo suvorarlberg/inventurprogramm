@@ -183,25 +183,25 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 bg-page backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
       onClick={() => {
         stopCamera();
         onClose();
       }}
     >
       <div
-        className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-lg bg-panel border border-control rounded-lg p-4 sm:p-5 space-y-4 max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
-              <QrCode className="w-5 h-5 text-sky-400" />
+            <div className="w-10 h-10 rounded-lg bg-accent-500/15 border border-control flex items-center justify-center shrink-0">
+              <QrCode className="w-5 h-5 text-fg" />
             </div>
             <div>
-              <h3 className="font-bold text-white text-sm sm:text-base">{title}</h3>
-              <p className="text-xs text-slate-400">{subtitle}</p>
+              <h3 className="font-bold text-fg text-sm sm:text-base">{title}</h3>
+              <p className="text-xs text-muted">{subtitle}</p>
             </div>
           </div>
           <button
@@ -210,21 +210,21 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               stopCamera();
               onClose();
             }}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+            className="p-1.5 rounded-lg bg-raised hover:bg-raised text-fg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Umschalter: Kamera-Scan vs. Direkte Regal-Auswahl */}
-        <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <div className="grid grid-cols-2 gap-2 bg-page p-1 rounded-lg border border-line">
           <button
             type="button"
             onClick={() => setMode('camera')}
             className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               mode === 'camera'
-                ? 'bg-sky-500 text-slate-950 shadow'
-                : 'text-slate-300 hover:text-white'
+                ? 'bg-accent-500 text-on-accent'
+                : 'text-fg hover:text-fg'
             }`}
           >
             <Camera className="w-4 h-4" />
@@ -235,8 +235,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             onClick={() => setMode('picker')}
             className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               mode === 'picker'
-                ? 'bg-sky-500 text-slate-950 shadow'
-                : 'text-slate-300 hover:text-white'
+                ? 'bg-accent-500 text-on-accent'
+                : 'text-fg hover:text-fg'
             }`}
           >
             <Grid className="w-4 h-4" />
@@ -248,21 +248,21 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         {mode === 'camera' && (
           <div className="space-y-3">
             {cameraError ? (
-              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-2.5">
+              <div className="p-4 rounded-lg bg-warn/10 border border-warn text-xs text-warn space-y-2.5">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-4 h-4 text-warn shrink-0 mt-0.5" />
                   <span>{cameraError}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMode('picker')}
-                  className="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
+                  className="w-full py-2 px-3 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs cursor-pointer"
                 >
                   Zur Regal- & Stellplatz-Auswahl wechseln
                 </button>
               </div>
             ) : (
-              <div className="relative rounded-2xl overflow-hidden bg-black border border-slate-700 aspect-video flex items-center justify-center">
+              <div className="relative rounded-lg overflow-hidden bg-black border border-control aspect-video flex items-center justify-center">
                 <video
                   ref={videoRef}
                   className="w-full h-full object-cover"
@@ -272,8 +272,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                 <canvas ref={canvasRef} className="hidden" />
                 {/* Zielrahmen */}
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                  <div className="w-44 h-44 border-2 border-sky-400/90 rounded-2xl shadow-[0_0_0_9999px_rgba(2,6,23,0.45)] flex items-end justify-center pb-2">
-                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-950/85 text-sky-300 border border-sky-500/40">
+                  <div className="w-44 h-44 border-2 border-control rounded-lg shadow-[0_0_0_9999px_rgba(2,6,23,0.45)] flex items-end justify-center pb-2">
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-page text-fg border border-control">
                       Stellplatz-QR in den Rahmen halten
                     </span>
                   </div>
@@ -291,17 +291,17 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                   setManualError(null);
                 }}
                 placeholder="Oder Kurzcode eingeben (z. B. GER-E0-P01)..."
-                className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white font-mono focus:outline-none focus:border-sky-500"
+                className="flex-1 px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg font-mono focus:outline-none focus:border-fg"
               />
               <button
                 type="submit"
                 disabled={!manualCodeInput.trim()}
-                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-semibold border border-slate-700 cursor-pointer disabled:opacity-40"
+                className="px-3.5 py-2 rounded-lg bg-raised hover:bg-raised text-fg text-xs font-semibold border border-control cursor-pointer disabled:opacity-40"
               >
                 Übernehmen
               </button>
             </form>
-            {manualError && <p className="text-xs text-rose-400">{manualError}</p>}
+            {manualError && <p className="text-xs text-no">{manualError}</p>}
           </div>
         )}
 
@@ -310,7 +310,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
           <div className="space-y-3.5">
             {/* Schritt 1: Regal wählen */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-fg mb-1.5">
                 1. Regal auswählen
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -321,19 +321,19 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                       key={shelf.id}
                       type="button"
                       onClick={() => setSelectedShelf(shelf.id)}
-                      className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                      className={`p-2.5 rounded-lg border text-left transition cursor-pointer ${
                         isSelected
-                          ? 'bg-sky-500/20 border-sky-500 text-white shadow'
-                          : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                          ? 'bg-accent-500/20 border-accent-500 text-fg'
+                          : 'bg-page border-line text-fg hover:border-control'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-xs sm:text-sm text-sky-400">
+                        <span className="font-mono font-bold text-xs sm:text-sm text-fg">
                           {shelf.id}
                         </span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-sky-400" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-fg" />}
                       </div>
-                      <div className="text-[11px] font-medium text-slate-200 truncate mt-0.5">
+                      <div className="text-[11px] font-medium text-fg truncate mt-0.5">
                         {shelf.name}
                       </div>
                     </button>
@@ -344,7 +344,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
             {/* Schritt 2: Ebene 0, 1, 2, 3 wählen */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-fg mb-1.5">
                 2. Ebene wählen (0 bis 3)
               </label>
               <div className="grid grid-cols-4 gap-2">
@@ -353,10 +353,10 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     key={lvl}
                     type="button"
                     onClick={() => setSelectedLevel(lvl)}
-                    className={`py-2 px-2 rounded-xl border font-bold text-xs sm:text-sm transition cursor-pointer ${
+                    className={`py-2 px-2 rounded-lg border font-bold text-xs sm:text-sm transition cursor-pointer ${
                       selectedLevel === lvl
-                        ? 'bg-sky-500 text-slate-950 border-sky-400 shadow'
-                        : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                        ? 'bg-accent-500 text-on-accent border-accent-500'
+                        : 'bg-page border-line text-fg hover:border-control'
                     }`}
                   >
                     Ebene {lvl}
@@ -367,8 +367,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
             {/* Schritt 3: Stellplatz 1 bis 20 antippen */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                3. Stellplatz auf <span className="text-sky-400">{currentShelfDef.name} ({currentShelfDef.id}) • Ebene {selectedLevel}</span> antippen
+              <label className="block text-xs font-semibold text-fg mb-1.5">
+                3. Stellplatz auf <span className="text-fg">{currentShelfDef.name} ({currentShelfDef.id}) • Ebene {selectedLevel}</span> antippen
               </label>
               <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
                 {Array.from({ length: MAX_SPOTS_PER_LEVEL }, (_, i) => i + 1).map((spotNum) => {
@@ -387,22 +387,22 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                         stopCamera();
                         onSelectLocation(spotObj);
                       }}
-                      className={`p-2 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center ${
+                      className={`p-2 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center ${
                         isCurrent
-                          ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+                          ? 'bg-accent-500/25 border-ok text-ok'
                           : assignedCount > 0
-                          ? 'bg-slate-950 border-sky-500/50 hover:border-sky-400 text-white'
-                          : 'bg-slate-950 border-slate-800 hover:border-sky-500/60 text-slate-300'
+                          ? 'bg-page border-control hover:border-accent-500 text-fg'
+                          : 'bg-page border-line hover:border-control text-fg'
                       }`}
                     >
-                      <span className="font-mono font-bold text-xs text-sky-300">
+                      <span className="font-mono font-bold text-xs text-fg">
                         Platz {formatSpotNumber(spotNum)}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-mono">
+                      <span className="text-[10px] text-muted font-mono">
                         {spotObj.code}
                       </span>
                       {assignedCount > 0 && (
-                        <span className="mt-0.5 text-[9px] px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-300">
+                        <span className="mt-0.5 text-[9px] px-1.5 py-0.2 rounded-full bg-accent-500/20 text-fg">
                           {assignedCount} Art.
                         </span>
                       )}
@@ -415,10 +415,10 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         )}
 
         {/* Aktueller Stellplatz & Fußzeile */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
           {currentLocationText ? (
-            <div className="flex items-center gap-2 text-xs text-slate-300">
-              <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <div className="flex items-center gap-2 text-xs text-fg">
+              <MapPin className="w-3.5 h-3.5 text-fg shrink-0" />
               <span className="truncate max-w-[240px]">Aktuell: {currentLocationText}</span>
               {onClearLocation && (
                 <button
@@ -427,14 +427,14 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     stopCamera();
                     onClearLocation();
                   }}
-                  className="text-rose-400 hover:underline text-[11px] ml-1 cursor-pointer"
+                  className="text-no hover:underline text-[11px] ml-1 cursor-pointer"
                 >
                   Entfernen
                 </button>
               )}
             </div>
           ) : (
-            <span className="text-xs text-slate-500">Kein Stellplatz zugewiesen</span>
+            <span className="text-xs text-muted">Kein Stellplatz zugewiesen</span>
           )}
 
           <button
@@ -443,7 +443,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               stopCamera();
               onClose();
             }}
-            className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium cursor-pointer ml-auto"
+            className="px-3.5 py-1.5 rounded-lg bg-raised hover:bg-raised text-xs text-fg font-medium cursor-pointer ml-auto"
           >
             Schließen
           </button>

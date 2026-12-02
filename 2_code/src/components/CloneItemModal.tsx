@@ -248,31 +248,31 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 bg-page backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-slate-900 border border-sky-500/40 rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-2xl bg-panel border border-control rounded-lg p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
-              <Copy className="w-5 h-5 text-sky-400" />
+            <div className="w-10 h-10 rounded-lg bg-accent-500/15 border border-control flex items-center justify-center shrink-0">
+              <Copy className="w-5 h-5 text-fg" />
             </div>
             <div>
-              <h3 className="font-bold text-white text-base sm:text-lg flex items-center gap-2 flex-wrap">
+              <h3 className="font-bold text-fg text-base sm:text-lg flex items-center gap-2 flex-wrap">
                 <span>Artikel klonen & anpassen</span>
                 {originalSubItems.length > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warn/20 text-warn border border-warn text-xs font-bold">
                     <Box className="w-3.5 h-3.5" />
                     Kiste mit {originalSubItems.length} Unterartikeln
                   </span>
                 )}
               </h3>
-              <p className="text-xs text-slate-400">
-                Vorlage: <strong className="text-sky-300">„{sourceItem.name}“</strong>{' '}
+              <p className="text-xs text-muted">
+                Vorlage: <strong className="text-fg">„{sourceItem.name}“</strong>{' '}
                 • Alle Eigenschaften können vor dem Anlegen beliebig bearbeitet werden.
               </p>
             </div>
@@ -280,7 +280,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+            className="p-1.5 rounded-lg bg-raised hover:bg-raised text-fg cursor-pointer"
             title="Schließen"
           >
             <X className="w-4 h-4" />
@@ -289,18 +289,18 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
 
         <form onSubmit={handleSubmitClone} className="space-y-4">
           {/* SEKTION 1: HAUPTARTIKEL BEARBEITEN */}
-          <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3.5 sm:p-4 space-y-3.5">
+          <div className="rounded-lg bg-page border border-line p-3.5 sm:p-4 space-y-3.5">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-sky-300 uppercase tracking-wider flex items-center gap-1.5">
-                <Box className="w-3.5 h-3.5 text-sky-400" />
+              <h4 className="text-xs font-bold text-fg uppercase tracking-wider flex items-center gap-1.5">
+                <Box className="w-3.5 h-3.5 text-fg" />
                 <span>Hauptartikel / Kiste konfigurieren</span>
               </h4>
-              <span className="text-[11px] text-slate-400">Pflichtfelder mit *</span>
+              <span className="text-[11px] text-muted">Pflichtfelder mit *</span>
             </div>
 
             {/* Name */}
             <div>
-              <label className="block text-xs font-semibold text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-fg mb-1">
                 Name des neuen Artikels *
               </label>
               <input
@@ -310,11 +310,11 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="z. B. Kiste Moderation #2"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-sky-500 text-sm text-white focus:outline-none focus:ring-1 focus:ring-sky-400 font-medium"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-panel border border-accent-500 text-sm text-fg focus:outline-none focus:ring-1 focus:ring-fg font-medium"
               />
               {nameAlreadyExists && (
-                <div className="mt-1.5 p-2 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[11px] text-amber-200 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <div className="mt-1.5 p-2 rounded-lg bg-warn/15 border border-warn text-[11px] text-warn flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-warn shrink-0" />
                   <span>Hinweis: Ein Artikel mit diesem Namen existiert bereits im Keller.</span>
                 </div>
               )}
@@ -323,7 +323,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
             {/* Kategorie & Einheitsprofil */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Kategorie</label>
+                <label className="block text-xs text-fg mb-1">Kategorie</label>
                 <select
                   value={category}
                   onChange={(e) => {
@@ -334,7 +334,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                       setUnitProfile(catObj.defaultUnitProfile);
                     }
                   }}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -345,11 +345,11 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Einheitsprofil</label>
+                <label className="block text-xs text-fg mb-1">Einheitsprofil</label>
                 <select
                   value={unitProfile}
                   onChange={(e) => setUnitProfile(e.target.value as UnitProfile)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white font-medium"
+                  className="w-full px-3 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg font-medium"
                 >
                   <option value="piece">📦 Stückgut (Ganze Einheiten)</option>
                   <option value="beverage">🍺 Getränk (Kisten & Einzelflaschen)</option>
@@ -362,7 +362,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
             {/* Bestand, Einheit & Füllstand bei Gewürzen */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
-                <label className="block text-xs text-slate-300 mb-1">
+                <label className="block text-xs text-fg mb-1">
                   {unitProfile === 'spice_bulk' ? 'Geschlossener Vorrat' : 'Bestand'}
                 </label>
                 <div className="flex items-center gap-1">
@@ -370,12 +370,12 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                     type="text"
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold"
+                    className="w-full px-3 py-2 rounded-lg bg-panel border border-control text-sm text-fg font-semibold"
                   />
                   <button
                     type="button"
                     onClick={() => setQuantity('0')}
-                    className="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 cursor-pointer shrink-0"
+                    className="px-2 py-2 rounded-lg bg-raised hover:bg-raised text-[11px] text-fg cursor-pointer shrink-0"
                     title="Bestand auf 0 setzen"
                   >
                     0
@@ -384,31 +384,31 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Haupteinheit</label>
+                <label className="block text-xs text-fg mb-1">Haupteinheit</label>
                 <input
                   type="text"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
                   placeholder="z. B. Kiste, Stück, Dose"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Mindestbestand</label>
+                <label className="block text-xs text-fg mb-1">Mindestbestand</label>
                 <input
                   type="text"
                   value={minStock}
                   onChange={(e) => setMinStock(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg"
                 />
               </div>
             </div>
 
             {/* Spezieller Gewürz-Füllstand (Lösung 3) falls spice_bulk aktiv */}
             {unitProfile === 'spice_bulk' && (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
-                <div className="text-xs font-semibold text-amber-200">
+              <div className="p-3 rounded-lg bg-warn/10 border border-warn space-y-2">
+                <div className="text-xs font-semibold text-warn">
                   Füllstand der aktuell offenen Packung / Dose:
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -422,8 +422,8 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                         onClick={() => setOpenPackLevel(lvl)}
                         className={`flex flex-col items-center justify-center py-2 px-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
                           active
-                            ? 'bg-amber-500/25 border-amber-400 text-white shadow'
-                            : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-slate-200'
+                            ? 'bg-warn/25 border-warn text-fg'
+                            : 'bg-panel border-line text-muted hover:text-fg'
                         }`}
                       >
                         <span className={`w-2 h-2 rounded-full mb-1 ${cfg.dotClass}`} />
@@ -439,8 +439,8 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs text-slate-300 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-sky-400" />
+                  <label className="text-xs text-fg flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-fg" />
                     <span>Stellplatz / Lagerort</span>
                   </label>
                   {onOpenLocationScanner && (
@@ -449,7 +449,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                       onClick={() =>
                         onOpenLocationScanner(location, (pickedLoc) => setLocation(pickedLoc))
                       }
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-400 hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-fg hover:underline cursor-pointer"
                     >
                       <QrCode className="w-3 h-3" />
                       <span>Platz wählen</span>
@@ -461,28 +461,28 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="z. B. GER-001 oder Regal A"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-slate-300 mb-1 flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-sky-400" />
+                <label className="block text-xs text-fg mb-1 flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-fg" />
                   <span>MHD / Ablaufdatum (optional)</span>
                 </label>
                 <input
                   type="date"
                   value={expiryDate}
                   onChange={(e) => setExpiryDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg"
                 />
               </div>
             </div>
 
             {/* Optionaler Überartikel */}
             <div>
-              <label className="block text-xs text-slate-300 mb-1 flex items-center gap-1">
-                <Box className="w-3.5 h-3.5 text-amber-400" />
+              <label className="block text-xs text-fg mb-1 flex items-center gap-1">
+                <Box className="w-3.5 h-3.5 text-warn" />
                 <span>Liegt in anderer Über-Kiste (optional)</span>
               </label>
               <select
@@ -495,7 +495,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                     setLocation(parentObj.location);
                   }
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white"
+                className="w-full px-3 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg"
               >
                 <option value="">— Eigenständiger Artikel / Eigene Box —</option>
                 {items
@@ -510,22 +510,22 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
 
             {/* Checkboxen */}
             <div className="flex flex-wrap items-center gap-4 pt-1">
-              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-fg cursor-pointer">
                 <input
                   type="checkbox"
                   checked={allowFractions}
                   onChange={(e) => setAllowFractions(e.target.checked)}
-                  className="rounded accent-sky-500"
+                  className="rounded accent-accent-500"
                 />
                 <span>Angebrochene Einheiten erlauben</span>
               </label>
 
-              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-fg cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isReturnable}
                   onChange={(e) => setIsReturnable(e.target.checked)}
-                  className="rounded accent-sky-500"
+                  className="rounded accent-accent-500"
                 />
                 <span>Leihgerät mit Rückgabepflicht</span>
               </label>
@@ -534,11 +534,11 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
 
           {/* SEKTION 2: ENTHALTENE UNTERARTIKEL (STANDARDMÄSSIG ALLE AKTIVIERT) */}
           {subDrafts.length > 0 ? (
-            <div className="rounded-xl bg-slate-950/70 border border-amber-500/40 p-3.5 sm:p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div className="rounded-lg bg-page border border-warn p-3.5 sm:p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
                 <div className="flex items-center gap-2">
-                  <Box className="w-4 h-4 text-amber-400" />
-                  <h4 className="text-xs sm:text-sm font-bold text-white">
+                  <Box className="w-4 h-4 text-warn" />
+                  <h4 className="text-xs sm:text-sm font-bold text-fg">
                     Enthaltene Unterartikel ({activeSubCount} von {subDrafts.length} aktiv)
                   </h4>
                 </div>
@@ -546,16 +546,16 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelectAllSubs(true)}
-                    className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 font-semibold text-warn hover:underline cursor-pointer"
                   >
                     <CheckSquare className="w-3.5 h-3.5" />
                     <span>Alle aktivieren</span>
                   </button>
-                  <span className="text-slate-600">•</span>
+                  <span className="text-muted">•</span>
                   <button
                     type="button"
                     onClick={() => handleSelectAllSubs(false)}
-                    className="inline-flex items-center gap-1 text-slate-400 hover:text-white hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-muted hover:text-fg hover:underline cursor-pointer"
                   >
                     <Square className="w-3.5 h-3.5" />
                     <span>Alle deaktivieren</span>
@@ -564,7 +564,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
               </div>
 
               {/* Information zur Standard-Auswahl & Deaktivierung */}
-              <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200">
+              <div className="p-2.5 rounded-lg bg-warn/10 border border-warn text-xs text-warn">
                 <strong>Standardmäßig sind alle Unterartikel im Klon enthalten.</strong> Klicke auf
                 die Checkbox eines Unterartikels, um ihn zu deaktivieren — nur deaktivierte Artikel
                 werden im geklonten Objekt <strong>nicht</strong> angelegt.
@@ -575,10 +575,10 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                 {subDrafts.map((sub, index) => (
                   <div
                     key={sub.id}
-                    className={`p-2.5 rounded-xl border transition-all ${
+                    className={`p-2.5 rounded-lg border transition-all ${
                       sub.included
-                        ? 'bg-slate-900 border-amber-500/50 text-white'
-                        : 'bg-slate-950/50 border-slate-800/80 text-slate-500 opacity-60'
+                        ? 'bg-panel border-warn text-fg'
+                        : 'bg-page border-line text-muted opacity-60'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -588,8 +588,8 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                         onClick={() => toggleSubItem(sub.id)}
                         className={`p-1 rounded-lg border transition cursor-pointer shrink-0 ${
                           sub.included
-                            ? 'bg-amber-500 text-slate-950 border-amber-400'
-                            : 'bg-slate-800 text-slate-500 border-slate-700 hover:border-slate-500'
+                            ? 'bg-warn text-on-accent border-warn'
+                            : 'bg-raised text-muted border-control hover:border-control'
                         }`}
                         title={
                           sub.included
@@ -615,7 +615,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                                 handleUpdateSubField(sub.id, 'name', e.target.value)
                               }
                               placeholder="Unterartikel Name"
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-page border border-control text-xs text-fg focus:outline-none focus:border-warn"
                             />
                           </div>
 
@@ -627,7 +627,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                                 handleUpdateSubField(sub.id, 'quantity', e.target.value)
                               }
                               placeholder="Menge"
-                              className="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white text-center font-semibold"
+                              className="w-full px-2 py-1.5 rounded-lg bg-page border border-control text-xs text-fg text-center font-semibold"
                             />
                           </div>
 
@@ -639,16 +639,16 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                                 handleUpdateSubField(sub.id, 'unit', e.target.value)
                               }
                               placeholder="Einheit"
-                              className="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                              className="w-full px-2 py-1.5 rounded-lg bg-page border border-control text-xs text-fg"
                             />
                           </div>
                         </div>
                       ) : (
                         <div className="flex-1 flex items-center justify-between min-w-0">
-                          <span className="text-xs line-through text-slate-500 truncate">
+                          <span className="text-xs line-through text-muted truncate">
                             {sub.name || `Unterartikel #${index + 1}`} ({sub.quantity} {sub.unit})
                           </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-rose-300/80 border border-slate-700 shrink-0">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-raised text-no border border-control shrink-0">
                             Wird nicht geklont
                           </span>
                         </div>
@@ -659,7 +659,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                         <button
                           type="button"
                           onClick={() => handleRemoveSubDraft(sub.id)}
-                          className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer shrink-0"
+                          className="p-1 text-muted hover:text-no cursor-pointer shrink-0"
                           title="Diesen Entwurf ganz entfernen"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -674,15 +674,15 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
               <button
                 type="button"
                 onClick={handleAddExtraSub}
-                className="inline-flex items-center gap-1.5 text-xs text-amber-300 hover:text-amber-200 font-semibold cursor-pointer pt-1"
+                className="inline-flex items-center gap-1.5 text-xs text-warn hover:text-warn font-semibold cursor-pointer pt-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Weiteren Unterartikel zum Klon hinzufügen</span>
               </button>
             </div>
           ) : (
-            <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800 text-xs text-slate-400 flex items-center gap-2">
-              <Box className="w-4 h-4 text-slate-500 shrink-0" />
+            <div className="p-3 rounded-lg bg-page border border-line text-xs text-muted flex items-center gap-2">
+              <Box className="w-4 h-4 text-muted shrink-0" />
               <span>
                 Dieser Quellartikel besitzt keine Unterartikel. Es wird ein eigenständiger geklonter
                 Artikel angelegt.
@@ -691,11 +691,11 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
           )}
 
           {/* Footer & Bestätigungs-Buttons */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-raised hover:bg-raised text-fg text-xs sm:text-sm font-semibold cursor-pointer"
             >
               Abbrechen
             </button>
@@ -703,7 +703,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
             <button
               type="submit"
               disabled={!name.trim()}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 cursor-pointer transition-all"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-40 text-on-accent font-bold text-xs sm:text-sm cursor-pointer transition-all"
             >
               <Check className="w-4 h-4 stroke-[2.5]" />
               <span>
