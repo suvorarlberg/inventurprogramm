@@ -38,6 +38,7 @@ import {
   ShieldAlert,
   MapPin,
   Box,
+  Wrench,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -97,6 +98,7 @@ import {
 } from '../utils/storageLocations';
 import { QrScannerModal } from './QrScannerModal';
 import { LocationAssignmentModal } from './LocationAssignmentModal';
+import { MaintenanceAdminPanel } from './MaintenanceAdminPanel';
 import { LabelSizeOption, ShelfQrPrintManager } from './ShelfQrPrintManager';
 import { SubItemsModal } from './SubItemsModal';
 import { CloneItemModal } from './CloneItemModal';
@@ -174,7 +176,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [passwordInput, setPasswordInput] = useState('');
   const [passwordError, setPasswordError] = useState(false);
   const [adminSubTab, setAdminSubTab] = useState<
-    'inventory' | 'items' | 'locations' | 'users' | 'permissions' | 'settings' | 'csv'
+    | 'inventory'
+    | 'items'
+    | 'locations'
+    | 'users'
+    | 'permissions'
+    | 'settings'
+    | 'csv'
+    | 'maintenance'
   >('inventory');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [adminAccessQuery, setAdminAccessQuery] = useState('');
@@ -1583,6 +1592,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
             <FileSpreadsheet className="w-4 h-4" />
             <span>7. Export & Backup</span>
           </button>
+
+          <button
+            onClick={() => setAdminSubTab('maintenance')}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              adminSubTab === 'maintenance'
+                ? 'bg-sky-500 text-slate-950 font-bold'
+                : 'text-slate-300 hover:bg-slate-800'
+            }`}
+          >
+            <Wrench className="w-4 h-4" />
+            <span>8. Wartung</span>
+          </button>
         </div>
 
         <button
@@ -1593,6 +1614,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
           <span>Sperren</span>
         </button>
       </div>
+
+      {/* SUB-TAB 8: WARTUNGSMODUS (wie in SiP) */}
+      {adminSubTab === 'maintenance' && (
+        <div className="no-print">
+          <MaintenanceAdminPanel />
+        </div>
+      )}
 
       {/* SUB-TAB 1: ERSTINVENTUR & SCHNELLZÄHLUNG */}
       {adminSubTab === 'inventory' && (

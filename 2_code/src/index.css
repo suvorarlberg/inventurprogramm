@@ -1,5 +1,44 @@
 @import "tailwindcss";
 
+/*
+ * Design-Farben (wie SiP, aber mit Grün statt Gelb)
+ * Dunkel ist Standard. Hell überschreibt dieselben Namen (html[data-theme='light']), deshalb
+ * brauchen Bausteine keine eigenen Regeln für Hell und Dunkel.
+ * Grün (accent) ist nur eine Fläche oder Markierung, nie Textfarbe. Darauf steht immer on-accent.
+ * Text auf gefüllten Flächen in ok oder no: text-page.
+ */
+@theme {
+  --color-page: #232426;
+  --color-panel: #2b2c2f;
+  --color-raised: #3a3c41;
+  --color-line: #44464d;
+  --color-control: #85878f;
+  --color-fg: #f4f2ed;
+  --color-muted: #b9b6af;
+  --color-ok: #6ee7b7;
+  --color-no: #fca5a5;
+
+  --color-accent-400: #5cc93f;
+  --color-accent-500: #49b82e;
+  --color-on-accent: #1e1f22;
+}
+
+@layer base {
+  html[data-theme='light'] {
+    color-scheme: light;
+
+    --color-page: #f5f4f0;
+    --color-panel: #ffffff;
+    --color-raised: #ebe9e3;
+    --color-line: #d2cfc7;
+    --color-control: #77746d;
+    --color-fg: #232426;
+    --color-muted: #5c5a55;
+    --color-ok: #04633f;
+    --color-no: #a31919;
+  }
+}
+
 @layer base {
   :root {
     color-scheme: dark;
