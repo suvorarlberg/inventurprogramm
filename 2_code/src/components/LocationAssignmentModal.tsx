@@ -108,32 +108,32 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 bg-page backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-slate-900 border border-sky-500/40 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-xl bg-panel border border-control rounded-lg p-4 sm:p-5 space-y-4 max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Kopfbereich mit Stellplatz-Name in Schriftform & Code */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3.5">
+        <div className="flex items-start justify-between gap-3 border-b border-line pb-3.5">
           <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
-              <MapPin className="w-5 h-5 text-sky-400" />
+            <div className="w-11 h-11 rounded-lg bg-accent-500/15 border border-control flex items-center justify-center shrink-0">
+              <MapPin className="w-5 h-5 text-fg" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono font-bold text-sm sm:text-base px-2.5 py-0.5 rounded-lg bg-sky-500 text-slate-950">
+                <span className="font-mono font-bold text-sm sm:text-base px-2.5 py-0.5 rounded-lg bg-accent-500 text-on-accent">
                   {spot.code}
                 </span>
-                <span className="text-xs font-semibold text-sky-300">
+                <span className="text-xs font-semibold text-fg">
                   {spot.levelAndSpotText}
                 </span>
               </div>
-              <h3 className="font-bold text-white text-sm sm:text-base mt-1">
+              <h3 className="font-bold text-fg text-sm sm:text-base mt-1">
                 {spot.shelfName} ({spot.shelfId})
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted">
                 Verknüpfe Artikel mit diesem Stellplatz oder filtere die Buchungsliste.
               </p>
             </div>
@@ -142,7 +142,7 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+            className="p-1.5 rounded-lg bg-raised hover:bg-raised text-fg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -157,7 +157,7 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                 onFilterBySpot(spot);
                 onClose();
               }}
-              className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer shadow"
+              className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer"
             >
               <Filter className="w-4 h-4" />
               <span>Artikel dieses Stellplatzes buchen ({assignedItems.length})</span>
@@ -167,7 +167,7 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
             <button
               type="button"
               onClick={onSwitchSpotRequest}
-              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-semibold border border-slate-700 cursor-pointer"
+              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-raised hover:bg-raised text-fg text-xs font-semibold border border-control cursor-pointer"
             >
               <QrCode className="w-4 h-4" />
               <span>Anderen Platz scannen / wählen</span>
@@ -178,13 +178,13 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
         {/* 1. Bereits diesem Stellplatz zugewiesene Artikel */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-ok">
               Aktuell auf {spot.code} hinterlegt ({assignedItems.length})
             </h4>
           </div>
 
           {assignedItems.length === 0 ? (
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 text-center">
+            <div className="p-3.5 rounded-lg bg-page border border-line text-xs text-muted text-center">
               Diesem Stellplatz ist noch kein Artikel zugewiesen. Tippe unten einfach auf die Artikel, die hier im Regal stehen!
             </div>
           ) : (
@@ -194,22 +194,22 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                 return (
                   <div
                     key={item.id}
-                    className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5"
+                    className="p-2.5 rounded-lg bg-accent-500/10 border border-ok space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-xs sm:text-sm text-white truncate">
+                          <span className="font-semibold text-xs sm:text-sm text-fg truncate">
                             {item.name}
                           </span>
                           {subItems.length > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
                               <Box className="w-3 h-3" />
                               <span>Kiste ({subItems.length} Unterartikel)</span>
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-emerald-300">
+                        <div className="text-[11px] text-ok">
                           Bestand: {formatStockDisplay(item).primaryText}
                         </div>
                       </div>
@@ -218,7 +218,7 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                           <button
                             type="button"
                             onClick={() => onManageSubItems(item)}
-                            className="px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/30 text-xs flex items-center gap-1 cursor-pointer"
+                            className="px-2 py-1.5 rounded-lg bg-panel hover:bg-raised text-warn border border-warn text-xs flex items-center gap-1 cursor-pointer"
                             title="Unterartikel in dieser Kiste ansehen oder anlegen"
                           >
                             <Box className="w-3.5 h-3.5" />
@@ -228,7 +228,7 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                         <button
                           type="button"
                           onClick={() => onAssignItemToSpot(item.id, null)}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-700 text-xs flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-no/20 text-fg hover:text-no border border-control text-xs flex items-center gap-1 cursor-pointer"
                           title="Stellplatz-Zuweisung entfernen"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -237,11 +237,11 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                       </div>
                     </div>
                     {subItems.length > 0 && (
-                      <div className="pl-2.5 border-l-2 border-amber-500/40 text-[11px] text-slate-300 flex flex-wrap gap-1">
+                      <div className="pl-2.5 border-l-2 border-warn text-[11px] text-fg flex flex-wrap gap-1">
                         {subItems.map((sub) => (
                           <span
                             key={sub.id}
-                            className="px-2 py-0.5 rounded bg-slate-950/90 border border-slate-800 text-[10px] text-slate-200"
+                            className="px-2 py-0.5 rounded bg-page border border-line text-[10px] text-fg"
                           >
                             {sub.name} ({formatStockDisplay(sub).primaryText})
                           </span>
@@ -256,13 +256,13 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
         </div>
 
         {/* 2. Nachträglich Artikel (einzeln oder mehrere auf einmal) mit diesem Stellplatz verbinden */}
-        <div className="space-y-2.5 pt-2 border-t border-slate-800">
+        <div className="space-y-2.5 pt-2 border-t border-line">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-sky-400">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-fg">
                 Artikel (einzeln oder mehrere) mit {spot.code} verbinden
               </h4>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-muted">
                 Hake mehrere Artikel an oder klicke rechts direkt auf „+ Hierher legen“:
               </p>
             </div>
@@ -272,8 +272,8 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                 onClick={() => setOnlyUnassignedFilter((v) => !v)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition ${
                   onlyUnassignedFilter
-                    ? 'bg-amber-500 text-slate-950 border-amber-400'
-                    : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-600'
+                    ? 'bg-warn text-on-accent border-warn'
+                    : 'bg-page text-fg border-control hover:border-control'
                 }`}
               >
                 {onlyUnassignedFilter ? '✓ Nur ohne Stellplatz' : 'Nur ohne Stellplatz'}
@@ -282,7 +282,7 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                 <button
                   type="button"
                   onClick={handleSelectAllVisible}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-raised hover:bg-raised text-fg border border-control cursor-pointer"
                 >
                   {otherItems.every((i) => selectedItemIds.includes(i.id))
                     ? 'Auswahl aufheben'
@@ -293,23 +293,23 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
           </div>
 
           {selectedItemIds.length > 0 && (
-            <div className="p-2.5 rounded-xl bg-sky-500/15 border border-sky-500/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-              <div className="text-xs text-sky-200 font-semibold">
+            <div className="p-2.5 rounded-lg bg-accent-500/15 border border-control flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+              <div className="text-xs text-fg font-semibold">
                 {selectedItemIds.length} Artikel ausgewählt für Stellplatz{' '}
-                <span className="font-mono font-bold text-white">{spot.code}</span>
+                <span className="font-mono font-bold text-fg">{spot.code}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setSelectedItemIds([])}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-raised text-fg text-xs cursor-pointer"
                 >
                   Auswahl löschen
                 </button>
                 <button
                   type="button"
                   onClick={handleAssignSelectedBulk}
-                  className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow cursor-pointer"
+                  className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs cursor-pointer"
                 >
                   <Check className="w-4 h-4 stroke-[2.5]" />
                   <span>
@@ -321,19 +321,19 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
           )}
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Artikel suchen..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+              className="w-full pl-8 pr-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
             />
           </div>
 
           <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
             {otherItems.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-4">
+              <p className="text-xs text-muted text-center py-4">
                 Keine weiteren passenden Artikel gefunden.
               </p>
             ) : (
@@ -345,10 +345,10 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                   <div
                     key={item.id}
                     onClick={() => toggleSelectItem(item.id)}
-                    className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${
+                    className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 cursor-pointer transition ${
                       isSelected
-                        ? 'bg-sky-500/15 border-sky-500/50'
-                        : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                        ? 'bg-accent-500/15 border-control'
+                        : 'bg-page border-line hover:border-control'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -358,28 +358,28 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                           e.stopPropagation();
                           toggleSelectItem(item.id);
                         }}
-                        className="text-sky-400 shrink-0 cursor-pointer"
+                        className="text-fg shrink-0 cursor-pointer"
                         title="Für Mehrfach-Zuweisung auswählen"
                       >
                         {isSelected ? (
-                          <CheckSquare className="w-4 h-4 text-sky-400" />
+                          <CheckSquare className="w-4 h-4 text-fg" />
                         ) : (
-                          <Square className="w-4 h-4 text-slate-500" />
+                          <Square className="w-4 h-4 text-muted" />
                         )}
                       </button>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-xs sm:text-sm text-white truncate">
+                          <span className="font-semibold text-xs sm:text-sm text-fg truncate">
                             {item.name}
                           </span>
                           {subCount > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-warn/20 text-warn border border-warn">
                               <Box className="w-3 h-3" />
                               <span>inkl. {subCount} Unterart.</span>
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-400 truncate">
+                        <div className="text-[11px] text-muted truncate">
                           Bestand: {formatStockDisplay(item).primaryText}
                           {item.location
                             ? ` • Aktuell: ${currentParsed ? currentParsed.code : item.location}`
@@ -394,7 +394,7 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                         onAssignItemToSpot(item.id, spot);
                         setSelectedItemIds((prev) => prev.filter((id) => id !== item.id));
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 font-bold text-xs border border-sky-500/40 transition flex items-center gap-1 cursor-pointer shrink-0"
+                      className="px-3 py-1.5 rounded-lg bg-accent-500/20 hover:bg-accent-500 text-fg hover:text-on-accent font-bold text-xs border border-control transition flex items-center gap-1 cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Hierher legen</span>
@@ -406,11 +406,11 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
           </div>
         </div>
 
-        <div className="flex justify-end pt-2 border-t border-slate-800">
+        <div className="flex justify-end pt-2 border-t border-line">
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer"
           >
             <Check className="w-4 h-4 stroke-[2.5]" />
             <span>Fertig</span>

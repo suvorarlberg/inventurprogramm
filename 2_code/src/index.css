@@ -17,6 +17,8 @@
   --color-muted: #b9b6af;
   --color-ok: #6ee7b7;
   --color-no: #fca5a5;
+  /* Warnungen (Mindestbestand, offline). Nur als Text, Rand oder schwache Fläche. */
+  --color-warn: #fcd34d;
 
   --color-accent-400: #5cc93f;
   --color-accent-500: #49b82e;
@@ -36,23 +38,38 @@
     --color-muted: #5c5a55;
     --color-ok: #04633f;
     --color-no: #a31919;
+    --color-warn: #8a4f00;
   }
 }
 
 @layer base {
-  :root {
+  html {
     color-scheme: dark;
   }
 
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-tap-highlight-color: transparent;
-    color-scheme: dark;
+    background-color: var(--color-page);
+    color: var(--color-fg);
   }
 
-  input[type="date"] {
-    color-scheme: dark;
+  :focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
   }
+
+  ::selection {
+    background-color: var(--color-accent-500);
+    color: var(--color-on-accent);
+  }
+}
+
+/* Ab 16 Pixeln vergrößert das iPhone die Seite beim Tippen nicht von selbst (bewusst ohne @layer) */
+input,
+select,
+textarea {
+  font-size: 1rem;
 }
 
 /* Custom scrollbar for desktop & lists */
@@ -61,14 +78,14 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: var(--color-panel);
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--color-line);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: var(--color-control);
 }
 
 @media print {

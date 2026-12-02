@@ -1145,17 +1145,17 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   if (!isUnlocked) {
     return (
-      <div className="max-w-md mx-auto my-8 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-2xl">
+      <div className="max-w-md mx-auto my-8 bg-panel border border-line rounded-lg p-6 space-y-5">
         {/* Ebene 1: Passwort-Eingabe (Schritt 1) */}
         {loginStep === 'password' && (
           <>
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
-                <Lock className="w-5 h-5 text-sky-400" />
+              <div className="w-11 h-11 rounded-lg bg-accent-500/15 border border-control flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5 text-fg" />
               </div>
               <div>
-                <h2 className="font-bold text-white text-lg">Admin-Bereich entsperren</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="font-bold text-fg text-lg">Admin-Bereich entsperren</h2>
+                <p className="text-xs text-muted">
                   {settings.twoFactor?.enabled
                     ? 'Schritt 1 von 2: Admin-Passwort eingeben'
                     : 'Passwortgeschützter Bereich für Erstinventur, Artikelpflege & Einstellungen'}
@@ -1165,7 +1165,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-fg mb-1.5">
                   Admin-Passwort
                 </label>
                 <input
@@ -1174,10 +1174,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="Passwort"
                   autoFocus
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none text-sm text-white"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-page border border-control focus:border-fg focus:outline-none text-sm text-fg"
                 />
                 {passwordError && (
-                  <p className="text-xs text-rose-400 mt-1.5">
+                  <p className="text-xs text-no mt-1.5">
                     Falsches Passwort.
                   </p>
                 )}
@@ -1185,7 +1185,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
               <button
                 type="submit"
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm cursor-pointer"
               >
                 {settings.twoFactor?.enabled ? (
                   <>
@@ -1201,7 +1201,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </button>
 
               {settings.twoFactor?.enabled && (
-                <div className="pt-2 text-center border-t border-slate-800">
+                <div className="pt-2 text-center border-t border-line">
                   <button
                     type="button"
                     onClick={() => {
@@ -1209,7 +1209,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       setUnlockError(null);
                       setEmergencyCodeInput('');
                     }}
-                    className="text-xs text-amber-400 hover:text-amber-300 hover:underline cursor-pointer flex items-center justify-center gap-1.5 w-full py-1"
+                    className="text-xs text-warn hover:text-warn hover:underline cursor-pointer flex items-center justify-center gap-1.5 w-full py-1"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" />
                     <span>Passwort vergessen? Mit Notfall-Ersatzcode entsperren</span>
@@ -1224,19 +1224,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
         {loginStep === 'totp' && (
           <>
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                <Smartphone className="w-5 h-5 text-emerald-400" />
+              <div className="w-11 h-11 rounded-lg bg-accent-500/15 border border-ok flex items-center justify-center shrink-0">
+                <Smartphone className="w-5 h-5 text-ok" />
               </div>
               <div>
-                <h2 className="font-bold text-white text-lg">2-Faktor-Authentifizierung</h2>
-                <p className="text-xs text-emerald-400 font-medium">
+                <h2 className="font-bold text-fg text-lg">2-Faktor-Authentifizierung</h2>
+                <p className="text-xs text-ok font-medium">
                   Schritt 2 von 2: 6-stelligen Handycode bestätigen
                 </p>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 leading-relaxed flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="p-3 rounded-lg bg-accent-500/10 border border-ok text-xs text-ok leading-relaxed flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-ok shrink-0" />
               <span>
                 Passwort korrekt! Bitte gib den 6-stelligen Code aus deiner <strong>Authenticator-App</strong> ein:
               </span>
@@ -1244,7 +1244,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
             <form onSubmit={handleTotpStepSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-fg mb-1.5">
                   6-stelliger Code aus der Authenticator-App
                 </label>
                 <input
@@ -1254,10 +1254,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   onChange={(e) => setTotpCodeInput(e.target.value)}
                   placeholder="z.B. 123456"
                   autoFocus
-                  className="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-emerald-500 focus:outline-none text-base text-white font-mono font-bold tracking-widest text-center"
+                  className="w-full px-3.5 py-3 rounded-lg bg-page border border-ok focus:outline-none text-base text-fg font-mono font-bold tracking-widest text-center"
                 />
                 {unlockError && (
-                  <p className="text-xs text-rose-400 mt-1.5">
+                  <p className="text-xs text-no mt-1.5">
                     {unlockError}
                   </p>
                 )}
@@ -1270,7 +1270,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     setLoginStep('password');
                     setUnlockError(null);
                   }}
-                  className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+                  className="px-3.5 py-2.5 rounded-lg bg-raised hover:bg-raised text-fg text-xs font-semibold cursor-pointer flex items-center gap-1.5"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Zurück</span>
@@ -1278,14 +1278,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <button
                   type="submit"
                   disabled={unlockLoading || !totpCodeInput.trim()}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 cursor-pointer disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   <span>{unlockLoading ? 'Prüfe...' : 'Admin-Bereich entsperren'}</span>
                 </button>
               </div>
 
-              <div className="pt-2 text-center border-t border-slate-800">
+              <div className="pt-2 text-center border-t border-line">
                 <button
                   type="button"
                   onClick={() => {
@@ -1293,7 +1293,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     setUnlockError(null);
                     setEmergencyCodeInput('');
                   }}
-                  className="text-xs text-amber-400 hover:text-amber-300 hover:underline cursor-pointer flex items-center justify-center gap-1.5 w-full py-1"
+                  className="text-xs text-warn hover:text-warn hover:underline cursor-pointer flex items-center justify-center gap-1.5 w-full py-1"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
                   <span>Kein Zugriff auf das Handy? Mit Notfall-Ersatzcode entsperren</span>
@@ -1307,19 +1307,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
         {loginStep === 'emergency_backup' && (
           <>
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5 text-amber-400" />
+              <div className="w-11 h-11 rounded-lg bg-warn/15 border border-warn flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5 text-warn" />
               </div>
               <div>
-                <h2 className="font-bold text-white text-lg">Notfall-Entsperrung</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="font-bold text-fg text-lg">Notfall-Entsperrung</h2>
+                <p className="text-xs text-muted">
                   Mit einem deiner 10 Offline-Ersatzcodes
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-lg bg-warn/10 border border-warn text-xs text-warn leading-relaxed flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5" />
               <span>
                 Verwende diese Option, wenn du dein <strong>Admin-Passwort vergessen</strong> hast oder <strong>keinen Zugriff auf deine Authenticator-App</strong> hast. Jeder Ersatzcode kann genau einmal verwendet werden und wird danach entwertet.
               </span>
@@ -1327,7 +1327,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
             <form onSubmit={handleEmergencyBackupSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-fg mb-1.5">
                   Notfall-Ersatzcode eingeben
                 </label>
                 <input
@@ -1336,10 +1336,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   onChange={(e) => setEmergencyCodeInput(e.target.value)}
                   placeholder="z.B. K7M4-9XP2"
                   autoFocus
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm text-white font-mono tracking-wider text-center"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-page border border-control focus:border-fg focus:outline-none text-sm text-fg font-mono tracking-wider text-center"
                 />
                 {unlockError && (
-                  <p className="text-xs text-rose-400 mt-1.5">
+                  <p className="text-xs text-no mt-1.5">
                     {unlockError}
                   </p>
                 )}
@@ -1352,7 +1352,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     setLoginStep('password');
                     setUnlockError(null);
                   }}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 px-3 rounded-lg bg-raised hover:bg-raised text-fg text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Zurück</span>
@@ -1360,7 +1360,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <button
                   type="submit"
                   disabled={unlockLoading || !emergencyCodeInput.trim()}
-                  className="flex-[2] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-amber-500/20 cursor-pointer disabled:opacity-50"
+                  className="flex-[2] flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   <span>{unlockLoading ? 'Prüfe...' : 'Mit Notfallcode entsperren'}</span>
@@ -1431,7 +1431,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Druckbereich: Entweder Stellplatz-QR-Etiketten zum Ausschneiden ODER Kellertür-QR-Code */}
       {printMode === 'shelf_labels' && spotsToPrint.length > 0 ? (
         <div className="hidden print-only p-1 text-black bg-white">
-          <div className="mb-2 pb-1 border-b border-slate-400 flex items-center justify-between text-xs">
+          <div className="mb-2 pb-1 border-b border-control flex items-center justify-between text-xs">
             <span className="font-bold">
               {settings.clubName} – Stellplatz-QR-Codes zum Ausschneiden ({spotsToPrint.length} Stück)
             </span>
@@ -1449,7 +1449,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               return (
                 <div
                   key={spot.code}
-                  className="print-label-card border border-dashed border-slate-500 rounded p-1.5 flex items-center gap-2 bg-white text-black"
+                  className="print-label-card border border-dashed border-control rounded p-1.5 flex items-center gap-2 bg-white text-black"
                 >
                   <div className="shrink-0 bg-white">
                     <QRCodeSVG
@@ -1487,7 +1487,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             Bitte jede <strong>Entnahme</strong>, <strong>Rückgabe</strong> und{' '}
             <strong>Befüllung</strong> kurz per Smartphone eintragen!
           </p>
-          <div className="inline-block p-6 border-4 border-black rounded-2xl">
+          <div className="inline-block p-6 border-4 border-black rounded-lg">
             <QRCodeSVG value={shareUrl} size={260} />
           </div>
           <p className="text-base font-medium">
@@ -1497,24 +1497,24 @@ export const AdminView: React.FC<AdminViewProps> = ({
       )}
 
       {statusMessage && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 no-print">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-lg bg-accent-500/20 border border-ok text-ok no-print">
+          <CheckCircle2 className="w-5 h-5 text-ok shrink-0" />
           <span className="text-sm font-medium">{statusMessage}</span>
         </div>
       )}
 
       {/* Admin Sub-Navigation */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 no-print">
+      <div className="bg-panel border border-line rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 no-print">
         <div className="flex flex-wrap gap-1.5">
           <button
             onClick={() => {
               setCounts(buildInitialCountState(items));
               setAdminSubTab('inventory');
             }}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               adminSubTab === 'inventory'
-                ? 'bg-sky-500 text-slate-950'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-accent-500 text-on-accent'
+                : 'text-fg hover:bg-raised'
             }`}
           >
             <ClipboardCheck className="w-4 h-4" />
@@ -1523,10 +1523,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
           <button
             onClick={() => setAdminSubTab('items')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               adminSubTab === 'items'
-                ? 'bg-sky-500 text-slate-950 font-bold'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-accent-500 text-on-accent font-bold'
+                : 'text-fg hover:bg-raised'
             }`}
           >
             <Package className="w-4 h-4" />
@@ -1535,10 +1535,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
           <button
             onClick={() => setAdminSubTab('locations')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               adminSubTab === 'locations'
-                ? 'bg-sky-500 text-slate-950 font-bold'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-accent-500 text-on-accent font-bold'
+                : 'text-fg hover:bg-raised'
             }`}
           >
             <QrCode className="w-4 h-4" />
@@ -1547,10 +1547,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
           <button
             onClick={() => setAdminSubTab('users')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               adminSubTab === 'users'
-                ? 'bg-sky-500 text-slate-950 font-bold'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-accent-500 text-on-accent font-bold'
+                : 'text-fg hover:bg-raised'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -1559,10 +1559,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
           <button
             onClick={() => setAdminSubTab('permissions')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               adminSubTab === 'permissions'
-                ? 'bg-sky-500 text-slate-950 font-bold'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-accent-500 text-on-accent font-bold'
+                : 'text-fg hover:bg-raised'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
@@ -1571,10 +1571,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
           <button
             onClick={() => setAdminSubTab('settings')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               adminSubTab === 'settings'
-                ? 'bg-sky-500 text-slate-950 font-bold'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-accent-500 text-on-accent font-bold'
+                : 'text-fg hover:bg-raised'
             }`}
           >
             <Settings className="w-4 h-4" />
@@ -1583,10 +1583,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
           <button
             onClick={() => setAdminSubTab('csv')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               adminSubTab === 'csv'
-                ? 'bg-sky-500 text-slate-950 font-bold'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-accent-500 text-on-accent font-bold'
+                : 'text-fg hover:bg-raised'
             }`}
           >
             <FileSpreadsheet className="w-4 h-4" />
@@ -1595,10 +1595,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
           <button
             onClick={() => setAdminSubTab('maintenance')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
               adminSubTab === 'maintenance'
-                ? 'bg-sky-500 text-slate-950 font-bold'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-accent-500 text-on-accent font-bold'
+                : 'text-fg hover:bg-raised'
             }`}
           >
             <Wrench className="w-4 h-4" />
@@ -1608,7 +1608,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
         <button
           onClick={onLock}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-raised hover:bg-raised text-xs text-fg cursor-pointer"
         >
           <Lock className="w-3.5 h-3.5" />
           <span>Sperren</span>
@@ -1624,13 +1624,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
       {/* SUB-TAB 1: ERSTINVENTUR & SCHNELLZÄHLUNG */}
       {adminSubTab === 'inventory' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 no-print">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div className="bg-panel border border-line rounded-lg p-4 sm:p-5 space-y-4 no-print">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4">
             <div>
-              <h3 className="font-bold text-white text-base sm:text-lg">
+              <h3 className="font-bold text-fg text-base sm:text-lg">
                 Erstinventur & Bestands-Schnellzählung
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Trage hier für alle Artikel im Keller den gezählten Ist-Bestand ein (auch angebrochene Kisten / Einzelflaschen). Mit einem Klick unten werden alle Bestände gespeichert.
               </p>
             </div>
@@ -1641,7 +1641,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 resetItemForm();
                 setAdminSubTab('items');
               }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-semibold border border-slate-700 self-start sm:self-auto cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-raised hover:bg-raised text-fg text-xs font-semibold border border-control self-start sm:self-auto cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Artikel / Kategorie hinzufügen</span>
@@ -1655,7 +1655,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
               return (
                 <div key={cat.id} className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-sky-400 px-1">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-fg px-1">
                     {cat.label}
                   </h4>
                   <div className="space-y-2">
@@ -1668,24 +1668,24 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       return (
                         <div
                           key={item.id}
-                          className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className="p-3 rounded-lg bg-page border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-semibold text-sm text-white">{item.name}</span>
+                              <span className="font-semibold text-sm text-fg">{item.name}</span>
                               <button
                                 type="button"
                                 onClick={() => startEditItem(item)}
-                                className="text-xs text-slate-500 hover:text-sky-400 cursor-pointer"
+                                className="text-xs text-muted hover:text-fg cursor-pointer"
                                 title="Artikeldetails bearbeiten"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                              <p className="text-xs text-slate-400">
+                              <p className="text-xs text-muted">
                                 Bisheriger Soll-Bestand:{' '}
-                                <strong className="text-slate-200">
+                                <strong className="text-fg">
                                   {formatStockDisplay(item).primaryText}
                                 </strong>
                                 {item.location ? ` • ${item.location}` : ''}
@@ -1696,23 +1696,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                 const days = getDaysUntilExpiry(item.expiryDate);
                                 if (status === 'expired') {
                                   return (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                                      <AlertTriangle className="w-3 h-3 text-rose-400 shrink-0" />
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-no/20 text-no border border-no">
+                                      <AlertTriangle className="w-3 h-3 text-no shrink-0" />
                                       MHD abgelaufen ({formatted})
                                     </span>
                                   );
                                 }
                                 if (status === 'warning') {
                                   return (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                                      <Clock className="w-3 h-3 text-amber-400 shrink-0" />
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
+                                      <Clock className="w-3 h-3 text-warn shrink-0" />
                                       MHD {days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} T.`} ({formatted})
                                     </span>
                                   );
                                 }
                                 return (
-                                  <span className="inline-flex items-center gap-1 text-[10px] text-slate-300 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700">
-                                    <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span className="inline-flex items-center gap-1 text-[10px] text-fg px-2 py-0.5 rounded-full bg-panel border border-control">
+                                    <Calendar className="w-3 h-3 text-muted shrink-0" />
                                     MHD: {formatted}
                                   </span>
                                 );
@@ -1721,7 +1721,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2 self-end sm:self-center">
-                            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+                            <div className="flex items-center gap-1.5 bg-panel border border-control rounded-lg px-2.5 py-1.5">
                               <input
                                 type="text"
                                 inputMode="decimal"
@@ -1732,14 +1732,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                     [item.id]: { ...entry, main: e.target.value },
                                   }))
                                 }
-                                className="w-16 text-right font-bold text-sm text-white bg-transparent focus:outline-none"
+                                className="w-16 text-right font-bold text-sm text-fg bg-transparent focus:outline-none"
                               />
-                              <span className="text-xs font-medium text-sky-300">{item.unit}</span>
+                              <span className="text-xs font-medium text-fg">{item.unit}</span>
                             </div>
 
                             {item.subUnit && item.subUnitsPerUnit && (
-                              <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
-                                <span className="text-xs text-slate-400">+</span>
+                              <div className="flex items-center gap-1.5 bg-panel border border-control rounded-lg px-2.5 py-1.5">
+                                <span className="text-xs text-muted">+</span>
                                 <input
                                   type="number"
                                   min="0"
@@ -1751,9 +1751,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                       [item.id]: { ...entry, sub: e.target.value },
                                     }))
                                   }
-                                  className="w-12 text-right font-bold text-sm text-white bg-transparent focus:outline-none"
+                                  className="w-12 text-right font-bold text-sm text-fg bg-transparent focus:outline-none"
                                 />
-                                <span className="text-xs font-medium text-amber-300">
+                                <span className="text-xs font-medium text-warn">
                                   {item.subUnit}
                                 </span>
                               </div>
@@ -1761,11 +1761,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                             {/* MHD Eingabefeld direkt in der Erstinventur-Zeile */}
                             <div
-                              className="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5"
+                              className="flex items-center gap-1.5 bg-panel border border-control rounded-lg px-2.5 py-1.5"
                               title="Ablaufdatum / Mindesthaltbarkeitsdatum (optional)"
                             >
-                              <Calendar className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                              <span className="text-xs font-semibold text-slate-300">MHD:</span>
+                              <Calendar className="w-3.5 h-3.5 text-fg shrink-0" />
+                              <span className="text-xs font-semibold text-fg">MHD:</span>
                               <input
                                 type="date"
                                 value={entry.expiryDate || ''}
@@ -1775,7 +1775,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                     [item.id]: { ...entry, expiryDate: e.target.value },
                                   }))
                                 }
-                                className="bg-transparent text-xs text-white focus:outline-none [color-scheme:dark] cursor-pointer"
+                                className="bg-transparent text-xs text-fg focus:outline-none [color-scheme:dark] cursor-pointer"
                               />
                               {entry.expiryDate && (
                                 <button
@@ -1786,7 +1786,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                       [item.id]: { ...entry, expiryDate: '' },
                                     }))
                                   }
-                                  className="text-xs text-slate-500 hover:text-rose-400 cursor-pointer ml-0.5"
+                                  className="text-xs text-muted hover:text-no cursor-pointer ml-0.5"
                                   title="MHD entfernen"
                                 >
                                   ✕
@@ -1803,18 +1803,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
             })}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-slate-800">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-line">
             <input
               type="text"
               value={inventoryNote}
               onChange={(e) => setInventoryNote(e.target.value)}
               placeholder="Bemerkung zur Inventur (z. B. Erstinventur Oktober)"
-              className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white"
+              className="flex-1 px-3.5 py-2.5 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg"
             />
             <button
               type="button"
               onClick={handleSaveInventoryCounts}
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 cursor-pointer"
+              className="flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm cursor-pointer"
             >
               <Check className="w-5 h-5 stroke-[2.5]" />
               <span>Inventur-Bestände jetzt übernehmen & speichern</span>
@@ -1827,14 +1827,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {adminSubTab === 'items' && (
         <div className="space-y-5 no-print">
           {/* KATEGORIEN-VERWALTUNG OBEN */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="bg-panel border border-line rounded-lg p-4 sm:p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="font-bold text-white text-base flex items-center gap-2">
-                  <FolderPlus className="w-5 h-5 text-sky-400" />
+                <h3 className="font-bold text-fg text-base flex items-center gap-2">
+                  <FolderPlus className="w-5 h-5 text-fg" />
                   <span>Kategorien verwalten ({activeCategories.length})</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   Lege eigene Kategorien für euren Vereinskeller an (z. B. „Deko & Festzelt“, „Putzkammer“, „Jugendabteilung“). Diese erscheinen sofort als Filter in der Klick-Liste.
                 </p>
               </div>
@@ -1847,13 +1847,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 return (
                   <div
                     key={cat.id}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-page border border-line text-xs"
                   >
-                    <Tag className="w-3.5 h-3.5 text-sky-400" />
-                    <span className="font-semibold text-white">{cat.label}</span>
-                    <span className="text-slate-400">({count} Artikel)</span>
+                    <Tag className="w-3.5 h-3.5 text-fg" />
+                    <span className="font-semibold text-fg">{cat.label}</span>
+                    <span className="text-muted">({count} Artikel)</span>
                     {cat.defaultReturnable && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-300">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-accent-500/15 text-fg">
                         Leihgeräte
                       </span>
                     )}
@@ -1861,7 +1861,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDeleteCategory(cat.id)}
-                        className="text-slate-500 hover:text-rose-400 ml-1 cursor-pointer"
+                        className="text-muted hover:text-no ml-1 cursor-pointer"
                         title="Leere Kategorie löschen"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1875,10 +1875,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
             {/* Formular: Neue Kategorie anlegen */}
             <form
               onSubmit={handleCreateCategory}
-              className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5 pt-2 border-t border-slate-800/80"
+              className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5 pt-2 border-t border-line"
             >
               <div className="flex-1">
-                <label className="block text-xs text-slate-300 mb-1">
+                <label className="block text-xs text-fg mb-1">
                   Name der neuen Kategorie *
                 </label>
                 <input
@@ -1887,12 +1887,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   placeholder="z. B. Deko & Partybedarf, Grillzubehör, Reinigung..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                 />
               </div>
 
               <div className="sm:w-44">
-                <label className="block text-xs text-slate-300 mb-1">
+                <label className="block text-xs text-fg mb-1">
                   Kurzname für Tab (optional)
                 </label>
                 <input
@@ -1900,23 +1900,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   value={newCategoryShort}
                   onChange={(e) => setNewCategoryShort(e.target.value)}
                   placeholder="z. B. Deko & Party"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                 />
               </div>
 
-              <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 cursor-pointer h-[38px]">
+              <label className="flex items-center gap-2 px-3 py-2 rounded-lg bg-page border border-line text-xs text-fg cursor-pointer h-[38px]">
                 <input
                   type="checkbox"
                   checked={newCategoryReturnable}
                   onChange={(e) => setNewCategoryReturnable(e.target.checked)}
-                  className="rounded accent-sky-500"
+                  className="rounded accent-accent-500"
                 />
                 <span>Leihgeräte (Rückgabe)</span>
               </label>
 
               <button
                 type="submit"
-                className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm h-[38px] shadow-md shadow-sky-500/20 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm h-[38px] cursor-pointer"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Kategorie anlegen</span>
@@ -1929,17 +1929,17 @@ export const AdminView: React.FC<AdminViewProps> = ({
             {/* Formular links */}
             <form
               onSubmit={handleSaveItemForm}
-              className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5 self-start"
+              className="lg:col-span-5 bg-panel border border-line rounded-lg p-4 sm:p-5 space-y-3.5 self-start"
             >
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-white text-base">
+                <h3 className="font-bold text-fg text-base">
                   {editingItem ? `Artikel bearbeiten` : 'Neuen Artikel anlegen'}
                 </h3>
                 {editingItem && (
                   <button
                     type="button"
                     onClick={() => resetItemForm()}
-                    className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
+                    className="text-xs text-muted hover:text-fg underline cursor-pointer"
                   >
                     Abbrechen / Neu
                   </button>
@@ -1947,20 +1947,20 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Artikelname *</label>
+                <label className="block text-xs text-fg mb-1">Artikelname *</label>
                 <input
                   type="text"
                   required
                   value={itemForm.name}
                   onChange={(e) => setItemForm({ ...itemForm, name: e.target.value })}
                   placeholder="z. B. Pilsener Bier (0,5l) oder Gaffa-Tape"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                 />
               </div>
 
               {/* Einheitsprofil (Lösung 3: Gewürze vs. Getränke vs. Stückgut) */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-300">
+                <label className="block text-xs font-semibold text-fg">
                   Einheitsprofil & Zählweise
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -2045,15 +2045,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             }));
                           }
                         }}
-                        className={`p-2 rounded-xl text-left border transition cursor-pointer flex flex-col gap-0.5 ${
+                        className={`p-2 rounded-lg text-left border transition cursor-pointer flex flex-col gap-0.5 ${
                           active
-                            ? 'bg-sky-500/20 border-sky-500 text-sky-200 shadow-md'
-                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
+                            ? 'bg-accent-500/20 border-accent-500 text-fg'
+                            : 'bg-page border-line text-muted hover:text-fg hover:bg-raised'
                         }`}
                       >
                         <span className="text-base">{icon}</span>
-                        <span className="text-xs font-bold text-white">{label}</span>
-                        <span className="text-[10px] text-slate-400">{desc}</span>
+                        <span className="text-xs font-bold text-fg">{label}</span>
+                        <span className="text-[10px] text-muted">{desc}</span>
                       </button>
                     );
                   })}
@@ -2062,15 +2062,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
               {/* Füllstands-Ampel bei Gewürzen & Schüttgut */}
               {itemForm.unitProfile === 'spice_bulk' && (
-                <div className="p-3 rounded-xl bg-slate-950 border border-rose-500/30 space-y-2">
+                <div className="p-3 rounded-lg bg-page border border-no space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-no flex items-center gap-1.5">
                       <span>🧂</span>
                       <span>Anbruch-Füllstand der offenen Dose</span>
                     </span>
-                    <span className="text-[10px] text-slate-400">Kein Gramm-Schätzen</span>
+                    <span className="text-[10px] text-muted">Kein Gramm-Schätzen</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-snug">
+                  <p className="text-[11px] text-muted leading-snug">
                     Der Vorratsbestand zählt geschlossene Originalpackungen. Wie voll ist die angebrochene Dose in der Küche aktuell?
                   </p>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -2084,8 +2084,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           onClick={() => setItemForm({ ...itemForm, openPackLevel: lvl })}
                           className={`py-1.5 px-1 rounded-lg text-[10px] font-bold border transition flex items-center justify-center gap-1 cursor-pointer ${
                             isSel
-                              ? `${cfg.badgeClass} ring-1 ring-white/30 shadow-md`
-                              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                              ? `${cfg.badgeClass} ring-1 ring-white/30`
+                              : 'bg-panel border-line text-muted hover:text-fg'
                           }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${cfg.dotClass}`} />
@@ -2100,11 +2100,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs text-slate-300">Kategorie</label>
+                    <label className="text-xs text-fg">Kategorie</label>
                     <button
                       type="button"
                       onClick={() => setInlineNewCategoryMode((prev) => !prev)}
-                      className="text-[11px] text-sky-400 hover:underline cursor-pointer"
+                      className="text-[11px] text-fg hover:underline cursor-pointer"
                     >
                       {inlineNewCategoryMode ? 'Aus Liste wählen' : '+ Neue Kategorie'}
                     </button>
@@ -2117,7 +2117,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       value={inlineCategoryName}
                       onChange={(e) => setInlineCategoryName(e.target.value)}
                       placeholder="Neue Kategorie eingeben..."
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-sky-500 text-sm text-white"
+                      className="w-full px-3 py-2 rounded-lg bg-page border border-accent-500 text-sm text-fg"
                     />
                   ) : (
                     <select
@@ -2131,7 +2131,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           isReturnable: Boolean(catObj?.defaultReturnable || catId === 'equipment'),
                         });
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                      className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                     >
                       {activeCategories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -2143,7 +2143,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-300 mb-1">
+                  <label className="block text-xs text-fg mb-1">
                     Haupteinheit (z.B. Kiste, Rolle)
                   </label>
                   <input
@@ -2152,19 +2152,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     value={itemForm.unit}
                     onChange={(e) => setItemForm({ ...itemForm, unit: e.target.value })}
                     placeholder="Kiste, Rolle, Stück..."
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   />
                 </div>
               </div>
 
               {/* Optionale Untereinheit für Kisten/Gebinde */}
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                <div className="text-xs font-semibold text-sky-300">
+              <div className="p-3 rounded-lg bg-page border border-line space-y-2">
+                <div className="text-xs font-semibold text-fg">
                   Optional: Gebinde / Einzelflaschen-Umrechnung
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] text-muted mb-1">
                       Untereinheit (z.B. Flasche)
                     </label>
                     <input
@@ -2172,11 +2172,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       value={itemForm.subUnit}
                       onChange={(e) => setItemForm({ ...itemForm, subUnit: e.target.value })}
                       placeholder="leer lassen falls keine"
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-panel border border-control text-xs text-fg"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] text-muted mb-1">
                       Anzahl pro {itemForm.unit || 'Haupteinheit'}
                     </label>
                     <input
@@ -2187,7 +2187,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         setItemForm({ ...itemForm, subUnitsPerUnit: e.target.value })
                       }
                       placeholder="z. B. 20"
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-panel border border-control text-xs text-fg"
                     />
                   </div>
                 </div>
@@ -2195,30 +2195,30 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-xs text-slate-300 mb-1">Aktueller Bestand</label>
+                  <label className="block text-xs text-fg mb-1">Aktueller Bestand</label>
                   <input
                     type="text"
                     value={itemForm.quantity}
                     onChange={(e) => setItemForm({ ...itemForm, quantity: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-300 mb-1">Mindestbestand</label>
+                  <label className="block text-xs text-fg mb-1">Mindestbestand</label>
                   <input
                     type="text"
                     value={itemForm.minStock}
                     onChange={(e) => setItemForm({ ...itemForm, minStock: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-300 mb-1">Sollbestand</label>
+                  <label className="block text-xs text-fg mb-1">Sollbestand</label>
                   <input
                     type="text"
                     value={itemForm.targetStock}
                     onChange={(e) => setItemForm({ ...itemForm, targetStock: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   />
                 </div>
               </div>
@@ -2226,22 +2226,22 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <div className="flex items-center justify-between mb-1 gap-1">
-                    <label className="text-xs text-slate-300">Stellplatz / Lagerort</label>
+                    <label className="text-xs text-fg">Stellplatz / Lagerort</label>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setFormScannerMode('camera')}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-fg hover:text-fg cursor-pointer"
                         title="QR-Code am Regal scannen"
                       >
                         <QrCode className="w-3 h-3" />
                         <span>QR scannen</span>
                       </button>
-                      <span className="text-slate-600">•</span>
+                      <span className="text-muted">•</span>
                       <button
                         type="button"
                         onClick={() => setFormScannerMode('picker')}
-                        className="text-[11px] font-semibold text-sky-400 hover:text-sky-300 hover:underline cursor-pointer"
+                        className="text-[11px] font-semibold text-fg hover:text-fg hover:underline cursor-pointer"
                         title="Regal (GER, TMR, TSR, MR), Ebene (0–3) & Platz wählen"
                       >
                         Platz wählen
@@ -2253,17 +2253,17 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     value={itemForm.location}
                     onChange={(e) => setItemForm({ ...itemForm, location: e.target.value })}
                     placeholder="QR scannen / Platz wählen (z. B. GER-E0-P01)..."
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   />
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs text-slate-300">Ablaufdatum / MHD (optional)</label>
+                    <label className="text-xs text-fg">Ablaufdatum / MHD (optional)</label>
                     {itemForm.expiryDate && (
                       <button
                         type="button"
                         onClick={() => setItemForm({ ...itemForm, expiryDate: '' })}
-                        className="text-[11px] text-rose-400 hover:underline cursor-pointer"
+                        className="text-[11px] text-no hover:underline cursor-pointer"
                       >
                         Datum entfernen
                       </button>
@@ -2273,7 +2273,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     type="date"
                     value={itemForm.expiryDate}
                     onChange={(e) => setItemForm({ ...itemForm, expiryDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   />
                 </div>
               </div>
@@ -2281,15 +2281,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
               {/* Optional: Ist dieser Artikel ein Unterartikel in einer Kiste / einem Überartikel? */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs text-slate-300 flex items-center gap-1.5">
-                    <Box className="w-3.5 h-3.5 text-amber-400" />
+                  <label className="text-xs text-fg flex items-center gap-1.5">
+                    <Box className="w-3.5 h-3.5 text-warn" />
                     <span>Liegt als Unterartikel in Kiste / Überartikel (optional)</span>
                   </label>
                   {editingItem && (
                     <button
                       type="button"
                       onClick={() => setAdminSubItemsParent(editingItem)}
-                      className="text-[11px] font-semibold text-amber-300 hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-warn hover:underline cursor-pointer"
                     >
                       + Unterartikel in „{editingItem.name}“ verwalten
                     </button>
@@ -2306,7 +2306,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       location: parentObj?.location || prev.location,
                     }));
                   }}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg"
                 >
                   <option value="">
                     — Eigenständiger Artikel / Eigene Kiste (kein Überartikel) —
@@ -2323,7 +2323,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs text-slate-300 mb-1">
+                <label className="block text-xs text-fg mb-1">
                   Suchbegriffe / Synonyme für Textblock-Erkennung (kommagetrennt)
                 </label>
                 <input
@@ -2331,31 +2331,31 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   value={itemForm.aliases}
                   onChange={(e) => setItemForm({ ...itemForm, aliases: e.target.value })}
                   placeholder="z. B. gaffa, panzertape, klebeband"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                 />
               </div>
 
               <div className="space-y-2 pt-1">
-                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-fg cursor-pointer">
                   <input
                     type="checkbox"
                     checked={itemForm.allowFractions}
                     onChange={(e) =>
                       setItemForm({ ...itemForm, allowFractions: e.target.checked })
                     }
-                    className="rounded accent-sky-500"
+                    className="rounded accent-accent-500"
                   />
                   <span>Angebrochene Einheiten erlauben (z. B. halbe Rolle / +½ Button)</span>
                 </label>
 
-                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-fg cursor-pointer">
                   <input
                     type="checkbox"
                     checked={itemForm.isReturnable}
                     onChange={(e) =>
                       setItemForm({ ...itemForm, isReturnable: e.target.checked })
                     }
-                    className="rounded accent-sky-500"
+                    className="rounded accent-accent-500"
                   />
                   <span>Leihgerät / Inventar mit Rückgabepflicht (wird nach Event zurückerwartet)</span>
                 </label>
@@ -2364,7 +2364,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm cursor-pointer"
                 >
                   <Check className="w-4 h-4 stroke-[2.5]" />
                   <span>{editingItem ? 'Änderungen speichern' : 'Artikel im Keller anlegen'}</span>
@@ -2373,7 +2373,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setCloningItem(editingItem)}
-                    className="flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold text-xs cursor-pointer border border-slate-700 shrink-0"
+                    className="flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-lg bg-raised hover:bg-raised text-fg font-semibold text-xs cursor-pointer border border-control shrink-0"
                     title="Diesen Artikel als Vorlage klonen"
                   >
                     <Copy className="w-4 h-4" />
@@ -2384,9 +2384,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
             </form>
 
             {/* Artikelliste rechts */}
-            <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="lg:col-span-7 bg-panel border border-line rounded-lg p-4 sm:p-5 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h3 className="font-bold text-white text-base">
+                <h3 className="font-bold text-fg text-base">
                   Vorhandene Artikel ({items.length})
                 </h3>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -2398,8 +2398,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       }
                       className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full cursor-pointer transition ${
                         adminItemFilter === 'expired'
-                          ? 'bg-rose-500 text-slate-950'
-                          : 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
+                          ? 'bg-no text-on-accent'
+                          : 'bg-no/20 text-no border border-no hover:bg-no/30'
                       }`}
                     >
                       <AlertTriangle className="w-3 h-3" />
@@ -2417,8 +2417,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       }
                       className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full cursor-pointer transition ${
                         adminItemFilter === 'warning'
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30'
+                          ? 'bg-warn text-on-accent'
+                          : 'bg-warn/20 text-warn border border-warn hover:bg-warn/30'
                       }`}
                     >
                       <Clock className="w-3 h-3" />
@@ -2438,13 +2438,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   value={adminItemSearch}
                   onChange={(e) => setAdminItemSearch(e.target.value)}
                   placeholder="Artikel nach Name, Ort oder MHD filtern..."
-                  className="w-full pl-3 pr-8 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  className="w-full pl-3 pr-8 py-1.5 rounded-lg bg-page border border-control text-xs text-fg placeholder-muted focus:outline-none focus:border-fg"
                 />
                 {adminItemSearch && (
                   <button
                     type="button"
                     onClick={() => setAdminItemSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted hover:text-fg"
                   >
                     ✕
                   </button>
@@ -2481,30 +2481,30 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     return (
                       <div
                         key={item.id}
-                        className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2"
+                        className="p-3 rounded-lg bg-page border border-line flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-sm text-white truncate">
+                            <span className="font-semibold text-sm text-fg truncate">
                               {parentObj ? `↳ ${item.name}` : item.name}
                             </span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-slate-700">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-raised text-fg border border-control">
                               {catObj?.shortLabel || catObj?.label || item.categoryLabel || item.category}
                             </span>
                             {subItemsCount > 0 && (
                               <button
                                 type="button"
                                 onClick={() => setAdminSubItemsParent(item)}
-                                className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-warn/20 hover:bg-warn/30 text-warn border border-warn cursor-pointer"
                                 title="Unterartikel in dieser Kiste anzeigen / bearbeiten"
                               >
-                                <Box className="w-3 h-3 text-amber-400" />
+                                <Box className="w-3 h-3 text-warn" />
                                 <span>Kiste ({subItemsCount} Unterartikel)</span>
                               </button>
                             )}
                             {parentObj && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-200 border border-amber-500/30">
-                                <Box className="w-3 h-3 text-amber-400" />
+                              <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-warn/10 text-warn border border-warn">
+                                <Box className="w-3 h-3 text-warn" />
                                 <span>In: {parentObj.name}</span>
                               </span>
                             )}
@@ -2514,31 +2514,31 @@ export const AdminView: React.FC<AdminViewProps> = ({
                               const days = getDaysUntilExpiry(item.expiryDate);
                               if (status === 'expired') {
                                 return (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                                    <AlertTriangle className="w-3 h-3 text-rose-400 shrink-0" />
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-no/20 text-no border border-no">
+                                    <AlertTriangle className="w-3 h-3 text-no shrink-0" />
                                     MHD abgelaufen ({formatted})
                                   </span>
                                 );
                               }
                               if (status === 'warning') {
                                 return (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                                    <Clock className="w-3 h-3 text-amber-400 shrink-0" />
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
+                                    <Clock className="w-3 h-3 text-warn shrink-0" />
                                     MHD {days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} T.`} ({formatted})
                                   </span>
                                 );
                               }
                               return (
-                                <span className="inline-flex items-center gap-1 text-[10px] text-slate-300 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700">
-                                  <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="inline-flex items-center gap-1 text-[10px] text-fg px-2 py-0.5 rounded-full bg-panel border border-control">
+                                  <Calendar className="w-3 h-3 text-muted shrink-0" />
                                   MHD: {formatted}
                                 </span>
                               );
                             })()}
                           </div>
-                          <div className="text-xs text-slate-400 mt-0.5">
+                          <div className="text-xs text-muted mt-0.5">
                             Bestand:{' '}
-                            <strong className="text-emerald-300">
+                            <strong className="text-ok">
                               {formatStockDisplay(item).primaryText}
                             </strong>{' '}
                             • Min: {item.minStock} {item.unit}
@@ -2552,7 +2552,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setAdminSubItemsParent(item)}
-                            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 cursor-pointer"
+                            className="p-2 rounded-lg bg-raised hover:bg-raised text-warn cursor-pointer"
                             title="Unterartikel / Kisten-Inhalt verwalten (z. B. 15 Artikel in dieser Kiste)"
                           >
                             <Box className="w-4 h-4" />
@@ -2560,7 +2560,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setAdminQuickSpotItem(item)}
-                            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 cursor-pointer"
+                            className="p-2 rounded-lg bg-raised hover:bg-raised text-ok cursor-pointer"
                             title="Stellplatz per QR-Scan oder Regal-Auswahl zuweisen"
                           >
                             <QrCode className="w-4 h-4" />
@@ -2568,7 +2568,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setCloningItem(item)}
-                            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 hover:text-sky-300 cursor-pointer"
+                            className="p-2 rounded-lg bg-raised hover:bg-raised text-fg hover:text-fg cursor-pointer"
                             title="Artikel klonen (Bestätigungsfenster öffnen, inkl. Unterartikel)"
                           >
                             <Copy className="w-4 h-4" />
@@ -2576,7 +2576,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           <button
                             type="button"
                             onClick={() => startEditItem(item)}
-                            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 cursor-pointer"
+                            className="p-2 rounded-lg bg-raised hover:bg-raised text-fg cursor-pointer"
                             title="Bearbeiten"
                           >
                             <Edit3 className="w-4 h-4" />
@@ -2588,7 +2588,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                 onDeleteItem(item.id);
                               }
                             }}
-                            className="p-2 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 cursor-pointer"
+                            className="p-2 rounded-lg bg-raised hover:bg-no/20 text-muted hover:text-no cursor-pointer"
                             title="Löschen"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -2625,12 +2625,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* SUB-TAB 4: CSV / EXCEL IMPORT & EXPORT */}
       {adminSubTab === 'csv' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 no-print">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-            <h3 className="font-bold text-white text-base flex items-center gap-2">
-              <Upload className="w-5 h-5 text-sky-400" />
+          <div className="bg-panel border border-line rounded-lg p-5 space-y-4">
+            <h3 className="font-bold text-fg text-base flex items-center gap-2">
+              <Upload className="w-5 h-5 text-fg" />
               <span>Erstinventur per Excel / CSV importieren</span>
             </h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-muted leading-relaxed">
               Ideal für die schnelle Erstinventur am PC: Lade dir die Muster-Vorlage herunter, befülle sie in Excel oder LibreOffice und lade sie hier wieder hoch. Auch neue Kategorien in der Spalte „Kategorie“ werden beim Import automatisch angelegt!
             </p>
 
@@ -2643,13 +2643,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     'Vereinskeller_Erstinventur_Vorlage.csv'
                   )
                 }
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs sm:text-sm font-semibold border border-slate-700 cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-raised hover:bg-raised text-fg text-xs sm:text-sm font-semibold border border-control cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>1. CSV-Mustervorlage herunterladen</span>
               </button>
 
-              <label className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-sky-500/20 cursor-pointer">
+              <label className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent text-xs sm:text-sm font-bold cursor-pointer">
                 <Upload className="w-4 h-4 stroke-[2.5]" />
                 <span>2. Ausgefüllte CSV-Datei importieren</span>
                 <input
@@ -2662,12 +2662,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
             </div>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-            <h3 className="font-bold text-white text-base flex items-center gap-2">
-              <Download className="w-5 h-5 text-emerald-400" />
+          <div className="bg-panel border border-line rounded-lg p-5 space-y-4">
+            <h3 className="font-bold text-fg text-base flex items-center gap-2">
+              <Download className="w-5 h-5 text-ok" />
               <span>Aktuellen Bestand & Logbuch exportieren</span>
             </h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-muted leading-relaxed">
               Exportiere jederzeit den kompletten aktuellen Kellerbestand oder das Buchungs-Logbuch als deutschsprachige CSV-Tabelle (direkt in Excel mit korrekten Umlauten und Spalten öffenbar).
             </p>
 
@@ -2680,7 +2680,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     `Vereinskeller_Bestand_${new Date().toISOString().slice(0, 10)}.csv`
                   )
                 }
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-emerald-500/20 cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent text-xs sm:text-sm font-bold cursor-pointer"
               >
                 <Download className="w-4 h-4 stroke-[2.5]" />
                 <span>Bestandsliste als Excel-CSV speichern</span>
@@ -2694,7 +2694,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     `Vereinskeller_Logbuch_${new Date().toISOString().slice(0, 10)}.csv`
                   )
                 }
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold border border-slate-700 cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-raised hover:bg-raised text-fg text-xs sm:text-sm font-semibold border border-control cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>Logbuch / Historie exportieren</span>
@@ -2709,36 +2709,36 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {adminSubTab === 'users' && (
         <div className="space-y-5 no-print">
           {/* Zentraler Admin-Account Übersicht */}
-          <div className="bg-slate-900 border-2 border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="bg-panel border-2 border-ok rounded-lg p-4 sm:p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                <div className="w-10 h-10 rounded-lg bg-accent-500/15 border border-ok flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5 text-ok" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-white text-base flex flex-wrap items-center gap-2">
+                  <h3 className="font-bold text-fg text-base flex flex-wrap items-center gap-2">
                     <span>Zentraler Admin-Account</span>
-                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-accent-500/20 text-ok border border-ok font-bold">
                       Vollzugriff
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-300 mt-0.5">
+                  <p className="text-xs text-fg mt-0.5">
                     Mit diesem zentralen Admin-Account kannst du dich jederzeit direkt anmelden oder den Admin-Bereich entsperren.
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 bg-slate-950 px-3.5 py-2.5 rounded-xl border border-slate-800 text-xs">
+              <div className="flex flex-wrap items-center gap-2 bg-page px-3.5 py-2.5 rounded-lg border border-line text-xs">
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Admin-Benutzername:</span>
-                  <code className="font-mono font-bold text-sky-300">
+                  <span className="text-muted block text-[10px]">Admin-Benutzername:</span>
+                  <code className="font-mono font-bold text-fg">
                     {settings.adminUsername || 'admin@schuelerunion.at'}
                   </code>
                 </div>
                 <span className="text-slate-700 mx-1">|</span>
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Passwort:</span>
-                  <span className="font-mono font-bold text-emerald-300">
+                  <span className="text-muted block text-[10px]">Passwort:</span>
+                  <span className="font-mono font-bold text-ok">
                     {settings.adminPassword}
                   </span>
                 </div>
@@ -2747,18 +2747,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </div>
 
           {/* Berechtigte Personen, Benutzernamen & Passwörter verwalten */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div className="bg-panel border border-line rounded-lg p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="font-bold text-white text-base flex items-center gap-2">
-                  <Users className="w-5 h-5 text-sky-400" />
+                <h3 className="font-bold text-fg text-base flex items-center gap-2">
+                  <Users className="w-5 h-5 text-fg" />
                   <span>
                     Benutzerkonten & Login-Zugangsdaten ({activeMemberAccounts.length})
                   </span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-muted mt-1">
                   Jede Person erhält automatisch den Benutzernamen{' '}
-                  <code className="text-sky-300">vorname.nachname@schuelerunion.at</code> und ein Passwort.
+                  <code className="text-fg">vorname.nachname@schuelerunion.at</code> und ein Passwort.
                 </p>
               </div>
 
@@ -2773,12 +2773,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   setCopiedCredentials(true);
                   setTimeout(() => setCopiedCredentials(false), 3000);
                 }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 cursor-pointer self-start sm:self-auto shrink-0"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-raised hover:bg-raised text-xs font-semibold text-fg border border-control cursor-pointer self-start sm:self-auto shrink-0"
               >
                 {copiedCredentials ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span className="text-emerald-300">Alle Zugangsdaten kopiert!</span>
+                    <Check className="w-4 h-4 text-ok" />
+                    <span className="text-ok">Alle Zugangsdaten kopiert!</span>
                   </>
                 ) : (
                   <>
@@ -2792,31 +2792,31 @@ export const AdminView: React.FC<AdminViewProps> = ({
             {/* Suche & Neue Person anlegen */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={memberSearchQuery}
                   onChange={(e) => setMemberSearchQuery(e.target.value)}
                   placeholder="Person oder E-Mail durchsuchen..."
-                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-sky-500 focus:outline-none"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-page border border-control text-sm text-fg focus:border-fg focus:outline-none"
                 />
               </div>
 
               <form onSubmit={handleAddAllowedMember} className="flex gap-2">
                 <div className="relative flex-1">
-                  <UserPlus className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <UserPlus className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={newMemberName}
                     onChange={(e) => setNewMemberName(e.target.value)}
                     placeholder="Neue Person anlegen (z. B. Max Mustermann)..."
-                    className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-sky-500 focus:outline-none"
+                    className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-page border border-control text-sm text-fg focus:border-fg focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={!newMemberName.trim()}
-                  className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer shrink-0"
+                  className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-40 text-on-accent font-bold text-xs sm:text-sm cursor-pointer shrink-0"
                 >
                   <Plus className="w-4 h-4 stroke-[2.5]" />
                   <span>Anlegen</span>
@@ -2837,29 +2837,29 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 return (
                   <div
                     key={acc.name}
-                    className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm"
+                    className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-3 rounded-lg bg-page border border-line text-xs sm:text-sm"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-white truncate flex items-center gap-2">
+                      <div className="font-bold text-fg truncate flex items-center gap-2">
                         <span>{acc.name}</span>
                         {acc.isAdmin && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn font-bold">
                             👑 Admin
                           </span>
                         )}
                         {adminDashboardUsernames.includes(acc.username) && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 font-semibold">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent-500/20 text-fg border border-control font-semibold">
                             Admin-Button aktiv
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-sky-400 font-mono break-all">
+                      <div className="text-xs text-fg font-mono break-all">
                         {acc.username}
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                      <span className="text-[11px] text-slate-400 mr-1">Passwort:</span>
+                      <span className="text-[11px] text-muted mr-1">Passwort:</span>
                       <input
                         type="text"
                         value={draftPass}
@@ -2869,7 +2869,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             [acc.name]: e.target.value,
                           }))
                         }
-                        className="w-32 sm:w-36 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 focus:outline-none font-mono text-xs text-emerald-300 font-semibold"
+                        className="w-32 sm:w-36 px-2.5 py-1.5 rounded-lg bg-panel border border-control focus:border-fg focus:outline-none font-mono text-xs text-ok font-semibold"
                         title="Passwort für diese Person (direkt einsehbar & änderbar)"
                       />
 
@@ -2877,7 +2877,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSaveMemberPassword(acc.name, draftPass)}
-                          className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs flex items-center gap-1 cursor-pointer"
                           title="Neues Passwort speichern"
                         >
                           <Check className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -2891,7 +2891,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           const rnd = generateRandomMemberPassword();
                           handleSaveMemberPassword(acc.name, rnd);
                         }}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
+                        className="p-1.5 rounded-lg bg-raised hover:bg-raised text-fg hover:text-fg transition cursor-pointer"
                         title="Neues zufälliges Passwort generieren"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
@@ -2905,7 +2905,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           );
                           showBanner(`Zugangsdaten von ${acc.name} in die Zwischenablage kopiert!`);
                         }}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 transition cursor-pointer"
+                        className="p-1.5 rounded-lg bg-raised hover:bg-raised text-fg transition cursor-pointer"
                         title="Zugangsdaten dieser Person kopieren"
                       >
                         <Copy className="w-3.5 h-3.5" />
@@ -2922,7 +2922,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             handleRemoveAllowedMember(acc.name);
                           }
                         }}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/15 transition cursor-pointer"
+                        className="p-1.5 rounded-lg text-muted hover:text-no hover:bg-no/15 transition cursor-pointer"
                         title={`${acc.name} entfernen`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -2940,39 +2940,39 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {adminSubTab === 'permissions' && (
         <div className="space-y-5 no-print">
           {/* Admin-Dashboard & Button Freischaltung (wie in SiP!) */}
-          <div className="bg-slate-900 border-2 border-amber-500/40 rounded-2xl p-5 space-y-4">
+          <div className="bg-panel border-2 border-warn rounded-lg p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="font-bold text-white text-base flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-amber-400" />
+                <h3 className="font-bold text-fg text-base flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-warn" />
                   <span>Admin-Button & Dashboard-Freischaltung</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-muted mt-1">
                   Bestimme hier, wer den <strong>Admin-Button im Header</strong> überhaupt sehen und aufrufen darf. Bei allen anderen Benutzern wird der Admin-Button komplett ausgeblendet!
                 </p>
               </div>
 
-              <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold text-xs self-start sm:self-auto">
+              <span className="px-3 py-1 rounded-full bg-warn/15 border border-warn text-warn font-bold text-xs self-start sm:self-auto">
                 {adminDashboardUsernames.length} Konto/Konten freigeschaltet
               </span>
             </div>
 
             {/* Suche nach Mitglied zum Freischalten */}
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={adminAccessQuery}
                 onChange={(e) => setAdminAccessQuery(e.target.value)}
                 placeholder="Mitglied suchen, um Admin-Button freizuschalten..."
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-page border border-control text-sm text-fg focus:border-fg focus:outline-none"
               />
             </div>
 
             {/* Vorschläge zum Hinzufügen */}
             {adminDashboardSuggestions.length > 0 && (
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                <span className="text-[11px] font-semibold text-slate-400 block mb-1">
+              <div className="p-3 rounded-lg bg-page border border-line space-y-1.5">
+                <span className="text-[11px] font-semibold text-muted block mb-1">
                   Klicken zum Freischalten:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -2981,11 +2981,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       key={acc.username}
                       type="button"
                       onClick={() => handleToggleAdminDashboardAccess(acc.username, true)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200 cursor-pointer transition hover:border-amber-500/40"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-panel hover:bg-raised border border-control text-xs text-fg cursor-pointer transition hover:border-warn"
                     >
-                      <Plus className="w-3.5 h-3.5 text-amber-400" />
+                      <Plus className="w-3.5 h-3.5 text-warn" />
                       <span className="font-medium">{acc.name}</span>
-                      <span className="text-[10px] text-slate-500">({acc.username})</span>
+                      <span className="text-[10px] text-muted">({acc.username})</span>
                     </button>
                   ))}
                 </div>
@@ -2994,11 +2994,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
             {/* Aktuell freigeschaltete Konten */}
             <div className="space-y-2 pt-2">
-              <span className="text-xs font-semibold text-slate-300 block">
+              <span className="text-xs font-semibold text-fg block">
                 Aktuell freigeschaltete Konten für den Admin-Button:
               </span>
               {adminDashboardUsernames.length === 0 ? (
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-500">
+                <div className="p-3.5 rounded-lg bg-page border border-line text-xs text-muted">
                   Keine zusätzlichen Konten freigeschaltet. Nur der zentrale Admin-Account sieht den Admin-Button.
                 </div>
               ) : (
@@ -3009,18 +3009,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     return (
                       <div
                         key={username}
-                        className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-amber-500/30 text-xs"
+                        className="flex items-center justify-between p-3 rounded-lg bg-page border border-warn text-xs"
                       >
                         <div className="min-w-0 flex-1">
-                          <span className="font-bold text-white block truncate">{displayName}</span>
-                          <span className="font-mono text-[11px] text-amber-300 truncate block">
+                          <span className="font-bold text-fg block truncate">{displayName}</span>
+                          <span className="font-mono text-[11px] text-warn truncate block">
                             {username}
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleToggleAdminDashboardAccess(username, false)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition cursor-pointer ml-2"
+                          className="p-1.5 rounded-lg text-muted hover:text-no hover:bg-no/15 transition cursor-pointer ml-2"
                           title="Admin-Freischaltung aufheben"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -3039,20 +3039,20 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {adminSubTab === 'settings' && (
         <div className="space-y-5 no-print">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+            <div className="lg:col-span-7 bg-panel border border-line rounded-lg p-5 space-y-5">
               <div>
-                <h3 className="font-bold text-white text-base flex items-center gap-2">
-                  <Database className="w-5 h-5 text-sky-400" />
+                <h3 className="font-bold text-fg text-base flex items-center gap-2">
+                  <Database className="w-5 h-5 text-fg" />
                   <span>PocketBase Server-Datenbank für Multi-Geräte-Sync</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Alle Geräte synchronisieren den Kellerbestand, Buchungen und Zugangsdaten über euren eigenen PocketBase-Server (Standard: <code className="text-sky-300">https://api.keller.schuelerunion-vorarlberg.at</code>).
+                <p className="text-xs text-muted mt-1">
+                  Alle Geräte synchronisieren den Kellerbestand, Buchungen und Zugangsdaten über euren eigenen PocketBase-Server (Standard: <code className="text-fg">https://api.keller.schuelerunion-vorarlberg.at</code>).
                 </p>
               </div>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs text-slate-300 mb-1">
+                  <label className="block text-xs text-fg mb-1">
                     PocketBase API-URL
                   </label>
                   <input
@@ -3062,7 +3062,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       setSettingsForm({ ...settingsForm, pocketbaseUrl: e.target.value })
                     }
                     placeholder="https://api.keller.schuelerunion-vorarlberg.at"
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="w-full px-3.5 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   />
                 </div>
 
@@ -3074,9 +3074,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       setCopiedSql(true);
                       setTimeout(() => setCopiedSql(false), 3000);
                     }}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-raised hover:bg-raised text-xs font-semibold text-fg border border-control cursor-pointer"
                   >
-                    {copiedSql ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    {copiedSql ? <Check className="w-4 h-4 text-ok" /> : <Copy className="w-4 h-4" />}
                     <span>
                       {copiedSql
                         ? 'PocketBase-Struktur kopiert!'
@@ -3089,7 +3089,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       type="button"
                       onClick={onManualSync}
                       disabled={isSyncing}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-xs font-semibold text-emerald-300 border border-emerald-500/40 cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent-500/20 hover:bg-accent-500/30 text-xs font-semibold text-ok border border-ok cursor-pointer"
                     >
                       <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
                       <span>Jetzt mit PocketBase synchronisieren</span>
@@ -3099,12 +3099,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </div>
 
               {/* Optionale KI-Erkennung */}
-              <div className="pt-4 border-t border-slate-800 space-y-3">
-                <h4 className="font-bold text-white text-sm flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
+              <div className="pt-4 border-t border-line space-y-3">
+                <h4 className="font-bold text-fg text-sm flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-warn" />
                   <span>Optionale KI-Unterstützung für Freitext-Erkennung</span>
                 </h4>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-muted">
                   Die lokale Texterkennung funktioniert bereits komplett kostenlos und offline. Optional kannst du zusätzlich einen Gemini- oder OpenAI-API-Key hinterlegen.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -3116,7 +3116,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         aiProvider: e.target.value as 'gemini' | 'openai',
                       })
                     }
-                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   >
                     <option value="gemini">Google Gemini API</option>
                     <option value="openai">OpenAI API</option>
@@ -3128,23 +3128,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       setSettingsForm({ ...settingsForm, aiApiKey: e.target.value })
                     }
                     placeholder="Optionaler API-Key..."
-                    className="sm:col-span-2 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="sm:col-span-2 px-3.5 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   />
                 </div>
               </div>
 
               {/* Vereinsname */}
-              <div className="pt-4 border-t border-slate-800 space-y-3">
-                <h4 className="font-bold text-white text-sm">Vereinsname</h4>
+              <div className="pt-4 border-t border-line space-y-3">
+                <h4 className="font-bold text-fg text-sm">Vereinsname</h4>
                 <div>
-                  <label className="block text-xs text-slate-300 mb-1">Name des Vereins / Kellers</label>
+                  <label className="block text-xs text-fg mb-1">Name des Vereins / Kellers</label>
                   <input
                     type="text"
                     value={settingsForm.clubName}
                     onChange={(e) =>
                       setSettingsForm({ ...settingsForm, clubName: e.target.value })
                     }
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    className="w-full px-3.5 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                   />
                 </div>
               </div>
@@ -3164,27 +3164,27 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   onUpdateSettings(safeSettings);
                   showBanner('Einstellungen und Datenbank-Verbindung gespeichert!');
                 }}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm cursor-pointer"
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
                 <span>Allgemeine Einstellungen speichern</span>
               </button>
 
               {/* 2FA-Geschützter Bereich: Admin-Passwort & 2FA-Schutz */}
-              <div className="pt-5 border-t border-slate-800 space-y-4">
+              <div className="pt-5 border-t border-line space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="font-bold text-white text-sm flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  <h4 className="font-bold text-fg text-sm flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-ok" />
                     <span>Admin-Passwort & 2-Faktor-Authentifizierung (2FA)</span>
                   </h4>
                   {settings.twoFactor?.enabled ? (
-                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-accent-500/15 text-ok border border-ok font-semibold flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-ok" />
                       <span>2FA Aktiv (Authenticator-App)</span>
                     </span>
                   ) : (
-                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold flex items-center gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-warn/15 text-warn border border-warn font-semibold flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-warn" />
                       <span>Nicht aktiviert</span>
                     </span>
                   )}
@@ -3196,16 +3196,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
                      ========================================================= */
                   <div className="space-y-4">
                     {!totpSetupActive ? (
-                      <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-4">
+                      <div className="p-4 rounded-lg bg-page border border-line space-y-4">
                         <div className="flex items-start gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                            <Smartphone className="w-5 h-5 text-sky-400" />
+                          <div className="w-9 h-9 rounded-lg bg-accent-500/15 border border-control flex items-center justify-center shrink-0 mt-0.5">
+                            <Smartphone className="w-5 h-5 text-fg" />
                           </div>
                           <div className="space-y-1">
-                            <h5 className="font-bold text-white text-xs sm:text-sm">
+                            <h5 className="font-bold text-fg text-xs sm:text-sm">
                               2FA per Authentifizierungs-App einrichten
                             </h5>
-                            <p className="text-xs text-slate-300 leading-relaxed">
+                            <p className="text-xs text-fg leading-relaxed">
                               Schütze den Admin-Bereich vor unbefugtem Zugriff mit einem standardmäßigen 6-stelligen Code aus deiner Authenticator-App (z. B. <strong>Google Authenticator</strong>, <strong>Apple Passwörter</strong>, <strong>Microsoft Authenticator</strong>, <strong>1Password</strong>). Zusätzlich erhältst du <strong>10 Offline-Ersatzcodes</strong> für den Notfall.
                             </p>
                           </div>
@@ -3215,7 +3215,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           <button
                             type="button"
                             onClick={handleStartTotpSetup}
-                            className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 cursor-pointer"
+                            className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer"
                           >
                             <ShieldCheck className="w-4 h-4" />
                             <span>2FA jetzt einrichten (QR-Code + 10 Ersatzcodes)</span>
@@ -3223,12 +3223,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </div>
 
                         {/* Direktes Ändern des Admin-Passworts, solange 2FA noch nicht aktiv ist */}
-                        <div className="pt-4 border-t border-slate-900 space-y-3">
-                          <span className="text-xs font-semibold text-slate-400 block">
+                        <div className="pt-4 border-t border-line space-y-3">
+                          <span className="text-xs font-semibold text-muted block">
                             Alternativ: Admin-Passwort direkt ändern (ohne 2FA)
                           </span>
                           {directPasswordError && (
-                            <div className="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">
+                            <div className="p-2.5 rounded-lg bg-no/15 border border-no text-xs text-no">
                               {directPasswordError}
                             </div>
                           )}
@@ -3239,7 +3239,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                               value={directOldPassword}
                               onChange={(e) => setDirectOldPassword(e.target.value)}
                               placeholder="Bisheriges Passwort"
-                              className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white"
+                              className="px-3.5 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg"
                             />
                             <input
                               type="password"
@@ -3247,7 +3247,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                               value={directNewPassword}
                               onChange={(e) => setDirectNewPassword(e.target.value)}
                               placeholder="Neues Passwort"
-                              className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white"
+                              className="px-3.5 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg"
                             />
                             <div className="flex gap-2">
                               <input
@@ -3256,11 +3256,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                 value={directConfirmPassword}
                                 onChange={(e) => setDirectConfirmPassword(e.target.value)}
                                 placeholder="Wiederholen"
-                                className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white"
+                                className="flex-1 px-3.5 py-2 rounded-lg bg-panel border border-control text-xs sm:text-sm text-fg"
                               />
                               <button
                                 type="submit"
-                                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs cursor-pointer shrink-0"
+                                className="px-3 py-2 rounded-lg bg-raised hover:bg-raised text-fg font-semibold text-xs cursor-pointer shrink-0"
                               >
                                 Speichern
                               </button>
@@ -3270,23 +3270,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       </div>
                     ) : (
                       /* SETUP-WIZARD: QR-Code + 10 Ersatzcodes + 6-stellige Bestätigung */
-                      <div className="p-5 rounded-2xl bg-slate-950 border border-sky-500/40 space-y-6">
-                        <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
-                          <h5 className="font-bold text-white text-sm flex items-center gap-2">
-                            <ShieldCheck className="w-4 h-4 text-sky-400" />
+                      <div className="p-5 rounded-lg bg-page border border-control space-y-6">
+                        <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+                          <h5 className="font-bold text-fg text-sm flex items-center gap-2">
+                            <ShieldCheck className="w-4 h-4 text-fg" />
                             <span>2FA-Einrichtung: Authenticator-App & 10 Ersatzcodes</span>
                           </h5>
                           <button
                             type="button"
                             onClick={() => setTotpSetupActive(false)}
-                            className="text-xs text-slate-400 hover:text-white cursor-pointer"
+                            className="text-xs text-muted hover:text-fg cursor-pointer"
                           >
                             Abbrechen
                           </button>
                         </div>
 
                         {setupError && (
-                          <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">
+                          <div className="p-3 rounded-lg bg-no/15 border border-no text-xs text-no">
                             {setupError}
                           </div>
                         )}
@@ -3294,16 +3294,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         {/* Schritt 1: QR-Code & Manueller Schlüssel */}
                         <div className="space-y-3">
                           <div className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-sky-500 text-slate-950 font-black text-xs flex items-center justify-center">
+                            <span className="w-5 h-5 rounded-full bg-accent-500 text-on-accent font-black text-xs flex items-center justify-center">
                               1
                             </span>
-                            <span className="font-bold text-white text-xs sm:text-sm">
+                            <span className="font-bold text-fg text-xs sm:text-sm">
                               QR-Code in deiner Authenticator-App scannen
                             </span>
                           </div>
 
-                          <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-xl bg-slate-900 border border-slate-800">
-                            <div className="bg-white p-3 rounded-2xl shadow-xl shrink-0">
+                          <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-lg bg-panel border border-line">
+                            <div className="bg-white p-3 rounded-lg shrink-0">
                               <QRCodeSVG
                                 value={getOtpAuthUrl(draftSecret, 'Admin', settings.clubName)}
                                 size={160}
@@ -3313,15 +3313,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
                               />
                             </div>
                             <div className="space-y-3 flex-1 text-center sm:text-left">
-                              <p className="text-xs text-slate-300 leading-relaxed">
+                              <p className="text-xs text-fg leading-relaxed">
                                 Öffne deine bevorzugte Authentifizierungs-App (z. B. Google Authenticator, Apple Passwörter / iCloud-Schlüsselbund, 1Password, Microsoft Authenticator) und scanne diesen QR-Code.
                               </p>
-                              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-left space-y-1.5">
-                                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+                              <div className="p-3 rounded-lg bg-page border border-line text-left space-y-1.5">
+                                <span className="text-[10px] uppercase font-bold text-muted tracking-wider block">
                                   Manueller Einrichtungsschlüssel (Secret)
                                 </span>
                                 <div className="flex items-center justify-between gap-2">
-                                  <code className="text-xs sm:text-sm font-mono font-bold text-sky-300 tracking-widest break-all">
+                                  <code className="text-xs sm:text-sm font-mono font-bold text-fg tracking-widest break-all">
                                     {draftSecret.match(/.{1,4}/g)?.join(' ') || draftSecret}
                                   </code>
                                   <button
@@ -3331,10 +3331,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                       setCopiedSecret(true);
                                       setTimeout(() => setCopiedSecret(false), 2500);
                                     }}
-                                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 flex items-center gap-1 cursor-pointer shrink-0"
+                                    className="p-1.5 rounded-lg bg-raised hover:bg-raised text-xs text-fg flex items-center gap-1 cursor-pointer shrink-0"
                                     title="Schlüssel kopieren"
                                   >
-                                    {copiedSecret ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                                    {copiedSecret ? <Check className="w-3.5 h-3.5 text-ok" /> : <Copy className="w-3.5 h-3.5" />}
                                     <span className="text-[11px]">{copiedSecret ? 'Kopiert' : 'Kopieren'}</span>
                                   </button>
                                 </div>
@@ -3346,16 +3346,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         {/* Schritt 2: 10 Ersatzcodes sichern */}
                         <div className="space-y-3">
                           <div className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center">
+                            <span className="w-5 h-5 rounded-full bg-warn text-on-accent font-black text-xs flex items-center justify-center">
                               2
                             </span>
-                            <span className="font-bold text-white text-xs sm:text-sm">
+                            <span className="font-bold text-fg text-xs sm:text-sm">
                               Deine 10 Notfall-Ersatzcodes sichern
                             </span>
                           </div>
 
-                          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-start gap-2.5 leading-relaxed">
-                            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                          <div className="p-3.5 rounded-lg bg-warn/10 border border-warn text-xs text-warn flex items-start gap-2.5 leading-relaxed">
+                            <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5" />
                             <span>
                               <strong>Wichtig:</strong> Speichere diese 10 Ersatzcodes jetzt an einem sicheren Ort ab (z. B. in deiner Passwort-App, drucke sie aus oder lade die Datei herunter). Jeder Ersatzcode kann genau <strong>einmal</strong> als Notfall-Schlüssel verwendet werden, falls du dein Smartphone verlierst oder keinen Zugriff darauf hast.
                             </span>
@@ -3365,10 +3365,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             {draftBackupCodes.map((bc, idx) => (
                               <div
                                 key={idx}
-                                className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-center space-y-0.5"
+                                className="p-2.5 rounded-lg bg-panel border border-line text-center space-y-0.5"
                               >
-                                <span className="text-[10px] text-slate-400 font-semibold block">#{idx + 1}</span>
-                                <span className="font-mono font-bold text-white text-xs sm:text-sm tracking-wider">
+                                <span className="text-[10px] text-muted font-semibold block">#{idx + 1}</span>
+                                <span className="font-mono font-bold text-fg text-xs sm:text-sm tracking-wider">
                                   {bc.code}
                                 </span>
                               </div>
@@ -3379,15 +3379,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleCopyBackupCodes(draftBackupCodes, setCopiedDraftBackupCodes)}
-                              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer"
+                              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-panel hover:bg-raised border border-control text-xs font-semibold text-fg cursor-pointer"
                             >
-                              {copiedDraftBackupCodes ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                              {copiedDraftBackupCodes ? <Check className="w-4 h-4 text-ok" /> : <Copy className="w-4 h-4" />}
                               <span>{copiedDraftBackupCodes ? '10 Ersatzcodes kopiert!' : 'Alle 10 Ersatzcodes kopieren'}</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadBackupCodes(draftBackupCodes)}
-                              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-sky-300 cursor-pointer"
+                              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-panel hover:bg-raised border border-control text-xs font-semibold text-fg cursor-pointer"
                             >
                               <Download className="w-4 h-4" />
                               <span>Als Textdatei herunterladen (.txt)</span>
@@ -3396,12 +3396,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </div>
 
                         {/* Schritt 3: Bestätigungscode zur Aktivierung */}
-                        <form onSubmit={handleConfirmTotpSetup} className="space-y-3 pt-3 border-t border-slate-800">
+                        <form onSubmit={handleConfirmTotpSetup} className="space-y-3 pt-3 border-t border-line">
                           <div className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center">
+                            <span className="w-5 h-5 rounded-full bg-accent-500 text-on-accent font-black text-xs flex items-center justify-center">
                               3
                             </span>
-                            <span className="font-bold text-white text-xs sm:text-sm">
+                            <span className="font-bold text-fg text-xs sm:text-sm">
                               Aktivierung mit 6-stelligem Code aus deiner Authenticator-App bestätigen
                             </span>
                           </div>
@@ -3414,12 +3414,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
                               value={setupCodeInput}
                               onChange={(e) => setSetupCodeInput(e.target.value)}
                               placeholder="z.B. 123456"
-                              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-sky-500 text-sm font-mono font-bold tracking-widest text-center text-white focus:outline-none"
+                              className="flex-1 px-4 py-2.5 rounded-lg bg-panel border border-accent-500 text-sm font-mono font-bold tracking-widest text-center text-fg focus:outline-none"
                             />
                             <button
                               type="submit"
                               disabled={!setupCodeInput.trim()}
-                              className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 cursor-pointer disabled:opacity-50"
+                              className="px-6 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
                             >
                               2FA jetzt aktivieren
                             </button>
@@ -3432,35 +3432,35 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   /* =========================================================
                      FALL 2: 2FA IST BEREITS AKTIV
                      ========================================================= */
-                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-4">
+                  <div className="p-4 rounded-lg bg-page border border-line space-y-4">
                     {/* Statusübersicht */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                      <div className="p-3 rounded-lg bg-slate-900 border border-slate-800">
-                        <span className="text-slate-400 block mb-0.5">Admin-Passwort:</span>
-                        <span className="font-bold text-white tracking-widest text-sm">••••••••••••</span>
-                        <span className="text-[11px] text-emerald-400 block mt-0.5 font-medium">
+                      <div className="p-3 rounded-lg bg-panel border border-line">
+                        <span className="text-muted block mb-0.5">Admin-Passwort:</span>
+                        <span className="font-bold text-fg tracking-widest text-sm">••••••••••••</span>
+                        <span className="text-[11px] text-ok block mt-0.5 font-medium">
                           Durch 2FA geschützt
                         </span>
                       </div>
-                      <div className="p-3 rounded-lg bg-slate-900 border border-slate-800">
-                        <span className="text-slate-400 block mb-0.5">Authenticator-App:</span>
-                        <span className="font-bold text-sky-300 text-sm">Aktiv (TOTP)</span>
-                        <span className="text-[11px] text-slate-400 block mt-0.5">
+                      <div className="p-3 rounded-lg bg-panel border border-line">
+                        <span className="text-muted block mb-0.5">Authenticator-App:</span>
+                        <span className="font-bold text-fg text-sm">Aktiv (TOTP)</span>
+                        <span className="text-[11px] text-muted block mt-0.5">
                           6-stelliger Bestätigungscode
                         </span>
                       </div>
-                      <div className="p-3 rounded-lg bg-slate-900 border border-slate-800">
-                        <span className="text-slate-400 block mb-0.5">Verfügbare Ersatzcodes:</span>
+                      <div className="p-3 rounded-lg bg-panel border border-line">
+                        <span className="text-muted block mb-0.5">Verfügbare Ersatzcodes:</span>
                         {(() => {
                           const total = settings.twoFactor?.backupCodes?.length || 10;
                           const active = (settings.twoFactor?.backupCodes || []).filter((c) => !c.used).length;
                           const isLow = active <= 2;
                           return (
                             <>
-                              <span className={`font-bold text-sm ${isLow ? 'text-amber-400' : 'text-emerald-400'}`}>
+                              <span className={`font-bold text-sm ${isLow ? 'text-warn' : 'text-ok'}`}>
                                 {active} von {total} verfügbar
                               </span>
-                              <span className="text-[11px] text-slate-400 block mt-0.5">
+                              <span className="text-[11px] text-muted block mt-0.5">
                                 {isLow ? 'Achtung: Bald aufgebraucht!' : 'Für Offline-/Notfall-Login'}
                               </span>
                             </>
@@ -3479,10 +3479,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           setShowDisable2FA(false);
                           setChangePasswordError(null);
                         }}
-                        className={`flex items-center gap-1.5 py-2 px-3.5 rounded-xl text-xs font-semibold cursor-pointer transition ${
+                        className={`flex items-center gap-1.5 py-2 px-3.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
                           showChangePassword
-                            ? 'bg-sky-500 text-slate-950'
-                            : 'bg-slate-900 hover:bg-slate-800 text-sky-300 border border-sky-500/30'
+                            ? 'bg-accent-500 text-on-accent'
+                            : 'bg-panel hover:bg-raised text-fg border border-control'
                         }`}
                       >
                         <KeyRound className="w-4 h-4" />
@@ -3497,10 +3497,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           setShowDisable2FA(false);
                           setBackupCodesError(null);
                         }}
-                        className={`flex items-center gap-1.5 py-2 px-3.5 rounded-xl text-xs font-semibold cursor-pointer transition ${
+                        className={`flex items-center gap-1.5 py-2 px-3.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
                           showBackupCodesManager
-                            ? 'bg-sky-500 text-slate-950'
-                            : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700'
+                            ? 'bg-accent-500 text-on-accent'
+                            : 'bg-panel hover:bg-raised text-fg border border-control'
                         }`}
                       >
                         <FileText className="w-4 h-4" />
@@ -3515,7 +3515,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           setShowBackupCodesManager(false);
                           setDisable2FAError(null);
                         }}
-                        className="flex items-center gap-1.5 py-2 px-3 rounded-xl bg-slate-900 hover:bg-rose-950/40 text-slate-400 hover:text-rose-300 border border-slate-800 hover:border-rose-500/40 text-xs font-medium cursor-pointer ml-auto"
+                        className="flex items-center gap-1.5 py-2 px-3 rounded-lg bg-panel hover:bg-no/10 text-muted hover:text-no border border-line hover:border-no text-xs font-medium cursor-pointer ml-auto"
                       >
                         <span>2FA deaktivieren</span>
                       </button>
@@ -3525,55 +3525,55 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     {showChangePassword && (
                       <form
                         onSubmit={handleChangePasswordWith2FA}
-                        className="p-4 rounded-xl bg-slate-900 border border-sky-500/30 space-y-3"
+                        className="p-4 rounded-lg bg-panel border border-control space-y-3"
                       >
                         <div className="flex items-center justify-between">
-                          <h6 className="font-bold text-white text-xs sm:text-sm flex items-center gap-2">
-                            <KeyRound className="w-4 h-4 text-sky-400" />
+                          <h6 className="font-bold text-fg text-xs sm:text-sm flex items-center gap-2">
+                            <KeyRound className="w-4 h-4 text-fg" />
                             <span>Neues Admin-Passwort festlegen (2FA-Autorisierung erforderlich)</span>
                           </h6>
                           <button
                             type="button"
                             onClick={() => setShowChangePassword(false)}
-                            className="text-xs text-slate-400 hover:text-white cursor-pointer"
+                            className="text-xs text-muted hover:text-fg cursor-pointer"
                           >
                             Schließen
                           </button>
                         </div>
 
                         {changePasswordError && (
-                          <div className="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">
+                          <div className="p-2.5 rounded-lg bg-no/15 border border-no text-xs text-no">
                             {changePasswordError}
                           </div>
                         )}
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           <div>
-                            <label className="block text-xs text-slate-300 mb-1">Neues Admin-Passwort</label>
+                            <label className="block text-xs text-fg mb-1">Neues Admin-Passwort</label>
                             <input
                               type="password"
                               required
                               value={newAdminPassword}
                               onChange={(e) => setNewAdminPassword(e.target.value)}
                               placeholder="Mindestens 4 Zeichen..."
-                              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                              className="w-full px-3.5 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-slate-300 mb-1">Passwort wiederholen</label>
+                            <label className="block text-xs text-fg mb-1">Passwort wiederholen</label>
                             <input
                               type="password"
                               required
                               value={confirmAdminPassword}
                               onChange={(e) => setConfirmAdminPassword(e.target.value)}
                               placeholder="Passwort wiederholen..."
-                              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                              className="w-full px-3.5 py-2 rounded-lg bg-page border border-control text-sm text-fg"
                             />
                           </div>
                         </div>
 
                         <div className="pt-1">
-                          <label className="block text-xs text-sky-300 mb-1 font-semibold">
+                          <label className="block text-xs text-fg mb-1 font-semibold">
                             6-stelliger Authenticator-Code ODER unbenutzter Ersatzcode (z.B. XXXX-XXXX)
                           </label>
                           <div className="flex flex-col sm:flex-row gap-2">
@@ -3583,12 +3583,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
                               value={changePassword2FACode}
                               onChange={(e) => setChangePassword2FACode(e.target.value)}
                               placeholder="Code eingeben..."
-                              className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-sky-500 text-sm text-white font-mono font-bold"
+                              className="flex-1 px-3.5 py-2 rounded-lg bg-page border border-accent-500 text-sm text-fg font-mono font-bold"
                             />
                             <button
                               type="submit"
                               disabled={changePasswordLoading || !changePassword2FACode.trim()}
-                              className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
+                              className="px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
                             >
                               {changePasswordLoading ? 'Prüfe...' : 'Neues Passwort speichern'}
                             </button>
@@ -3599,16 +3599,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                     {/* Panel 2: Ersatzcodes verwalten & einsehen */}
                     {showBackupCodesManager && (
-                      <div className="p-4 rounded-xl bg-slate-900 border border-slate-700 space-y-4">
+                      <div className="p-4 rounded-lg bg-panel border border-control space-y-4">
                         <div className="flex items-center justify-between">
-                          <h6 className="font-bold text-white text-xs sm:text-sm flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-sky-400" />
+                          <h6 className="font-bold text-fg text-xs sm:text-sm flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-fg" />
                             <span>10 Offline-Ersatzcodes verwalten</span>
                           </h6>
                           <button
                             type="button"
                             onClick={() => setShowBackupCodesManager(false)}
-                            className="text-xs text-slate-400 hover:text-white cursor-pointer"
+                            className="text-xs text-muted hover:text-fg cursor-pointer"
                           >
                             Schließen
                           </button>
@@ -3617,11 +3617,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         {!backupCodesUnlocked ? (
                           /* Autorisierung vor Einsicht der Codes */
                           <form onSubmit={handleUnlockBackupCodesView} className="space-y-3">
-                            <p className="text-xs text-slate-300 leading-relaxed">
+                            <p className="text-xs text-fg leading-relaxed">
                               Zum Schutz deiner Ersatzcodes: Bitte bestätige mit einem <strong>6-stelligen Authenticator-Code</strong> oder einem Ersatzcode:
                             </p>
                             {backupCodesError && (
-                              <div className="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">
+                              <div className="p-2.5 rounded-lg bg-no/15 border border-no text-xs text-no">
                                 {backupCodesError}
                               </div>
                             )}
@@ -3632,11 +3632,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                 value={backupCodesAuthInput}
                                 onChange={(e) => setBackupCodesAuthInput(e.target.value)}
                                 placeholder="6-stelliger Code oder Ersatzcode..."
-                                className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white font-mono"
+                                className="flex-1 px-3.5 py-2 rounded-lg bg-page border border-control text-sm text-fg font-mono"
                               />
                               <button
                                 type="submit"
-                                className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer"
+                                className="px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer"
                               >
                                 Ersatzcodes anzeigen
                               </button>
@@ -3649,13 +3649,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
                               {(settings.twoFactor?.backupCodes || []).map((bc, idx) => (
                                 <div
                                   key={idx}
-                                  className={`p-2.5 rounded-xl border text-center space-y-0.5 ${
+                                  className={`p-2.5 rounded-lg border text-center space-y-0.5 ${
                                     bc.used
-                                      ? 'bg-slate-950/60 border-slate-800 text-slate-500 line-through opacity-60'
-                                      : 'bg-slate-950 border-emerald-500/40 text-emerald-200'
+                                      ? 'bg-page border-line text-muted line-through opacity-60'
+                                      : 'bg-page border-ok text-ok'
                                   }`}
                                 >
-                                  <span className="text-[10px] text-slate-400 font-semibold block">#{idx + 1}</span>
+                                  <span className="text-[10px] text-muted font-semibold block">#{idx + 1}</span>
                                   <span className="font-mono font-bold text-xs sm:text-sm tracking-wider">
                                     {bc.code}
                                   </span>
@@ -3666,7 +3666,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                               ))}
                             </div>
 
-                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
                               <div className="flex flex-wrap gap-2">
                                 <button
                                   type="button"
@@ -3676,10 +3676,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                       setCopiedActiveBackupCodes
                                     )
                                   }
-                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200 font-semibold cursor-pointer"
+                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-page hover:bg-raised border border-control text-xs text-fg font-semibold cursor-pointer"
                                 >
                                   {copiedActiveBackupCodes ? (
-                                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                    <Check className="w-3.5 h-3.5 text-ok" />
                                   ) : (
                                     <Copy className="w-3.5 h-3.5" />
                                   )}
@@ -3690,7 +3690,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                                   onClick={() =>
                                     handleDownloadBackupCodes(settings.twoFactor?.backupCodes || [])
                                   }
-                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs text-sky-300 font-semibold cursor-pointer"
+                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-page hover:bg-raised border border-control text-xs text-fg font-semibold cursor-pointer"
                                 >
                                   <Download className="w-3.5 h-3.5" />
                                   <span>Herunterladen (.txt)</span>
@@ -3700,7 +3700,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                               <button
                                 type="button"
                                 onClick={handleRegenerateBackupCodes}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs text-amber-300 font-semibold cursor-pointer ml-auto"
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-warn/15 hover:bg-warn/25 border border-warn text-xs text-warn font-semibold cursor-pointer ml-auto"
                               >
                                 <RefreshCw className="w-3.5 h-3.5" />
                                 <span>10 neue Ersatzcodes generieren</span>
@@ -3715,17 +3715,17 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     {showDisable2FA && (
                       <form
                         onSubmit={handleDisable2FA}
-                        className="p-4 rounded-xl bg-rose-950/20 border border-rose-500/30 space-y-3"
+                        className="p-4 rounded-lg bg-no/10 border border-no space-y-3"
                       >
-                        <h6 className="font-bold text-rose-300 text-xs sm:text-sm flex items-center gap-2">
-                          <AlertTriangle className="w-4 h-4 text-rose-400" />
+                        <h6 className="font-bold text-no text-xs sm:text-sm flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4 text-no" />
                           <span>2-Faktor-Authentifizierung wirklich deaktivieren?</span>
                         </h6>
-                        <p className="text-xs text-slate-300 leading-relaxed">
+                        <p className="text-xs text-fg leading-relaxed">
                           Wenn du 2FA deaktivierst, ist dein Admin-Passwort nicht mehr durch Handy-Codes oder Ersatzcodes abgesichert. Zur Bestätigung gib bitte einen aktuellen 6-stelligen Code oder Ersatzcode ein:
                         </p>
                         {disable2FAError && (
-                          <div className="p-2.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-xs text-rose-200">
+                          <div className="p-2.5 rounded-lg bg-no/20 border border-no text-xs text-no">
                             {disable2FAError}
                           </div>
                         )}
@@ -3736,19 +3736,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             value={disable2FACode}
                             onChange={(e) => setDisable2FACode(e.target.value)}
                             placeholder="6-stelliger Code oder Ersatzcode..."
-                            className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-rose-500/50 text-sm text-white font-mono"
+                            className="flex-1 px-3.5 py-2 rounded-lg bg-page border border-no text-sm text-fg font-mono"
                           />
                           <button
                             type="submit"
                             disabled={disable2FALoading || !disable2FACode.trim()}
-                            className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 rounded-lg bg-no hover:bg-no/90 text-fg font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
                           >
                             {disable2FALoading ? 'Deaktiviere...' : 'Jetzt 2FA deaktivieren'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setShowDisable2FA(false)}
-                            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 cursor-pointer"
+                            className="px-3.5 py-2 rounded-lg bg-raised hover:bg-raised text-xs text-fg cursor-pointer"
                           >
                             Abbrechen
                           </button>
@@ -3761,16 +3761,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
             </div>
 
           {/* QR-Code für die Kellertür & Handy-Einladung */}
-          <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col items-center text-center space-y-4 self-start">
-            <div className="flex items-center gap-2 text-white font-bold text-base">
-              <QrCode className="w-5 h-5 text-sky-400" />
+          <div className="lg:col-span-5 bg-panel border border-line rounded-lg p-5 flex flex-col items-center text-center space-y-4 self-start">
+            <div className="flex items-center gap-2 text-fg font-bold text-base">
+              <QrCode className="w-5 h-5 text-fg" />
               <span>QR-Code für Kellertür & Mitglieder-Handys</span>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted">
               Wenn Mitglieder diesen QR-Code scannen, öffnet sich die App direkt verbunden mit eurer Vereins-Datenbank. Auf iPhone & Android kann sie über „Zum Home-Bildschirm“ als echte App installiert werden.
             </p>
 
-            <div className="p-4 bg-white rounded-2xl shadow-lg">
+            <div className="p-4 bg-white rounded-lg">
               <QRCodeSVG value={shareUrl} size={190} />
             </div>
 
@@ -3782,16 +3782,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   setCopiedLink(true);
                   setTimeout(() => setCopiedLink(false), 3000);
                 }}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-raised hover:bg-raised text-xs font-semibold text-fg border border-control cursor-pointer"
               >
                 {copiedLink ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-400" />
+                    <Check className="w-4 h-4 text-ok" />
                     <span>Link kopiert!</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-4 h-4 text-sky-400" />
+                    <Copy className="w-4 h-4 text-fg" />
                     <span>Einladungs-Link kopieren</span>
                   </>
                 )}
@@ -3803,7 +3803,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   setPrintMode('door_qr');
                   setTimeout(() => window.print(), 50);
                 }}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950 cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-accent-500 hover:bg-accent-400 text-xs font-bold text-on-accent cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Aushang drucken</span>

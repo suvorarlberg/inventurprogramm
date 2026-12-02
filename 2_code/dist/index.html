@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#232426" />
+    <script>
+      // Hell oder dunkel vor dem ersten Zeichnen setzen (gleicher Schlüssel wie src/utils/theme.ts)
+      try {
+        if (localStorage.getItem('keller_theme_v1') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f5f4f0');
+        }
+      } catch (e) {}
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Vereinskeller" />
@@ -14,10 +23,10 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>SU-Keller – Inventur</title>
-    <script type="module" crossorigin src="./assets/index-DItNDUJl.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BuMSke0M.css">
+    <script type="module" crossorigin src="./assets/index-D0-8Kqnb.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Nrx22A8n.css">
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <body class="antialiased">
     <div id="root"></div>
   </body>
 </html>

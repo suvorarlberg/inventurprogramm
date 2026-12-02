@@ -205,37 +205,37 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 bg-page backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-slate-900 border border-sky-500/40 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-2xl bg-panel border border-control rounded-lg p-4 sm:p-5 space-y-4 max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: Überartikel / Kiste + gemeinsamer Stellplatz */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3.5">
+        <div className="flex items-start justify-between gap-3 border-b border-line pb-3.5">
           <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <Box className="w-5 h-5 text-amber-400" />
+            <div className="w-11 h-11 rounded-lg bg-warn/15 border border-warn flex items-center justify-center shrink-0">
+              <Box className="w-5 h-5 text-warn" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-warn/20 text-warn border border-warn">
                   Überartikel / Kiste
                 </span>
-                <span className="text-xs font-semibold text-sky-300">
+                <span className="text-xs font-semibold text-fg">
                   {currentSubItems.length} Unterartikel enthalten
                 </span>
               </div>
-              <h3 className="font-bold text-white text-base sm:text-lg mt-0.5">
+              <h3 className="font-bold text-fg text-base sm:text-lg mt-0.5">
                 {parentItem.name}
               </h3>
               <div className="flex flex-wrap items-center gap-2 mt-1">
-                <span className="inline-flex items-center gap-1 text-xs text-slate-300">
-                  <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span className="inline-flex items-center gap-1 text-xs text-fg">
+                  <MapPin className="w-3.5 h-3.5 text-fg shrink-0" />
                   <span>
                     Gemeinsamer Stellplatz:{' '}
-                    <strong className="text-sky-300">
+                    <strong className="text-fg">
                       {parentItem.location || 'Noch kein Stellplatz zugewiesen'}
                     </strong>
                   </span>
@@ -244,7 +244,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeParentLocationRequest(parentItem)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-raised hover:bg-raised text-fg border border-control cursor-pointer"
                   >
                     <QrCode className="w-3 h-3" />
                     <span>Stellplatz wählen</span>
@@ -254,7 +254,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onCloneParentItem(parentItem)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-raised hover:bg-raised text-warn border border-control cursor-pointer"
                     title="Diese Kiste inkl. aller Unterartikel klonen"
                   >
                     <Copy className="w-3 h-3" />
@@ -268,7 +268,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+            className="p-1.5 rounded-lg bg-raised hover:bg-raised text-fg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -277,16 +277,16 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
         {/* 1. Liste der aktuellen Unterartikel in dieser Kiste */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-warn">
               Inhalt von „{parentItem.name}“ ({currentSubItems.length} Unterartikel)
             </h4>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-muted">
               Alle Unterartikel teilen automatisch den Stellplatz der Kiste
             </span>
           </div>
 
           {currentSubItems.length === 0 ? (
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 text-center">
+            <div className="p-4 rounded-lg bg-page border border-line text-xs text-muted text-center">
               In dieser Kiste sind noch keine Unterartikel hinterlegt. Lege unten einzelne oder gleich 15 Unterartikel auf einmal an!
             </div>
           ) : (
@@ -294,13 +294,13 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
               {currentSubItems.map((sub) => (
                 <div
                   key={sub.id}
-                  className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2"
+                  className="p-2.5 rounded-lg bg-page border border-line flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-semibold text-xs sm:text-sm text-white truncate">
+                    <div className="font-semibold text-xs sm:text-sm text-fg truncate">
                       {sub.name}
                     </div>
-                    <div className="text-[11px] text-emerald-300 font-medium">
+                    <div className="text-[11px] text-ok font-medium">
                       In Kiste: {formatStockDisplay(sub).primaryText}
                     </div>
                   </div>
@@ -308,7 +308,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onAssignExistingItemToParent(sub.id, null)}
-                      className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-amber-300 border border-slate-800 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-panel hover:bg-raised text-muted hover:text-warn border border-line cursor-pointer"
                       title="Aus Kiste herausnehmen (bleibt als eigener Artikel erhalten)"
                     >
                       <Unlink className="w-3.5 h-3.5" />
@@ -325,7 +325,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                             onDeleteSubItem(sub.id);
                           }
                         }}
-                        className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-800 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-panel hover:bg-no/20 text-muted hover:text-no border border-line cursor-pointer"
                         title="Unterartikel löschen"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -339,15 +339,15 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
         </div>
 
         {/* 2. Unterartikel hinzufügen (Einzeln, 15er-Schnellliste oder Bestehende zuordnen) */}
-        <div className="space-y-3 pt-2 border-t border-slate-800">
-          <div className="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <div className="space-y-3 pt-2 border-t border-line">
+          <div className="grid grid-cols-3 gap-1.5 bg-page p-1 rounded-lg border border-line">
             <button
               type="button"
               onClick={() => setAddTab('single')}
               className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 addTab === 'single'
-                  ? 'bg-sky-500 text-slate-950 shadow'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-accent-500 text-on-accent'
+                  : 'text-fg hover:text-fg'
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -358,8 +358,8 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
               onClick={() => setAddTab('bulk')}
               className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 addTab === 'bulk'
-                  ? 'bg-sky-500 text-slate-950 shadow'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-accent-500 text-on-accent'
+                  : 'text-fg hover:text-fg'
               }`}
             >
               <ListPlus className="w-3.5 h-3.5" />
@@ -370,8 +370,8 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
               onClick={() => setAddTab('existing')}
               className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 addTab === 'existing'
-                  ? 'bg-sky-500 text-slate-950 shadow'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-accent-500 text-on-accent'
+                  : 'text-fg hover:text-fg'
               }`}
             >
               <PackagePlus className="w-3.5 h-3.5" />
@@ -384,7 +384,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
             <form onSubmit={handleAddSingleSubItem} className="space-y-2.5">
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                 <div className="sm:col-span-6">
-                  <label className="block text-[11px] text-slate-400 mb-1">
+                  <label className="block text-[11px] text-muted mb-1">
                     Name des Unterartikels in „{parentItem.name}“
                   </label>
                   <input
@@ -393,33 +393,33 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                     value={subName}
                     onChange={(e) => setSubName(e.target.value)}
                     placeholder="z. B. Edding schwarz, HDMI-Kabel, Schere..."
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
                   />
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="block text-[11px] text-slate-400 mb-1">Anzahl</label>
+                  <label className="block text-[11px] text-muted mb-1">Anzahl</label>
                   <input
                     type="text"
                     value={subQty}
                     onChange={(e) => setSubQty(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
                   />
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="block text-[11px] text-slate-400 mb-1">Einheit</label>
+                  <label className="block text-[11px] text-muted mb-1">Einheit</label>
                   <input
                     type="text"
                     value={subUnit}
                     onChange={(e) => setSubUnit(e.target.value)}
                     placeholder="Stück, Rolle, Packung..."
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
                   />
                 </div>
               </div>
               <button
                 type="submit"
                 disabled={!subName.trim()}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-40"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-40"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Unterartikel in „{parentItem.name}“ anlegen</span>
@@ -430,7 +430,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
           {/* TAB B: 15 Unterartikel auf einmal per Zeilenliste in die Kiste legen */}
           {addTab === 'bulk' && (
             <form onSubmit={handleAddBulkSubItems} className="space-y-2.5">
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted">
                 Schreibe einfach <strong>einen Unterartikel pro Zeile</strong> (z. B. 15 Artikel, die in dieser Kiste liegen). Mengen & Einheiten am Zeilenanfang werden automatisch erkannt:
               </p>
               <textarea
@@ -440,12 +440,12 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                 placeholder={
                   '10 Stück Edding schwarz\n5 Stück Edding rot\n3 Packung Moderationskarten\n2 Rolle Kreppband\n4 Stück Schere\n1 Dose Pinnnadeln'
                 }
-                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white font-mono focus:outline-none focus:border-sky-500"
+                className="w-full p-3 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg font-mono focus:outline-none focus:border-fg"
               />
               <button
                 type="submit"
                 disabled={!bulkText.trim()}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-40"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-40"
               >
                 <ListPlus className="w-4 h-4" />
                 <span>
@@ -459,19 +459,19 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
           {addTab === 'existing' && (
             <div className="space-y-2">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={existingSearch}
                   onChange={(e) => setExistingSearch(e.target.value)}
                   placeholder="Vorhandenen Artikel suchen, um ihn in diese Kiste zu legen..."
-                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full pl-8 pr-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
                 />
               </div>
 
               <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                 {availableExistingItems.length === 0 ? (
-                  <p className="text-xs text-slate-500 text-center py-3">
+                  <p className="text-xs text-muted text-center py-3">
                     Keine passenden weiteren Artikel gefunden.
                   </p>
                 ) : (
@@ -482,13 +482,13 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                     return (
                       <div
                         key={candidate.id}
-                        className="p-2 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2"
+                        className="p-2 rounded-lg bg-page border border-line flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <div className="font-semibold text-xs text-white truncate">
+                          <div className="font-semibold text-xs text-fg truncate">
                             {candidate.name}
                           </div>
-                          <div className="text-[10px] text-slate-400 truncate">
+                          <div className="text-[10px] text-muted truncate">
                             Bestand: {formatStockDisplay(candidate).primaryText}
                             {otherParent ? ` • Aktuell in: ${otherParent.name}` : ''}
                           </div>
@@ -498,7 +498,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                           onClick={() =>
                             onAssignExistingItemToParent(candidate.id, parentItem)
                           }
-                          className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 font-bold text-xs border border-sky-500/40 transition flex items-center gap-1 cursor-pointer shrink-0"
+                          className="px-2.5 py-1.5 rounded-lg bg-accent-500/20 hover:bg-accent-500 text-fg hover:text-on-accent font-bold text-xs border border-control transition flex items-center gap-1 cursor-pointer shrink-0"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>In Kiste legen</span>
@@ -512,11 +512,11 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
           )}
         </div>
 
-        <div className="flex justify-end pt-2 border-t border-slate-800">
+        <div className="flex justify-end pt-2 border-t border-line">
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer"
           >
             <Check className="w-4 h-4 stroke-[2.5]" />
             <span>Fertig</span>

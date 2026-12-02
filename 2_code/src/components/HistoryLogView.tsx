@@ -54,39 +54,39 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
         return {
           label: 'Entnahme',
           icon: ArrowUpRight,
-          cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+          cls: 'bg-no/15 text-no border-no',
         };
       case 'return':
         return {
           label: 'Rückgabe',
           icon: ArrowDownLeft,
-          cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+          cls: 'bg-accent-500/15 text-fg border-control',
         };
       case 'restock':
         return {
           label: 'Befüllung / Einkauf',
           icon: PackagePlus,
-          cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          cls: 'bg-accent-500/15 text-ok border-ok',
         };
       case 'initial_inventory':
         return {
           label: 'Inventur / Zählung',
           icon: ClipboardList,
-          cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          cls: 'bg-warn/15 text-warn border-warn',
         };
     }
   };
 
   return (
     <div className="space-y-4 pb-16">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div className="bg-panel border border-line rounded-lg p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="font-bold text-white text-base sm:text-lg flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-sky-400" />
+            <h2 className="font-bold text-fg text-base sm:text-lg flex items-center gap-2">
+              <ClipboardList className="w-5 h-5 text-fg" />
               <span>Buchungs-Logbuch & Offene Event-Entnahmen</span>
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted">
               Alle Entnahmen, Rückgaben und Einkäufe im Überblick. Von hier kannst du direkt Reste nach einem Event zurückbuchen.
             </p>
           </div>
@@ -105,10 +105,10 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setFilterType(tab.id as typeof filterType)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                   filterType === tab.id
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                    ? 'bg-accent-500 text-on-accent'
+                    : 'bg-page text-fg border border-line hover:bg-raised'
                 }`}
               >
                 {tab.label}
@@ -117,13 +117,13 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
           </div>
 
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Nach Person, Event oder Artikel filtern..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+              className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-page border border-line text-xs sm:text-sm text-fg placeholder:text-muted focus:border-fg focus:outline-none"
             />
           </div>
         </div>
@@ -131,7 +131,7 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
 
       {/* Liste der Buchungen */}
       {filtered.length === 0 ? (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">
+        <div className="bg-panel border border-line rounded-lg p-8 text-center text-muted text-sm">
           Keine Buchungen für diesen Filter gefunden.
         </div>
       ) : (
@@ -143,7 +143,7 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
             return (
               <div
                 key={tx.id}
-                className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 hover:border-slate-700 transition"
+                className="bg-panel border border-line rounded-lg p-4 space-y-3 hover:border-control transition"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -155,35 +155,35 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
                     </span>
 
                     {tx.eventName && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-white border border-slate-700">
-                        <Calendar className="w-3 h-3 text-sky-400" />
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-raised text-fg border border-control">
+                        <Calendar className="w-3 h-3 text-fg" />
                         {tx.eventName}
                       </span>
                     )}
 
                     {tx.personName && (
-                      <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-slate-800/80 text-slate-200">
-                        <User className="w-3 h-3 text-slate-400" />
+                      <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-raised text-fg">
+                        <User className="w-3 h-3 text-muted" />
                         {tx.personName}
                       </span>
                     )}
 
                     {!tx.synced && (
-                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-warn/15 text-warn border border-warn">
                         <Clock className="w-3 h-3" />
                         Wartet auf Sync
                       </span>
                     )}
 
                     {tx.type === 'withdraw' && tx.status === 'completed' && (
-                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-accent-500/15 text-ok border border-ok">
                         <CheckCircle2 className="w-3 h-3" />
                         Abgeschlossen / Zurückgegeben
                       </span>
                     )}
                   </div>
 
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-muted">
                     {new Date(tx.timestamp).toLocaleString('de-DE', {
                       day: '2-digit',
                       month: '2-digit',
@@ -199,14 +199,14 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
                   {tx.items.map((line, i) => (
                     <div
                       key={`${tx.id}-${i}`}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800/90 text-xs"
+                      className="flex items-center justify-between px-3 py-2 rounded-lg bg-page border border-line text-xs"
                     >
-                      <span className="text-slate-200 font-medium truncate pr-2">
+                      <span className="text-fg font-medium truncate pr-2">
                         {line.itemName}
                       </span>
                       <span
                         className={`font-bold whitespace-nowrap ${
-                          line.quantityChange < 0 ? 'text-rose-300' : 'text-emerald-300'
+                          line.quantityChange < 0 ? 'text-no' : 'text-ok'
                         }`}
                       >
                         {line.quantityChange < 0 ? '-' : '+'}
@@ -216,15 +216,15 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
                   ))}
                 </div>
 
-                {tx.note && <p className="text-xs text-slate-400 italic">Notiz: {tx.note}</p>}
+                {tx.note && <p className="text-xs text-muted italic">Notiz: {tx.note}</p>}
 
                 {/* Aktionen: Reste zurückgeben oder Buchung stornieren */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
                   {tx.type === 'withdraw' && tx.status !== 'completed' ? (
                     <button
                       type="button"
                       onClick={() => onStartReturnFromTx(tx.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-semibold transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-500/15 hover:bg-accent-500/25 border border-control text-fg text-xs font-semibold transition cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Reste / Leihgeräte hierzu zurückgeben</span>
@@ -244,7 +244,7 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
                         onUndoTransaction(tx.id);
                       }
                     }}
-                    className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-rose-400 transition cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs text-muted hover:text-no transition cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Buchung rückgängig machen</span>
