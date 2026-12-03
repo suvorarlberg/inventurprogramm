@@ -115,30 +115,30 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
   return (
     <div className="space-y-4 pb-16">
       {bookedBanner && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-lg bg-accent-500/20 border border-ok text-ok">
+          <CheckCircle2 className="w-5 h-5 text-ok shrink-0" />
           <span className="text-sm font-medium">{bookedBanner}</span>
         </div>
       )}
 
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+      <div className="bg-panel border border-line rounded-lg p-4 sm:p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="font-bold text-white text-base sm:text-lg flex items-center gap-2">
-              <ShoppingCart className="w-5 h-5 text-amber-400" />
+            <h2 className="font-bold text-fg text-base sm:text-lg flex items-center gap-2">
+              <ShoppingCart className="w-5 h-5 text-warn" />
               <span>Mindestbestand-Warnung & Automatische Einkaufsliste</span>
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Zeigt alle Artikel, die unter den Mindestbestand gefallen sind. Du kannst die Liste direkt für WhatsApp kopieren oder nach dem Einkauf mit 1 Klick einbuchen.
             </p>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-slate-300 bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 cursor-pointer self-start sm:self-auto">
+          <label className="flex items-center gap-2 text-xs text-fg bg-page px-3 py-2 rounded-lg border border-line cursor-pointer self-start sm:self-auto">
             <input
               type="checkbox"
               checked={includeTargetRefill}
               onChange={(e) => setIncludeTargetRefill(e.target.checked)}
-              className="rounded accent-sky-500"
+              className="rounded accent-accent-500"
             />
             <span>Auch Artikel unter Soll-Bestand anzeigen</span>
           </label>
@@ -149,16 +149,16 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
             <button
               type="button"
               onClick={handleCopyShoppingList}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold border border-slate-700 transition cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-raised hover:bg-raised text-fg text-xs sm:text-sm font-semibold border border-control transition cursor-pointer"
             >
               {copied ? (
                 <>
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span className="text-emerald-300">Für WhatsApp kopiert!</span>
+                  <Check className="w-4 h-4 text-ok" />
+                  <span className="text-ok">Für WhatsApp kopiert!</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-4 h-4 text-sky-400" />
+                  <Copy className="w-4 h-4 text-fg" />
                   <span>Einkaufsliste kopieren (WhatsApp / Notiz)</span>
                 </>
               )}
@@ -168,7 +168,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
               <button
                 type="button"
                 onClick={handleBookRestockFromList}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent text-xs sm:text-sm font-bold transition cursor-pointer"
               >
                 <PackagePlus className="w-4 h-4 stroke-[2.5]" />
                 <span>Alles als eingekauft in den Keller buchen</span>
@@ -179,10 +179,10 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
       </div>
 
       {shoppingItems.length === 0 ? (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-          <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-          <h3 className="font-bold text-white text-base">Alles bestens gefüllt!</h3>
-          <p className="text-xs text-slate-400">
+        <div className="bg-panel border border-line rounded-lg p-8 text-center space-y-2">
+          <CheckCircle2 className="w-10 h-10 text-ok mx-auto" />
+          <h3 className="font-bold text-fg text-base">Alles bestens gefüllt!</h3>
+          <p className="text-xs text-muted">
             Aktuell liegt kein Artikel im Vereinskeller unter dem festgelegten Mindestbestand.
           </p>
         </div>
@@ -193,28 +193,28 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
             return (
               <div
                 key={item.id}
-                className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`p-4 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   isCritical
-                    ? 'bg-slate-900 border-amber-500/40'
-                    : 'bg-slate-900/70 border-slate-800'
+                    ? 'bg-panel border-warn'
+                    : 'bg-panel border-line'
                 }`}
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-white text-sm sm:text-base">{item.name}</span>
+                    <span className="font-bold text-fg text-sm sm:text-base">{item.name}</span>
                     {item.unitProfile === 'spice_bulk' && (
                       <span
                         className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                           item.openPackLevel
                             ? SPICE_FILL_CONFIG[item.openPackLevel].badgeClass
-                            : 'bg-slate-800 text-slate-300 border-slate-700'
+                            : 'bg-raised text-fg border-control'
                         }`}
                       >
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
                             item.openPackLevel
                               ? SPICE_FILL_CONFIG[item.openPackLevel].dotClass
-                              : 'bg-slate-400'
+                              : 'bg-control'
                           }`}
                         />
                         <span>
@@ -225,7 +225,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
                       </span>
                     )}
                     {isCritical && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
                         <AlertTriangle className="w-3 h-3" />
                         {item.unitProfile === 'spice_bulk'
                           ? 'Nachkauf empfohlen'
@@ -238,36 +238,36 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
                       const days = getDaysUntilExpiry(item.expiryDate);
                       if (status === 'expired') {
                         return (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                            <AlertTriangle className="w-3 h-3 text-rose-400" />
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-no/20 text-no border border-no">
+                            <AlertTriangle className="w-3 h-3 text-no" />
                             MHD abgelaufen ({formatted})
                           </span>
                         );
                       }
                       if (status === 'warning') {
                         return (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                            <Clock className="w-3 h-3 text-amber-400" />
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
+                            <Clock className="w-3 h-3 text-warn" />
                             MHD {days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} T.`} ({formatted})
                           </span>
                         );
                       }
                       return (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-slate-300 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700">
-                          <Calendar className="w-3 h-3 text-slate-400" />
+                        <span className="inline-flex items-center gap-1 text-[10px] text-fg px-2 py-0.5 rounded-full bg-panel border border-control">
+                          <Calendar className="w-3 h-3 text-muted" />
                           MHD: {formatted}
                         </span>
                       );
                     })()}
                   </div>
-                  <p className="text-xs text-slate-400">
-                    Aktuell im Keller: <strong className="text-rose-300">{display.primaryText}</strong>
+                  <p className="text-xs text-muted">
+                    Aktuell im Keller: <strong className="text-no">{display.primaryText}</strong>
                     {item.targetStock ? ` • Zielbestand: ${item.targetStock} ${item.unit}` : ''}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 self-end sm:self-center">
-                  <span className="text-xs text-slate-400">Nachkaufen:</span>
+                  <span className="text-xs text-muted">Nachkaufen:</span>
                   <input
                     type="number"
                     min="0"
@@ -280,9 +280,9 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
                         [item.id]: val,
                       }));
                     }}
-                    className="w-16 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-right font-bold text-sm text-white"
+                    className="w-16 bg-page border border-control rounded-lg px-2.5 py-1.5 text-right font-bold text-sm text-fg"
                   />
-                  <span className="text-xs font-semibold text-sky-300 min-w-[55px]">
+                  <span className="text-xs font-semibold text-fg min-w-[55px]">
                     {pluralizeUnit(item.unit, orderAmount)}
                   </span>
                 </div>

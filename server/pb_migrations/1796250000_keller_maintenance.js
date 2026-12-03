@@ -1,33 +1,41 @@
 /// <reference path="../pb_data/types.d.ts" />
-// Wartungsmodus und Text für die Wiederverfügbarkeit, wie in SiP. Alle dürfen ihn lesen, auch ohne
-// Anmeldung, weil die Wartungsseite vor der Anmeldung erscheint. Ändern geht nur über
-// /api/keller/maintenance (Admin mit Passwort) oder als Superuser im Dashboard.
+// Für PocketBase 0.22 (Keller-Server). Wartungsmodus und Text für die Wiederverfügbarkeit, wie in SiP.
+// Alle dürfen ihn lesen, auch ohne Anmeldung, weil die Wartungsseite vor der Anmeldung erscheint.
+// Ändern geht nur über /api/keller/maintenance (Admin mit Passwort) oder als Admin im Dashboard.
 migrate(
-  (app) => {
+  (db) => {
+    const dao = new Dao(db);
     const collection = new Collection({
-      type: "base",
       name: "keller_maintenance",
+      type: "base",
+      system: false,
+      schema: [
+        { name: "active", type: "bool", system: false, required: false, presentable: false, options: {} },
+        {
+          name: "message",
+          type: "text",
+          system: false,
+          required: false,
+          presentable: false,
+          options: { min: null, max: 200, pattern: "" },
+        },
+      ],
+      indexes: [],
       listRule: "",
       viewRule: "",
       createRule: null,
       updateRule: null,
       deleteRule: null,
-      fields: [
-        { name: "active", type: "bool" },
-        { name: "message", type: "text", max: 200 },
-        { name: "updated", type: "autodate", onCreate: true, onUpdate: true },
-      ],
+      options: {},
     });
-    app.save(collection);
+    dao.saveCollection(collection);
 
     // Startet ausgeschaltet, damit die Installation niemanden aussperrt
-    const record = new Record(collection);
-    record.set("id", "kellerwartung00");
-    record.set("active", false);
-    record.set("message", "");
-    app.save(record);
+    const record = new Record(collection, { id: "kellerwartung00", active: false, message: "" });
+    dao.saveRecord(record);
   },
-  (app) => {
-    app.delete(app.findCollectionByNameOrId("keller_maintenance"));
+  (db) => {
+    const dao = new Dao(db);
+    dao.deleteCollection(dao.findCollectionByNameOrId("keller_maintenance"));
   },
 );

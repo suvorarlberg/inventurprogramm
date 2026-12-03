@@ -4,8 +4,8 @@
   "description": "Einfache Entnahme, Rückgabe, Befüllung und Inventur für den Vereinskeller – auch offline nutzbar.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#232426",
+  "theme_color": "#232426",
   "orientation": "portrait-primary",
   "icons": [
     {
