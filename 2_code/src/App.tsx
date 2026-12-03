@@ -1177,7 +1177,7 @@ export const App: React.FC = () => {
   const currentUserName = effectiveLoggedInMember?.name || loggedInMember?.name || 'Admin';
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-page text-fg flex flex-col">
       <Header
         clubName={settings.clubName}
         activeTab={activeTab}

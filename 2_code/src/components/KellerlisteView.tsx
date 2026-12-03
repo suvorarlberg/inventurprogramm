@@ -311,32 +311,32 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
   return (
     <div className="space-y-5 pb-24">
       {bannerMsg && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 shadow-lg">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-lg bg-accent-500/20 border border-ok text-ok">
+          <CheckCircle2 className="w-5 h-5 text-ok shrink-0" />
           <span className="text-sm font-medium">{bannerMsg}</span>
         </div>
       )}
 
       {/* 1. Kopf-Box: Erklärung & Neues Projekt / Kellerliste anlegen */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
+      <div className="bg-panel border border-line rounded-lg p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="font-bold text-white text-base sm:text-lg flex items-center gap-2">
-              <ClipboardPen className="w-5 h-5 text-sky-400" />
+            <h2 className="font-bold text-fg text-base sm:text-lg flex items-center gap-2">
+              <ClipboardPen className="w-5 h-5 text-fg" />
               <span>Kellerliste (Projekt-Planung ohne sofortiges Ausbuchen)</span>
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Lege hier ein Projekt an und notiere alle benötigten Inventarstücke und Stückzahlen.{' '}
-              <strong className="text-slate-300">
+              <strong className="text-fg">
                 Dabei wird noch nichts vom Kellerbestand abgezogen!
               </strong>
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 self-start sm:self-auto shrink-0">
-            <User className="w-3.5 h-3.5 text-sky-400" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-page border border-line text-xs text-fg self-start sm:self-auto shrink-0">
+            <User className="w-3.5 h-3.5 text-fg" />
             <span>
-              Angemeldet als: <strong className="text-white">{currentUserName}</strong>
+              Angemeldet als: <strong className="text-fg">{currentUserName}</strong>
             </span>
           </div>
         </div>
@@ -344,17 +344,17 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
         {/* Formular: Neues Projekt anlegen */}
         <form
           onSubmit={handleCreateProject}
-          className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-slate-800"
+          className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-line"
         >
           <div className="sm:col-span-5 relative">
-            <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Calendar className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               required
               value={newProjectName}
               onChange={(e) => setNewProjectName(e.target.value)}
               placeholder="Neues Projekt (z. B. Sommerfest, Klausur, Standaktion)..."
-              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none text-xs sm:text-sm text-white"
+              className="w-full pl-10 pr-3.5 py-2.5 rounded-lg bg-page border border-control focus:border-fg focus:outline-none text-xs sm:text-sm text-fg"
             />
           </div>
           <div className="sm:col-span-4">
@@ -363,14 +363,14 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
               value={newProjectNote}
               onChange={(e) => setNewProjectNote(e.target.value)}
               placeholder="Optionale Notiz / Datum..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none text-xs sm:text-sm text-white"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-page border border-control focus:border-fg focus:outline-none text-xs sm:text-sm text-fg"
             />
           </div>
           <div className="sm:col-span-3">
             <button
               type="submit"
               disabled={!newProjectName.trim()}
-              className="w-full h-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/20 cursor-pointer"
+              className="w-full h-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-40 text-on-accent font-bold text-xs sm:text-sm cursor-pointer"
             >
               <FolderPlus className="w-4 h-4 stroke-[2.5]" />
               <span>Projekt anlegen</span>
@@ -380,8 +380,8 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
 
         {/* Projekt-Auswahl-Tabs falls Projekte vorhanden */}
         {projectLists.length > 0 && (
-          <div className="space-y-2 pt-2 border-t border-slate-800">
-            <span className="text-xs font-semibold text-slate-400 block">
+          <div className="space-y-2 pt-2 border-t border-line">
+            <span className="text-xs font-semibold text-muted block">
               Gespeicherte Kellerlisten / Projekte ({projectLists.length}):
             </span>
             <div className="flex flex-wrap gap-2">
@@ -391,18 +391,18 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                   <div
                     key={proj.id}
                     onClick={() => setSelectedProjectId(proj.id)}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition cursor-pointer ${
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs sm:text-sm font-medium transition cursor-pointer ${
                       isSelected
-                        ? 'bg-sky-500/20 border-sky-500 text-white shadow-md'
-                        : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                        ? 'bg-accent-500/20 border-accent-500 text-fg'
+                        : 'bg-page border-line text-fg hover:border-control'
                     }`}
                   >
                     <span className="font-semibold">{proj.name}</span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-slate-800 text-sky-300 text-[11px] font-bold">
+                    <span className="px-1.5 py-0.5 rounded-full bg-raised text-fg text-[11px] font-bold">
                       {proj.items.length}
                     </span>
                     {proj.status === 'booked' && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">
+                      <span className="px-1.5 py-0.5 rounded-full bg-accent-500/20 text-ok text-[10px] font-semibold">
                         Ausgebucht
                       </span>
                     )}
@@ -416,31 +416,31 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
 
       {/* Falls noch kein Projekt existiert */}
       {!activeProject ? (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-          <ClipboardPen className="w-10 h-10 text-sky-400 mx-auto" />
-          <h3 className="font-bold text-white text-base">
+        <div className="bg-panel border border-line rounded-lg p-8 text-center space-y-2">
+          <ClipboardPen className="w-10 h-10 text-fg mx-auto" />
+          <h3 className="font-bold text-fg text-base">
             Noch keine Kellerliste angelegt
           </h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
+          <p className="text-xs text-muted max-w-md mx-auto">
             Gib oben einfach einen Projektnamen ein und klicke auf „Projekt anlegen“, um eine neue Kellerliste mit allen benötigten Inventarstücken zusammenzustellen.
           </p>
         </div>
       ) : (
         <>
           {/* 2. Aktives Projekt: Eingetragene Inventarstücke auf der Kellerliste */}
-          <div className="bg-slate-900 border border-sky-500/30 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div className="bg-panel border border-control rounded-lg p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-bold text-white text-base sm:text-lg">
+                  <h3 className="font-bold text-fg text-base sm:text-lg">
                     📋 Projekt: {activeProject.name}
                   </h3>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-warn/15 text-warn border border-warn font-semibold">
                     Nur Liste – noch nicht ausgebucht
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Erstellt von <strong className="text-slate-200">{activeProject.createdBy}</strong> am{' '}
+                <p className="text-xs text-muted mt-0.5">
+                  Erstellt von <strong className="text-fg">{activeProject.createdBy}</strong> am{' '}
                   {new Date(activeProject.createdAt).toLocaleDateString('de-DE')}
                   {activeProject.note ? ` • Notiz: ${activeProject.note}` : ''}
                 </p>
@@ -452,16 +452,16 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCopyProjectList(activeProject)}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-raised hover:bg-raised text-xs font-semibold text-fg border border-control cursor-pointer"
                     >
                       {copiedId === activeProject.id ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="text-emerald-300">Kopiert!</span>
+                          <Check className="w-3.5 h-3.5 text-ok" />
+                          <span className="text-ok">Kopiert!</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5 text-sky-400" />
+                          <Copy className="w-3.5 h-3.5 text-fg" />
                           <span>Liste kopieren</span>
                         </>
                       )}
@@ -470,7 +470,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleConvertListToWithdrawal(activeProject)}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 text-xs font-bold shadow-lg shadow-rose-500/20 cursor-pointer"
+                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-no hover:bg-no/90 text-on-accent text-xs font-bold cursor-pointer"
                       title="Wenn das Projekt stattfindet, kannst du alle Positionen dieser Liste hiermit direkt aus dem Keller ausbuchen"
                     >
                       <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
@@ -482,7 +482,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDeleteProject(activeProject.id)}
-                  className="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-700 cursor-pointer"
+                  className="p-2 rounded-lg bg-raised hover:bg-no/20 text-muted hover:text-no border border-control cursor-pointer"
                   title="Projekt löschen"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -491,7 +491,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
             </div>
 
             {activeProject.items.length === 0 ? (
-              <p className="text-xs text-slate-400 py-2">
+              <p className="text-xs text-muted py-2">
                 Diese Kellerliste ist noch leer. Wähle unten aus dem Inventar die benötigten Artikel und Stückzahlen aus!
               </p>
             ) : (
@@ -507,45 +507,45 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                   return (
                     <div
                       key={line.itemId}
-                      className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition ${
+                      className={`p-3 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition ${
                         line.checked
-                          ? 'bg-slate-950/60 border-emerald-500/30'
-                          : 'bg-slate-950 border-slate-800'
+                          ? 'bg-page border-ok'
+                          : 'bg-page border-line'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <button
                           type="button"
                           onClick={() => handleToggleCheckItem(line.itemId)}
-                          className="text-sky-400 hover:text-sky-300 shrink-0 cursor-pointer"
+                          className="text-fg hover:text-fg shrink-0 cursor-pointer"
                           title="Als gerichtet / überprüft abhaken"
                         >
                           {line.checked ? (
-                            <CheckSquare className="w-5 h-5 text-emerald-400" />
+                            <CheckSquare className="w-5 h-5 text-ok" />
                           ) : (
-                            <Square className="w-5 h-5 text-slate-500" />
+                            <Square className="w-5 h-5 text-muted" />
                           )}
                         </button>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span
                               className={`font-bold text-sm ${
-                                line.checked ? 'line-through text-slate-400' : 'text-white'
+                                line.checked ? 'line-through text-muted' : 'text-fg'
                               }`}
                             >
                               {formatEnteredAmount(line.amount, line.unit)} {line.itemName}
                             </span>
                             {isShortage && catalogItem && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
                                 <AlertTriangle className="w-3 h-3" />
                                 Nur {formatStockDisplay(catalogItem).primaryText} im Keller
                               </span>
                             )}
                           </div>
                           {catalogItem && (
-                            <span className="text-[11px] text-slate-400 block">
+                            <span className="text-[11px] text-muted block">
                               Aktuell im Keller lagernd:{' '}
-                              <strong className="text-emerald-300">
+                              <strong className="text-ok">
                                 {formatStockDisplay(catalogItem).primaryText}
                               </strong>
                             </span>
@@ -564,11 +564,11 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                                 line.unit
                               )
                             }
-                            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-raised hover:bg-raised flex items-center justify-center text-fg cursor-pointer"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-sky-300 min-w-[70px] text-center">
+                          <span className="px-2.5 py-1 rounded-lg bg-panel border border-control text-xs font-bold text-fg min-w-[70px] text-center">
                             {formatEnteredAmount(line.amount, line.unit)}
                           </span>
                           <button
@@ -580,14 +580,14 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                                 line.unit
                               )
                             }
-                            className="w-8 h-8 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center justify-center font-bold cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent flex items-center justify-center font-bold cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                           </button>
                           <button
                             type="button"
                             onClick={() => updateProjectItemAmount(catalogItem, 0, line.unit)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 cursor-pointer"
+                            className="p-1.5 rounded-lg text-muted hover:text-no cursor-pointer"
                             title="Von der Liste entfernen"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -607,10 +607,10 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
                 <button
                   onClick={() => setSelectedCategory('all')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                     selectedCategory === 'all'
-                      ? 'bg-sky-500 text-slate-950 shadow'
-                      : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                      ? 'bg-accent-500 text-on-accent'
+                      : 'bg-panel text-fg border border-line hover:bg-raised'
                   }`}
                 >
                   Alle ({items.length})
@@ -621,10 +621,10 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                     <button
                       key={cat.id}
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                      className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                         selectedCategory === cat.id
-                          ? 'bg-sky-500 text-slate-950 shadow'
-                          : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                          ? 'bg-accent-500 text-on-accent'
+                          : 'bg-panel text-fg border border-line hover:bg-raised'
                       }`}
                     >
                       {cat.shortLabel || cat.label} ({count})
@@ -634,13 +634,13 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
               </div>
 
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Artikel suchen, um ihn zur Kellerliste hinzuzufügen..."
-                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-sky-500 focus:outline-none text-xs sm:text-sm text-white"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-panel border border-line focus:border-fg focus:outline-none text-xs sm:text-sm text-fg"
                 />
               </div>
             </div>
@@ -658,16 +658,16 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className={`rounded-2xl border p-3.5 transition flex flex-col justify-between gap-3 ${
+                    className={`rounded-lg border p-3.5 transition flex flex-col justify-between gap-3 ${
                       inListAmount > 0
-                        ? 'bg-slate-900 border-sky-500/70 shadow-lg shadow-sky-500/10'
-                        : 'bg-slate-900/80 border-slate-800/90 hover:border-slate-700'
+                        ? 'bg-panel border-control'
+                        : 'bg-panel border-line hover:border-control'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <h4 className="font-bold text-white text-sm sm:text-base leading-snug">
+                          <h4 className="font-bold text-fg text-sm sm:text-base leading-snug">
                             {item.name}
                           </h4>
                           {item.expiryDate && (() => {
@@ -676,50 +676,50 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                             const days = getDaysUntilExpiry(item.expiryDate);
                             if (status === 'expired') {
                               return (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                                  <AlertTriangle className="w-3 h-3 text-rose-400" />
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-no/20 text-no border border-no">
+                                  <AlertTriangle className="w-3 h-3 text-no" />
                                   MHD abgelaufen ({formatted})
                                 </span>
                               );
                             }
                             if (status === 'warning') {
                               return (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                                  <Clock className="w-3 h-3 text-amber-400" />
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
+                                  <Clock className="w-3 h-3 text-warn" />
                                   MHD {days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} T.`} ({formatted})
                                 </span>
                               );
                             }
                             return (
-                              <span className="inline-flex items-center gap-1 text-[10px] text-slate-300 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700">
-                                <Calendar className="w-3 h-3 text-slate-400" />
+                              <span className="inline-flex items-center gap-1 text-[10px] text-fg px-2 py-0.5 rounded-full bg-panel border border-control">
+                                <Calendar className="w-3 h-3 text-muted" />
                                 MHD: {formatted}
                               </span>
                             );
                           })()}
                         </div>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-muted">
                           Aktuell im Keller:{' '}
-                          <strong className="text-emerald-300">{stockDisplay.primaryText}</strong>
+                          <strong className="text-ok">{stockDisplay.primaryText}</strong>
                         </span>
                       </div>
                       {inListAmount > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-accent-500/20 border border-control text-fg text-xs font-bold">
                           Auf Liste: {formatEnteredAmount(inListAmount, selectedUnit)}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
                       {item.subUnit && item.subUnitsPerUnit ? (
-                        <div className="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-xs">
+                        <div className="flex items-center bg-page p-0.5 rounded-lg border border-line text-xs">
                           <button
                             type="button"
                             onClick={() => handleUnitSwitch(item, item.unit)}
                             className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
                               !isSubUnitActive
-                                ? 'bg-sky-500 text-slate-950 font-semibold'
-                                : 'text-slate-400 hover:text-white'
+                                ? 'bg-accent-500 text-on-accent font-semibold'
+                                : 'text-muted hover:text-fg'
                             }`}
                           >
                             {item.unit} ({item.subUnitsPerUnit})
@@ -729,16 +729,16 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                             onClick={() => handleUnitSwitch(item, item.subUnit!)}
                             className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
                               isSubUnitActive
-                                ? 'bg-sky-500 text-slate-950 font-semibold'
-                                : 'text-slate-400 hover:text-white'
+                                ? 'bg-accent-500 text-on-accent font-semibold'
+                                : 'text-muted hover:text-fg'
                             }`}
                           >
                             Einzel-{item.subUnit}
                           </button>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">
-                          Einheit: <strong className="text-slate-200">{item.unit}</strong>
+                        <span className="text-xs text-muted">
+                          Einheit: <strong className="text-fg">{item.unit}</strong>
                         </span>
                       )}
 
@@ -749,7 +749,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                             updateProjectItemAmount(item, inListAmount - 1, selectedUnit)
                           }
                           disabled={inListAmount <= 0}
-                          className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 flex items-center justify-center text-white font-bold transition cursor-pointer"
+                          className="w-9 h-9 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 flex items-center justify-center text-fg font-bold transition cursor-pointer"
                         >
                           <Minus className="w-4 h-4" />
                         </button>
@@ -767,10 +767,10 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                               selectedUnit
                             );
                           }}
-                          className={`w-14 h-9 text-center rounded-xl border font-bold text-sm focus:outline-none ${
+                          className={`w-14 h-9 text-center rounded-lg border font-bold text-sm focus:outline-none ${
                             inListAmount > 0
-                              ? 'bg-sky-500/15 border-sky-500 text-sky-200'
-                              : 'bg-slate-950 border-slate-800 text-slate-400'
+                              ? 'bg-accent-500/15 border-accent-500 text-fg'
+                              : 'bg-page border-line text-muted'
                           }`}
                         />
 
@@ -780,7 +780,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                             onClick={() =>
                               updateProjectItemAmount(item, inListAmount + 0.5, selectedUnit)
                             }
-                            className="h-9 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold text-xs transition cursor-pointer"
+                            className="h-9 px-2.5 rounded-lg bg-raised hover:bg-raised text-fg font-semibold text-xs transition cursor-pointer"
                           >
                             +½
                           </button>
@@ -791,7 +791,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                           onClick={() =>
                             updateProjectItemAmount(item, inListAmount + 1, selectedUnit)
                           }
-                          className="w-9 h-9 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center justify-center font-bold shadow-sm transition cursor-pointer"
+                          className="w-9 h-9 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent flex items-center justify-center font-bold transition cursor-pointer"
                         >
                           <Plus className="w-4 h-4 stroke-[2.5]" />
                         </button>
