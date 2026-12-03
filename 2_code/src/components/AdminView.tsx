@@ -1,19 +1,5 @@
 import React from 'react';
-import {
-  Lock,
-  Unlock,
-  ClipboardCheck,
-  Package,
-  Settings,
-  CheckCircle2,
-  ShieldCheck,
-  KeyRound,
-  Users,
-  Smartphone,
-  AlertTriangle,
-  ArrowLeft,
-  ShieldAlert,
-} from 'lucide-react';
+import { ClipboardCheck, Package, Settings, CheckCircle2, Users } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { buildLocationQrPayload } from '../utils/storageLocations';
 import { QrScannerModal } from './QrScannerModal';
@@ -27,7 +13,7 @@ import { AdminItemsTab } from './AdminItemsTab';
 import { AdminCategoriesTab } from './AdminCategoriesTab';
 import { AdminLocationsTab } from './AdminLocationsTab';
 import { AdminCsvTab } from './AdminCsvTab';
-import { AdminUsersTab } from './AdminUsersTab';
+import { AdminAccountsTab } from './AdminAccountsTab';
 import { AdminPermissionsTab } from './AdminPermissionsTab';
 import { AdminSecurityTab } from './AdminSecurityTab';
 
@@ -64,7 +50,7 @@ const ADMIN_GROUPS: {
     icon: Users,
     sections: [
       { id: 'users', label: 'Konten' },
-      { id: 'permissions', label: 'Admin-Rechte' },
+      { id: 'permissions', label: 'Rechte' },
     ],
   },
   {
@@ -72,7 +58,7 @@ const ADMIN_GROUPS: {
     label: 'Einstellungen',
     icon: Settings,
     sections: [
-      { id: 'settings', label: 'Sicherheit & Server' },
+      { id: 'settings', label: 'Server & Aushang' },
       { id: 'csv', label: 'Export & Backup' },
       { id: 'maintenance', label: 'Wartung' },
     ],
@@ -90,24 +76,15 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     adminSubTab,
     buildInitialCountState,
     cloningItem,
-    emergencyCodeInput,
     formScannerMode,
     handleConfirmClone,
-    handleEmergencyBackupSubmit,
-    handleLogin,
-    handleTotpStepSubmit,
-    isUnlocked,
     itemForm,
     items,
-    loginStep,
     onAddSubItems,
     onAssignItemToParent,
     onDeleteItem,
-    onLock,
     onUpdateItemLocation,
     onUpsertItem,
-    passwordError,
-    passwordInput,
     printLabelSize,
     printMode,
     printQrMode,
@@ -118,241 +95,19 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     setAdminSubTab,
     setCloningItem,
     setCounts,
-    setEmergencyCodeInput,
     setFormScannerMode,
     setItemForm,
-    setLoginStep,
-    setPasswordInput,
-    setTotpCodeInput,
-    setUnlockError,
     settings,
     shareUrl,
     showBanner,
     spotsToPrint,
     statusMessage,
-    totpCodeInput,
-    unlockError,
-    unlockLoading,
+    isCurrentUserAdmin,
   } = s;
-  const activeGroup =
-    ADMIN_GROUPS.find((g) => g.sections.some((sec) => sec.id === adminSubTab)) ?? ADMIN_GROUPS[0];
-
-  if (!isUnlocked) {
-    return (
-      <div className="max-w-md mx-auto my-8 bg-panel border border-line rounded-lg p-6 space-y-5">
-        {/* Ebene 1: Passwort-Eingabe (Schritt 1) */}
-        {loginStep === 'password' && (
-          <>
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-lg bg-accent-500/15 border border-control flex items-center justify-center shrink-0">
-                <Lock className="w-5 h-5 text-fg" />
-              </div>
-              <div>
-                <h2 className="font-bold text-fg text-lg">Admin-Bereich entsperren</h2>
-                <p className="text-xs text-muted">
-                  {settings.twoFactor?.enabled
-                    ? 'Schritt 1 von 2: Admin-Passwort eingeben'
-                    : 'Passwortgeschützter Bereich für Erstinventur, Artikelpflege & Einstellungen'}
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-fg mb-1.5">Admin-Passwort</label>
-                <input
-                  type="password"
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Passwort"
-                  autoFocus
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-page border border-control focus:border-fg focus:outline-none text-sm text-fg"
-                />
-                {passwordError && <p className="text-xs text-no mt-1.5">Falsches Passwort.</p>}
-              </div>
-
-              <button
-                type="submit"
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm cursor-pointer"
-              >
-                {settings.twoFactor?.enabled ? (
-                  <>
-                    <KeyRound className="w-4 h-4" />
-                    <span>Weiter zu Schritt 2 (Handycode)</span>
-                  </>
-                ) : (
-                  <>
-                    <Unlock className="w-4 h-4" />
-                    <span>Admin-Bereich entsperren</span>
-                  </>
-                )}
-              </button>
-
-              {settings.twoFactor?.enabled && (
-                <div className="pt-2 text-center border-t border-line">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLoginStep('emergency_backup');
-                      setUnlockError(null);
-                      setEmergencyCodeInput('');
-                    }}
-                    className="text-xs text-warn hover:text-warn hover:underline cursor-pointer flex items-center justify-center gap-1.5 w-full py-1"
-                  >
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Passwort vergessen? Mit Notfall-Ersatzcode entsperren</span>
-                  </button>
-                </div>
-              )}
-            </form>
-          </>
-        )}
-
-        {/* Ebene 2: Handycode aus Authenticator-App (Schritt 2) */}
-        {loginStep === 'totp' && (
-          <>
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-lg bg-accent-500/15 border border-ok flex items-center justify-center shrink-0">
-                <Smartphone className="w-5 h-5 text-ok" />
-              </div>
-              <div>
-                <h2 className="font-bold text-fg text-lg">2-Faktor-Authentifizierung</h2>
-                <p className="text-xs text-ok font-medium">
-                  Schritt 2 von 2: 6-stelligen Handycode bestätigen
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-lg bg-accent-500/10 border border-ok text-xs text-ok leading-relaxed flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-ok shrink-0" />
-              <span>
-                Passwort korrekt! Bitte gib den 6-stelligen Code aus deiner{' '}
-                <strong>Authenticator-App</strong> ein:
-              </span>
-            </div>
-
-            <form onSubmit={handleTotpStepSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-fg mb-1.5">
-                  6-stelliger Code aus der Authenticator-App
-                </label>
-                <input
-                  type="text"
-                  maxLength={8}
-                  value={totpCodeInput}
-                  onChange={(e) => setTotpCodeInput(e.target.value)}
-                  placeholder="z.B. 123456"
-                  autoFocus
-                  className="w-full px-3.5 py-3 rounded-lg bg-page border border-ok focus:outline-none text-base text-fg font-mono font-bold tracking-widest text-center"
-                />
-                {unlockError && <p className="text-xs text-no mt-1.5">{unlockError}</p>}
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginStep('password');
-                    setUnlockError(null);
-                  }}
-                  className="px-3.5 py-2.5 rounded-lg bg-raised hover:bg-raised text-fg text-xs font-semibold cursor-pointer flex items-center gap-1.5"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Zurück</span>
-                </button>
-                <button
-                  type="submit"
-                  disabled={unlockLoading || !totpCodeInput.trim()}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{unlockLoading ? 'Prüfe...' : 'Admin-Bereich entsperren'}</span>
-                </button>
-              </div>
-
-              <div className="pt-2 text-center border-t border-line">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginStep('emergency_backup');
-                    setUnlockError(null);
-                    setEmergencyCodeInput('');
-                  }}
-                  className="text-xs text-warn hover:text-warn hover:underline cursor-pointer flex items-center justify-center gap-1.5 w-full py-1"
-                >
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>Kein Zugriff auf das Handy? Mit Notfall-Ersatzcode entsperren</span>
-                </button>
-              </div>
-            </form>
-          </>
-        )}
-
-        {/* Notfall-Fallback mit Ersatzcode */}
-        {loginStep === 'emergency_backup' && (
-          <>
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-lg bg-warn/15 border border-warn flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5 text-warn" />
-              </div>
-              <div>
-                <h2 className="font-bold text-fg text-lg">Notfall-Entsperrung</h2>
-                <p className="text-xs text-muted">Mit einem deiner 10 Offline-Ersatzcodes</p>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-lg bg-warn/10 border border-warn text-xs text-warn leading-relaxed flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5" />
-              <span>
-                Verwende diese Option, wenn du dein <strong>Admin-Passwort vergessen</strong> hast
-                oder <strong>keinen Zugriff auf deine Authenticator-App</strong> hast. Jeder
-                Ersatzcode kann genau einmal verwendet werden und wird danach entwertet.
-              </span>
-            </div>
-
-            <form onSubmit={handleEmergencyBackupSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-fg mb-1.5">
-                  Notfall-Ersatzcode eingeben
-                </label>
-                <input
-                  type="text"
-                  value={emergencyCodeInput}
-                  onChange={(e) => setEmergencyCodeInput(e.target.value)}
-                  placeholder="z.B. K7M4-9XP2"
-                  autoFocus
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-page border border-control focus:border-fg focus:outline-none text-sm text-fg font-mono tracking-wider text-center"
-                />
-                {unlockError && <p className="text-xs text-no mt-1.5">{unlockError}</p>}
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginStep('password');
-                    setUnlockError(null);
-                  }}
-                  className="flex-1 py-2.5 px-3 rounded-lg bg-raised hover:bg-raised text-fg text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Zurück</span>
-                </button>
-                <button
-                  type="submit"
-                  disabled={unlockLoading || !emergencyCodeInput.trim()}
-                  className="flex-[2] flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{unlockLoading ? 'Prüfe...' : 'Mit Notfallcode entsperren'}</span>
-                </button>
-              </div>
-            </form>
-          </>
-        )}
-      </div>
-    );
-  }
+  // Mitglieder mit dem Recht zur Bestandszählung sehen nur die Zählung
+  const groups = isCurrentUserAdmin ? ADMIN_GROUPS : ADMIN_GROUPS.slice(0, 1);
+  const section: AdminSection = isCurrentUserAdmin ? adminSubTab : 'inventory';
+  const activeGroup = groups.find((g) => g.sections.some((sec) => sec.id === section)) ?? groups[0];
 
   return (
     <div className="space-y-5 pb-20">
@@ -437,7 +192,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
       >
         <div className="flex items-stretch gap-2">
           <div className="grid flex-1 grid-cols-2 sm:grid-cols-4 gap-1.5">
-            {ADMIN_GROUPS.map((group) => {
+            {groups.map((group) => {
               const Icon = group.icon;
               const active = group.id === activeGroup.id;
               return (
@@ -462,35 +217,25 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
               );
             })}
           </div>
-          <button
-            type="button"
-            onClick={onLock}
-            title="Admin-Bereich sperren"
-            aria-label="Admin-Bereich sperren"
-            className="flex items-center justify-center gap-1.5 px-3 rounded-lg border border-control text-sm text-fg hover:bg-raised cursor-pointer"
-          >
-            <Lock className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden md:inline">Sperren</span>
-          </button>
         </div>
 
         {activeGroup.sections.length > 1 && (
           <div className="flex flex-wrap gap-1 border-t border-line pt-2">
-            {activeGroup.sections.map((section) => {
-              const active = section.id === adminSubTab;
+            {activeGroup.sections.map((sec) => {
+              const active = sec.id === section;
               return (
                 <button
-                  key={section.id}
+                  key={sec.id}
                   type="button"
                   aria-current={active ? 'page' : undefined}
-                  onClick={() => setAdminSubTab(section.id)}
+                  onClick={() => setAdminSubTab(sec.id)}
                   className={`px-3 py-1.5 rounded-lg text-sm transition cursor-pointer ${
                     active
                       ? 'bg-raised text-fg font-semibold border border-control'
                       : 'text-muted hover:text-fg border border-transparent'
                   }`}
                 >
-                  {section.label}
+                  {sec.label}
                 </button>
               );
             })}
@@ -499,35 +244,35 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
       </nav>
 
       {/* Wartungsmodus (wie in SiP) */}
-      {adminSubTab === 'maintenance' && (
+      {section === 'maintenance' && (
         <div className="no-print">
           <MaintenanceAdminPanel />
         </div>
       )}
 
       {/* SUB-TAB 1: ERSTINVENTUR & SCHNELLZÄHLUNG */}
-      {adminSubTab === 'inventory' && <AdminInventoryTab s={s} />}
+      {section === 'inventory' && <AdminInventoryTab s={s} />}
 
       {/* SUB-TAB 2: ARTIKEL & KATEGORIEN VERWALTEN */}
-      {adminSubTab === 'items' && <AdminItemsTab s={s} />}
+      {section === 'items' && <AdminItemsTab s={s} />}
 
-      {adminSubTab === 'categories' && <AdminCategoriesTab s={s} />}
+      {section === 'categories' && <AdminCategoriesTab s={s} />}
 
       {/* SUB-TAB 3: STELLPLÄTZE & QR-CODES (GER, TMR, TSR, MR) */}
-      {adminSubTab === 'locations' && <AdminLocationsTab s={s} />}
+      {section === 'locations' && <AdminLocationsTab s={s} />}
 
       {/* SUB-TAB 4: CSV / EXCEL IMPORT & EXPORT */}
-      {adminSubTab === 'csv' && <AdminCsvTab s={s} />}
+      {section === 'csv' && <AdminCsvTab s={s} />}
 
       {/* SUB-TAB 4: PERSONEN, DATENBANK, QR-CODE & EINSTELLUNGEN */}
       {/* SUB-TAB 4: BENUTZER & KONTEN */}
-      {adminSubTab === 'users' && <AdminUsersTab s={s} />}
+      {section === 'users' && <AdminAccountsTab s={s} />}
 
       {/* SUB-TAB 5: RECHTEVERWALTUNG & ADMIN-BUTTON FREISCHALTUNG (SiP-STIL) */}
-      {adminSubTab === 'permissions' && <AdminPermissionsTab s={s} />}
+      {section === 'permissions' && <AdminPermissionsTab s={s} />}
 
       {/* SUB-TAB 6: SICHERHEIT, DATENBANK & 2FA */}
-      {adminSubTab === 'settings' && <AdminSecurityTab s={s} />}
+      {section === 'settings' && <AdminSecurityTab s={s} />}
 
       {/* Scanner/Auswahl-Modal für das Artikelformular im Admin-Bereich */}
       <QrScannerModal

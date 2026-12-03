@@ -14,14 +14,10 @@ import {
 import {
   DEFAULT_ALLOWED_MEMBERS,
   DEFAULT_ITEMS,
-  DEFAULT_MEMBER_ACCOUNTS,
   DEFAULT_SETTINGS,
   DEFAULT_TRANSACTIONS,
   LEGACY_DEMO_ITEM_IDS,
   LEGACY_DEMO_TX_IDS,
-  buildAdminAccount,
-  normalizeUsernameForComparison,
-  reconcileMemberAccounts,
   resolveMemberPermissions,
 } from './data/defaultData';
 import { roundStock, toPrimaryUnitQuantity } from './utils/units';
@@ -29,14 +25,12 @@ import {
   deleteItemFromPocketBase,
   deleteTransactionFromPocketBase,
   getPocketBaseClient,
-  logoutFromPocketBase,
   normalizePocketBaseUrl,
   pullFromPocketBase,
   pushConfigToPocketBase,
   pushToPocketBase,
-  toPocketBaseId,
-  verifyAdmin2FACode,
 } from './utils/pocketbaseSync';
+import { getStoredAccount, refreshSession, signOut } from './utils/auth';
 import { ActiveTab, Header } from './components/Header';
 import { OpenBookingView } from './components/OpenBookingView';
 import { KellerlisteView } from './components/KellerlisteView';
@@ -44,16 +38,31 @@ import { HistoryLogView } from './components/HistoryLogView';
 import { ShoppingListView } from './components/ShoppingListView';
 import { AdminView } from './components/AdminView';
 import { MemberLoginView } from './components/MemberLoginView';
-import { AdminUnlockModal } from './components/AdminUnlockModal';
+import { PasswordChangeForm } from './components/PasswordChangeForm';
+import { Modal } from './components/ui/Modal';
 
 const STORAGE_KEYS = {
   ITEMS: 'vk_inventory_items_v2',
   TRANSACTIONS: 'vk_inventory_transactions_v2',
   SETTINGS: 'vk_app_settings_v1',
-  LOGGED_IN_MEMBER: 'vk_logged_in_member_v1',
   ACTIVE_TAB: 'vk_active_tab_v1',
-  ADMIN_UNLOCKED: 'vk_admin_unlocked_v1',
 };
+
+/** Frühere Versionen haben Anmeldung und Admin-Entsperrung lokal gespeichert. Das gilt nicht mehr. */
+const LEGACY_STORAGE_KEYS = ['vk_logged_in_member_v1', 'vk_admin_unlocked_v1'];
+
+/** Diese Felder standen früher in den Einstellungen und werden nicht mehr gespeichert */
+const LEGACY_SECRET_FIELDS = [
+  'adminPassword',
+  'adminUsername',
+  'adminEmail',
+  'twoFactor',
+  'totpEnabled',
+  'totpSecret',
+  'totpBackupCodes',
+  'adminDashboardUsernames',
+  'memberAccounts',
+];
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
@@ -73,15 +82,7 @@ export const App: React.FC = () => {
       return 'booking';
     }
   });
-  const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.ADMIN_UNLOCKED) === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [initial2FAVerified, setInitial2FAVerified] = useState(false);
-  const [showAdminUnlockModal, setShowAdminUnlockModal] = useState(false);
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [selectedReturnTxId, setSelectedReturnTxId] = useState<string | null>(null);
   const [scannedLocationCode, setScannedLocationCode] = useState<string | null>(() => {
     try {
@@ -111,22 +112,17 @@ export const App: React.FC = () => {
       if (!Array.isArray(parsed.allowedMembers) || parsed.allowedMembers.length === 0) {
         parsed.allowedMembers = DEFAULT_ALLOWED_MEMBERS;
       }
-      parsed.memberAccounts = reconcileMemberAccounts(
-        parsed.allowedMembers,
-        parsed.memberAccounts || DEFAULT_MEMBER_ACCOUNTS
-      );
+      for (const field of LEGACY_SECRET_FIELDS) delete parsed[field];
       if (!Array.isArray(parsed.projectLists)) {
         parsed.projectLists = [];
       }
 
-      // Prüfe QR-Code / Einladungslink-Parameter (?dbUrl=...&club=...)
+      // Einladungslink-Parameter (?club=...). Eine Server-Adresse aus einem Link wird bewusst nicht
+      // übernommen: Sonst könnte ein fremder Link die Anmeldung auf einen anderen Server umleiten.
       const params = new URLSearchParams(window.location.search);
       const urlDb = params.get('dbUrl');
       const clubParam = params.get('club');
 
-      if (urlDb && !urlDb.includes('supabase.co')) {
-        parsed.pocketbaseUrl = urlDb;
-      }
       if (clubParam) {
         parsed.clubName = clubParam;
       }
@@ -144,147 +140,15 @@ export const App: React.FC = () => {
     }
   });
 
-  const activeMemberAccounts = useMemo(
-    () => reconcileMemberAccounts(settings.allowedMembers, settings.memberAccounts),
-    [settings.allowedMembers, settings.memberAccounts]
-  );
-
+  // Die Anmeldung liegt im authStore von PocketBase. Ohne Empfang gilt der zuletzt bekannte Stand.
   const [loggedInMember, setLoggedInMember] = useState<MemberAccount | null>(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.LOGGED_IN_MEMBER);
-      if (!raw) return null;
-      const savedAcc = JSON.parse(raw) as MemberAccount;
-      if (!savedAcc?.username) return null;
-      return savedAcc;
+      LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
     } catch {
-      return null;
+      // Ignorieren
     }
+    return getStoredAccount(settings);
   });
-
-  // Automatische Erkennung beim Öffnen über den 2FA-Bestätigungslink aus der E-Mail
-  useEffect(() => {
-    const searchParams = new URLSearchParams(window.location.search);
-    const has2FAParam =
-      searchParams.get('2fa') === 'verify' ||
-      Boolean(searchParams.get('2fa_code')) ||
-      window.location.hash.includes('access_token=');
-    if (!has2FAParam) return;
-
-    // 1. Expliziter SiP-Parameter: Sofort zur SiP-Webseite weiterleiten
-    if (
-      searchParams.get('source') === 'sip' ||
-      searchParams.get('app') === 'sip' ||
-      window.location.hash.includes('source=sip') ||
-      window.location.hash.includes('app=sip')
-    ) {
-      window.location.replace(
-        `https://sip.schuelerunion-vorarlberg.at/${window.location.search}${window.location.hash}`
-      );
-      return;
-    }
-
-    const client = getPocketBaseClient(settings);
-    if (!client) return;
-
-    // 2. Intelligente Trennung: Prüfe, ob in der Datenbank ein frischer 2FA-Request für SiP vorliegt
-    async function handleIncoming2FA() {
-      try {
-        const sipPbId = toPocketBaseId('__sip_users_config__');
-        const appPbId = toPocketBaseId('__app_config__');
-        const records = await client!
-          .collection('keller_items')
-          .getFullList({
-            filter: `id = "${sipPbId}" || id = "${appPbId}"`,
-            requestKey: null,
-          });
-
-        const sipConfig = records?.find((d) => d.id === sipPbId)?.payload;
-        const appConfig = records?.find((d) => d.id === appPbId)?.payload;
-
-        const now = Date.now();
-        const sipExp = sipConfig?.twoFactorToken?.expiresAt
-          ? new Date(sipConfig.twoFactorToken.expiresAt).getTime()
-          : 0;
-        const appExp = appConfig?.twoFactorToken?.expiresAt
-          ? new Date(appConfig.twoFactorToken.expiresAt).getTime()
-          : 0;
-
-        // Falls SiP einen aktiveren/neueren 2FA-Request hat als das Inventurprogramm, leite direkt zu SiP weiter
-        if (sipExp > now && sipExp > appExp) {
-          window.location.replace(
-            `https://sip.schuelerunion-vorarlberg.at/${window.location.search}${window.location.hash}`
-          );
-          return;
-        }
-
-        // Andernfalls: Normal für Inventurprogramm verarbeiten
-        if (
-          (searchParams.get('2fa_code') ||
-            searchParams.get('code') ||
-            searchParams.get('token') ||
-            window.location.hash.includes('access_token=')) &&
-          settings.adminEmail
-        ) {
-          verifyAdmin2FACode(settings, settings.adminEmail, window.location.href)
-            .then((ok) => {
-              if (ok) {
-                setInitial2FAVerified(true);
-                setIsAdminUnlocked(true);
-                setActiveTab('admin');
-                window.history.replaceState({}, document.title, window.location.pathname);
-              }
-            })
-            .catch(() => {});
-        }
-      } catch {}
-    }
-    handleIncoming2FA();
-
-    const unsubscribe = client.authStore.onChange(async (token, record) => {
-      const recordEmail = typeof record?.email === 'string' ? record.email : '';
-      if (
-        token &&
-        recordEmail &&
-        (!settings.adminEmail ||
-          recordEmail.toLowerCase() === settings.adminEmail.trim().toLowerCase())
-      ) {
-        if (
-          searchParams.get('source') === 'sip' ||
-          searchParams.get('app') === 'sip' ||
-          window.location.hash.includes('source=sip')
-        ) {
-          window.location.replace(
-            `https://sip.schuelerunion-vorarlberg.at/${window.location.search}${window.location.hash}`
-          );
-          return;
-        }
-
-        try {
-          const data = await client!
-            .collection('keller_items')
-            .getOne(toPocketBaseId('__sip_users_config__'), { requestKey: null });
-          const sipExp = data?.payload?.twoFactorToken?.expiresAt
-            ? new Date(data.payload.twoFactorToken.expiresAt).getTime()
-            : 0;
-          if (sipExp > Date.now()) {
-            window.location.replace(
-              `https://sip.schuelerunion-vorarlberg.at/${window.location.search}${window.location.hash}`
-            );
-            return;
-          }
-        } catch {}
-
-        setInitial2FAVerified(true);
-        setIsAdminUnlocked(true);
-        setActiveTab('admin');
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, [settings]);
 
   const [items, setItems] = useState<InventoryItem[]>(() => {
     try {
@@ -334,18 +198,6 @@ export const App: React.FC = () => {
     }
   }, [activeTab]);
 
-  useEffect(() => {
-    try {
-      if (isAdminUnlocked) {
-        localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, 'true');
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.ADMIN_UNLOCKED);
-      }
-    } catch {
-      // Ignorieren
-    }
-  }, [isAdminUnlocked]);
-
   const hasCloudConfig = Boolean(settings.pocketbaseUrl?.trim());
 
   const unsyncedCount = useMemo(
@@ -357,6 +209,11 @@ export const App: React.FC = () => {
   const syncWithCloud = useCallback(
     async (currentItems = items, currentTxs = transactions, currentSettings = settings) => {
       if (!navigator.onLine || !currentSettings.pocketbaseUrl?.trim()) {
+        return;
+      }
+      // Ohne gültige Anmeldung liefert der Server keine Daten. Dann nicht abgleichen, sonst wäre die
+      // Liste auf dem Gerät plötzlich leer.
+      if (!getPocketBaseClient(currentSettings)?.authStore.isValid) {
         return;
       }
 
@@ -420,12 +277,8 @@ export const App: React.FC = () => {
             const nextAllowedMembers = remote.config.allowedMembers?.length
               ? remote.config.allowedMembers
               : currentSettings.allowedMembers || DEFAULT_ALLOWED_MEMBERS;
-            const nextMemberAccounts = reconcileMemberAccounts(
-              nextAllowedMembers,
-              remote.config.memberAccounts?.length
-                ? remote.config.memberAccounts
-                : currentSettings.memberAccounts || DEFAULT_MEMBER_ACCOUNTS
-            );
+            // Ältere Versionen haben Passwörter in die Konfiguration geschrieben. Die werden entfernt.
+            const remoteHasSecrets = LEGACY_SECRET_FIELDS.some((field) => field in remote.config!);
 
             // Merge projectLists from cloud + local (newest updatedAt wins)
             const remoteProjects = Array.isArray(remote.config.projectLists)
@@ -453,17 +306,8 @@ export const App: React.FC = () => {
             const updatedSettings: AppSettings = {
               ...currentSettings,
               clubName: remote.config.clubName || currentSettings.clubName,
-              adminPassword: remote.config.adminPassword || currentSettings.adminPassword,
-              adminEmail:
-                remote.config.adminEmail !== undefined
-                  ? remote.config.adminEmail
-                  : currentSettings.adminEmail,
-              twoFactor:
-                remote.config.twoFactor !== undefined
-                  ? remote.config.twoFactor
-                  : currentSettings.twoFactor,
+              memberPermissions: remote.config.memberPermissions ?? currentSettings.memberPermissions,
               allowedMembers: nextAllowedMembers,
-              memberAccounts: nextMemberAccounts,
               projectLists: nextProjectLists,
               commonEvents: remote.config.commonEvents?.length
                 ? remote.config.commonEvents
@@ -473,7 +317,7 @@ export const App: React.FC = () => {
 
             setSettings(updatedSettings);
 
-            if (localHadNewCustomCats || !remote.config.memberAccounts?.length) {
+            if (localHadNewCustomCats || remoteHasSecrets) {
               await pushConfigToPocketBase(updatedSettings, remote.config.deletedCategoryIds || []);
             }
           } else {
@@ -1041,64 +885,53 @@ export const App: React.FC = () => {
     [settings.projectLists]
   );
 
-  // Ermittle aktuellen Account & dessen Berechtigungen (inkl. zentralem Admin-Account)
-  const effectiveLoggedInMember = useMemo<MemberAccount | null>(() => {
-    if (!loggedInMember) return null;
-    if (
-      loggedInMember.isAdmin ||
-      loggedInMember.username.toLowerCase() === 'admin' ||
-      loggedInMember.username.toLowerCase() ===
-        (settings.adminUsername || 'admin@schuelerunion.at').toLowerCase()
-    ) {
-      return buildAdminAccount(settings);
-    }
-    const found = activeMemberAccounts.find(
-      (acc) =>
-        acc.username.toLowerCase() === loggedInMember.username.toLowerCase() ||
-        acc.name.toLowerCase() === loggedInMember.name.toLowerCase()
-    );
-    return found || loggedInMember;
-  }, [loggedInMember, activeMemberAccounts, settings.adminPassword, settings.adminUsername]);
-
+  // Rechte kommen aus der Rolle: Admins dürfen alles, Mitglieder das, was in den Einstellungen steht
   const currentPermissions = useMemo(
-    () => resolveMemberPermissions(effectiveLoggedInMember),
-    [effectiveLoggedInMember]
+    () => resolveMemberPermissions(loggedInMember, settings.memberPermissions),
+    [loggedInMember, settings.memberPermissions]
   );
 
-  const isCurrentUserAdmin = Boolean(effectiveLoggedInMember?.isAdmin);
+  const isCurrentUserAdmin = loggedInMember?.role === 'admin';
 
-  const canAccessAdminDashboard =
-    isCurrentUserAdmin ||
-    (Boolean(effectiveLoggedInMember) &&
-      (settings.adminDashboardUsernames ?? []).some(
-        (username) =>
-          normalizeUsernameForComparison(username) ===
-          normalizeUsernameForComparison(effectiveLoggedInMember!.username)
-      ));
+  const handleLogout = useCallback(() => {
+    signOut(settings);
+    setLoggedInMember(null);
+  }, [settings]);
 
-  async function handleConsumeBackupCode(usedCode: string): Promise<boolean> {
-    const stringCodes = (settings.totpBackupCodes || []).filter((c) => c !== usedCode);
-    const twoFactorCodes = (settings.twoFactor?.backupCodes || []).map((bc) =>
-      bc.code === usedCode ? { ...bc, used: true, usedAt: new Date().toISOString() } : bc
-    );
-    const updated: AppSettings = {
-      ...settings,
-      totpBackupCodes: stringCodes,
-      twoFactor: settings.twoFactor
-        ? { ...settings.twoFactor, backupCodes: twoFactorCodes }
-        : undefined,
+  // Anmeldung beim Start, bei Empfang und beim Zurückkehren prüfen: Rolle oder Sperre können sich ändern
+  useEffect(() => {
+    if (!loggedInMember) return;
+    let cancelled = false;
+    const check = () => {
+      if (!navigator.onLine) return;
+      refreshSession(settings).then((account) => {
+        if (cancelled) return;
+        if (!account) {
+          setLoggedInMember(null);
+          return;
+        }
+        setLoggedInMember((prev) =>
+          prev &&
+          prev.id === account.id &&
+          prev.role === account.role &&
+          prev.name === account.name
+            ? prev
+            : account
+        );
+      });
     };
-    setSettings(updated);
-    try {
-      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(updated));
-    } catch {
-      // Ignorieren
-    }
-    if (updated.pocketbaseUrl && navigator.onLine) {
-      pushConfigToPocketBase(updated).catch(() => {});
-    }
-    return true;
-  }
+    check();
+    const onVisible = () => document.visibilityState === 'visible' && check();
+    window.addEventListener('online', check);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', check);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+    // Nur bei An- und Abmeldung neu aufsetzen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loggedInMember?.id]);
 
   const handleUpdateItemSpiceLevel = useCallback((itemId: string, level: SpiceFillLevel) => {
     setItems((prev) =>
@@ -1110,16 +943,9 @@ export const App: React.FC = () => {
     );
   }, []);
 
-  // Falls sich der zentrale Admin-Account einloggt, entsperre den Admin-Bereich automatisch
-  useEffect(() => {
-    if (isCurrentUserAdmin && !isAdminUnlocked) {
-      setIsAdminUnlocked(true);
-    }
-  }, [isCurrentUserAdmin, isAdminUnlocked]);
-
   // Stelle sicher, dass der aktive Tab für die Berechtigungen des eingeloggten Accounts erlaubt ist
   useEffect(() => {
-    if (!effectiveLoggedInMember) return;
+    if (!loggedInMember) return;
     const allowedTabs: ActiveTab[] = [];
     if (
       currentPermissions.canViewInventory ||
@@ -1133,48 +959,35 @@ export const App: React.FC = () => {
     if (currentPermissions.canViewShoppingList || currentPermissions.canRestock) {
       allowedTabs.push('shopping');
     }
-    if (
-      isCurrentUserAdmin ||
-      isAdminUnlocked ||
-      canAccessAdminDashboard ||
-      currentPermissions.canDoInitialInventory
-    ) {
+    if (isCurrentUserAdmin || currentPermissions.canDoInitialInventory) {
       allowedTabs.push('admin');
     }
     if (allowedTabs.length > 0 && !allowedTabs.includes(activeTab)) {
       setActiveTab(allowedTabs[0]);
     }
   }, [
-    effectiveLoggedInMember,
+    loggedInMember,
     currentPermissions,
     isCurrentUserAdmin,
-    isAdminUnlocked,
-    canAccessAdminDashboard,
     activeTab,
   ]);
 
-  // Vor dem Eintritt in das Programm muss man sich mit vorname.nachname@schuelerunion.at (oder Admin-Account) + Passwort anmelden
-  if (!loggedInMember && !initial2FAVerified) {
+  // Vor dem Eintritt in das Programm meldet man sich mit seinem Konto aus PocketBase an
+  if (!loggedInMember) {
     return (
       <MemberLoginView
         clubName={settings.clubName}
         settings={settings}
-        memberAccounts={activeMemberAccounts}
-        onConsumeBackupCode={handleConsumeBackupCode}
         onLoginSuccess={(account) => {
           setLoggedInMember(account);
-          localStorage.setItem(STORAGE_KEYS.LOGGED_IN_MEMBER, JSON.stringify(account));
           localStorage.setItem('vk_last_person_name', account.name);
-          if (account.isAdmin) {
-            setIsAdminUnlocked(true);
-            localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, 'true');
-          }
+          void syncWithCloud();
         }}
       />
     );
   }
 
-  const currentUserName = effectiveLoggedInMember?.name || loggedInMember?.name || 'Admin';
+  const currentUserName = loggedInMember.name;
 
   return (
     <div className="min-h-screen bg-page text-fg flex flex-col">
@@ -1192,17 +1005,9 @@ export const App: React.FC = () => {
         onManualSync={() => syncWithCloud()}
         currentUserName={currentUserName}
         isCurrentUserAdmin={isCurrentUserAdmin}
-        isAdminUnlocked={isAdminUnlocked}
-        canAccessAdminDashboard={canAccessAdminDashboard}
-        onOpenAdminUnlockModal={() => setShowAdminUnlockModal(true)}
         userPermissions={currentPermissions}
-        onLogout={() => {
-          logoutFromPocketBase(settings);
-          setLoggedInMember(null);
-          localStorage.removeItem(STORAGE_KEYS.LOGGED_IN_MEMBER);
-          localStorage.removeItem(STORAGE_KEYS.ADMIN_UNLOCKED);
-          setIsAdminUnlocked(false);
-        }}
+        onLogout={handleLogout}
+        onChangePassword={isCurrentUserAdmin ? undefined : () => setShowPasswordChange(true)}
       />
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5">
@@ -1262,16 +1067,9 @@ export const App: React.FC = () => {
             items={items}
             transactions={transactions}
             settings={settings}
-            isUnlocked={isAdminUnlocked || isCurrentUserAdmin}
+            currentAccount={loggedInMember}
             isCurrentUserAdmin={isCurrentUserAdmin}
             canDoInitialInventory={currentPermissions.canDoInitialInventory}
-            onUnlock={() => setIsAdminUnlocked(true)}
-            onLock={() => {
-              localStorage.removeItem(STORAGE_KEYS.ADMIN_UNLOCKED);
-              setIsAdminUnlocked(false);
-            }}
-            initial2FAVerified={initial2FAVerified}
-            onClearInitial2FAVerified={() => setInitial2FAVerified(false)}
             onSaveInitialInventory={handleSaveInitialInventory}
             onUpsertItem={handleUpsertItem}
             onBulkUpsertItems={handleBulkUpsertItems}
@@ -1296,28 +1094,24 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Admin Unlock Modal mit Passwort & 2FA / Notfallcode wie in SiP */}
-      <AdminUnlockModal
-        isOpen={showAdminUnlockModal}
-        onClose={() => setShowAdminUnlockModal(false)}
-        adminPassword={settings.adminPassword}
-        totpEnabled={Boolean(
-          settings.totpEnabled || settings.twoFactor?.enabled
-        )}
-        totpSecret={settings.totpSecret || settings.twoFactor?.secret || ''}
-        totpBackupCodes={
-          settings.totpBackupCodes ||
-          (settings.twoFactor?.backupCodes
-            ? settings.twoFactor.backupCodes.filter((c) => !c.used).map((c) => c.code)
-            : [])
-        }
-        onConsumeBackupCode={handleConsumeBackupCode}
-        onUnlockSuccess={() => {
-          setIsAdminUnlocked(true);
-          localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, 'true');
-          setActiveTab('admin');
-        }}
-      />
+      {/* Eigenes Passwort ändern. Admin-Passwörter ändert der Superuser im Dashboard (wie in SiP). */}
+      {showPasswordChange && (
+        <Modal title="Passwort ändern" maxWidth="md" onClose={() => setShowPasswordChange(false)}>
+          <PasswordChangeForm
+            settings={settings}
+            username={loggedInMember.username}
+            title="Neues Passwort festlegen"
+            description="Danach meldest du dich mit dem neuen Passwort wieder an, auch auf deinen anderen Geräten."
+            submitLabel="Passwort ändern"
+            onChanged={() => {
+              setShowPasswordChange(false);
+              handleLogout();
+            }}
+            onCancel={() => setShowPasswordChange(false)}
+          />
+        </Modal>
+      )}
+
     </div>
   );
 };

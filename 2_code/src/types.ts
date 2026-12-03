@@ -129,18 +129,24 @@ export interface MemberPermissions {
   canDoInitialInventory: boolean;
 }
 
+export type AccountRole = 'admin' | 'mitglied';
+
+/** Konto aus der PocketBase-Collection `users`. Passwörter kennt nur der Server. */
 export interface MemberAccount {
-  /** Vollständiger Name der Person (z. B. "Simon Märker" oder "Admin") */
+  /** Datensatz-ID in `users` */
+  id: string;
+  /** Vor- und Nachname, z. B. "Simon Märker" */
   name: string;
-  /** Login-Benutzername (z. B. "simon.maerker@schuelerunion.at" oder "admin@schuelerunion.at") */
+  /** E-Mail-Adresse in PocketBase, z. B. "simon.maerker@schuelerunion.at" */
   username: string;
-  /** Zufällig vergebenes oder vom Admin angepasstes Passwort */
-  password: string;
-  /** Ist dieser Account ein vollwertiger Admin-Account? */
-  isAdmin?: boolean;
-  /** Individuelle Berechtigungen / freigeschaltete Features für diesen Account */
-  permissions?: MemberPermissions;
+  role: AccountRole;
+  /** Gesperrte Konten können sich nicht anmelden */
+  isDisabled?: boolean;
+  /** Muss bei der nächsten Anmeldung ein eigenes Passwort festlegen */
+  mustChangePassword?: boolean;
+  createdAt?: string;
 }
+
 
 export interface KellerlisteItem {
   itemId: string;
@@ -162,45 +168,12 @@ export interface KellerlisteProject {
   items: KellerlisteItem[];
 }
 
-export interface BackupCode {
-  /** Ersatzcode im Format XXXX-XXXX */
-  code: string;
-  /** Wurde dieser Code bereits einmalig eingelöst? */
-  used: boolean;
-  /** ISO-Zeitstempel der Einlösung */
-  usedAt?: string;
-}
-
-export interface TwoFactorConfig {
-  /** 2FA per Authentifizierungs-App aktiviert */
-  enabled: boolean;
-  /** Base32-kodiertes TOTP-Secret */
-  secret: string;
-  /** 10 einmalig verwendbare Ersatzcodes als Ausfallsicherheit */
-  backupCodes: BackupCode[];
-  /** Erstellungszeitpunkt */
-  createdAt: string;
-}
-
 export interface AppSettings {
   clubName: string;
-  adminPassword: string;
-  /** Optionaler Login-Benutzername des Admin-Accounts (Standard: "admin@schuelerunion.at") */
-  adminUsername?: string;
-  /** E-Mail-Adresse für die 2-Faktor-Authentifizierung (2FA) zum Ändern des Admin-Passworts */
-  adminEmail?: string;
-  /** 2-Faktor-Authentifizierung per Authenticator-App (TOTP) + 10 Ersatzcodes */
-  twoFactor?: TwoFactorConfig;
-  /** Direkte TOTP-Flags (kompatibel mit SiP) */
-  totpEnabled?: boolean;
-  totpSecret?: string;
-  totpBackupCodes?: string[];
-  /** Benutzerkonten, die den Admin-Button im Header sehen dürfen */
-  adminDashboardUsernames?: string[];
-  /** Liste der erlaubten Namen für Buchungen / Entnahmen (im Admin-Menü anpassbar) */
+  /** Was die Rolle „Mitglied“ sehen und tun darf. Admins dürfen immer alles. */
+  memberPermissions?: MemberPermissions;
+  /** Namen, die beim Buchen vorgeschlagen werden. Werden aus den Konten übernommen. */
   allowedMembers: string[];
-  /** Zugangsdaten (Benutzername + Passwort) der berechtigten Personen für den App-Login */
-  memberAccounts: MemberAccount[];
   /** Gespeicherte Kellerlisten / Projekte (ohne Bestandsabzug) */
   projectLists: KellerlisteProject[];
   pocketbaseUrl: string;

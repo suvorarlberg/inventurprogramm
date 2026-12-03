@@ -2,13 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   ADMIN_FULL_PERMISSIONS,
   DEFAULT_ITEMS,
-  DEFAULT_MEMBER_ACCOUNTS,
   DEFAULT_MEMBER_PERMISSIONS,
   DEFAULT_SETTINGS,
-  buildAdminAccount,
   buildMemberUsername,
   normalizeUsernameForComparison,
-  reconcileMemberAccounts,
   resolveMemberPermissions,
 } from '../data/defaultData';
 import { InventoryItem } from '../types';
@@ -260,14 +257,6 @@ describe('Mitglieder-Login & Benutzernamen-Format (@schuelerunion.at)', () => {
       'simon.maerker@schuelerunion.at'
     );
   });
-
-  it('enthält alle 28 berechtigten Mitglieder mit individuellem Zufallspasswort', () => {
-    expect(DEFAULT_MEMBER_ACCOUNTS.length).toBe(28);
-    for (const acc of DEFAULT_MEMBER_ACCOUNTS) {
-      expect(acc.username.endsWith('@schuelerunion.at')).toBe(true);
-      expect(acc.password.length).toBeGreaterThanOrEqual(8);
-    }
-  });
 });
 
 describe('PocketBase-Konfiguration & 15-Zeichen Record-ID Konvertierung', () => {
@@ -424,59 +413,23 @@ describe('Stellplatz- & QR-Code-System (GER, TMR, TSR, MR mit Ebenen 0–3 & 20 
   });
 });
 
-describe('Admin-Account & Berechtigungs-System (Einzel- und Sammelrechte)', () => {
-  it('stellt einen dedizierten Admin-Account (admin@schuelerunion.at) mit Vollrechten bereit', () => {
-    const adminAcc = buildAdminAccount(DEFAULT_SETTINGS);
-    expect(adminAcc.username).toBe('admin@schuelerunion.at');
-    expect(adminAcc.isAdmin).toBe(true);
-    expect(resolveMemberPermissions(adminAcc)).toEqual(ADMIN_FULL_PERMISSIONS);
-    expect(resolveMemberPermissions(adminAcc).canDoInitialInventory).toBe(true);
+describe('Rollen und Rechte', () => {
+  it('gibt Admins immer alle Rechte, auch wenn für Mitglieder weniger eingestellt ist', () => {
+    const limited = { ...DEFAULT_MEMBER_PERMISSIONS, canBook: false };
+    expect(resolveMemberPermissions({ role: 'admin' }, limited)).toEqual(ADMIN_FULL_PERMISSIONS);
   });
 
-  it('bewahrt individuelle und gemeinsame Berechtigungen bei reconcileMemberAccounts', () => {
-    const customAccounts = reconcileMemberAccounts(
-      ['Elias Mantler', 'Max Mustermann'],
-      [
-        {
-          name: 'Elias Mantler',
-          username: 'elias.mantler@schuelerunion.at',
-          password: 'TestPass12',
-          isAdmin: false,
-          permissions: {
-            ...DEFAULT_MEMBER_PERMISSIONS,
-            canBook: false,
-            canRestock: false,
-            canDoInitialInventory: true,
-          },
-        },
-      ]
-    );
-
-    const elias = customAccounts.find((a) => a.name === 'Elias Mantler')!;
-    expect(elias.permissions?.canBook).toBe(false);
-    expect(elias.permissions?.canRestock).toBe(false);
-    expect(elias.permissions?.canDoInitialInventory).toBe(true);
-
-    const max = customAccounts.find((a) => a.name === 'Max Mustermann')!;
-    expect(max.permissions).toEqual(DEFAULT_MEMBER_PERMISSIONS);
+  it('verwendet für Mitglieder die eingestellten Rechte und sonst die Standardwerte', () => {
+    expect(resolveMemberPermissions({ role: 'mitglied' })).toEqual(DEFAULT_MEMBER_PERMISSIONS);
+    const rights = resolveMemberPermissions({ role: 'mitglied' }, { canRestock: false });
+    expect(rights.canRestock).toBe(false);
+    expect(rights.canBook).toBe(true);
+    expect(rights.canDoInitialInventory).toBe(false);
   });
 
-  it('erlaubt Dashboard-Zugriff für in adminDashboardUsernames hinterlegte Benutzer', () => {
-    const settings = {
-      ...DEFAULT_SETTINGS,
-      adminDashboardUsernames: ['elias.mantler@schuelerunion.at', 'admin@schuelerunion.at'],
-    };
-
-    const hasAccess = (username: string) => {
-      const normalized = normalizeUsernameForComparison(username);
-      return (settings.adminDashboardUsernames || []).some(
-        (u) => normalizeUsernameForComparison(u) === normalized
-      );
-    };
-
-    expect(hasAccess('elias.mantler@schuelerunion.at')).toBe(true);
-    expect(hasAccess('ELIAS.MANTLER@SCHUELERUNION.AT')).toBe(true);
-    expect(hasAccess('max.mustermann@schuelerunion.at')).toBe(false);
+  it('enthält keine Passwörter mehr in den Standard-Einstellungen', () => {
+    const json = JSON.stringify(DEFAULT_SETTINGS);
+    expect(json).not.toMatch(/password|SU-[A-Za-z0-9]{4}-/i);
   });
 });
 
