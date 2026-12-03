@@ -10,9 +10,23 @@ Dienst `pocketbase-inventur`, Ordner `/opt/pb_inventur`). **Nicht** auf den SiP-
 - `pb_hooks/keller_maintenance.pb.js`: Konten aus `users` mit der Rolle `admin` schalten den Wartungsmodus im
   Admin-Bereich unter „8. Wartung“, jedes Mal mit dem eigenen Passwort.
 
+**Eingespielt am 2.12.2026.** Sicherung der Datenbank davor: `/root/pb_data_sicherung_2026-12-02`.
+
 Geschrieben für **PocketBase 0.22** (Keller-Server läuft mit 0.22.27, SiP mit 0.40). Nach einem
 PocketBase-Update auf 0.23 oder neuer müssen beide Dateien angepasst werden. Vor dem Einspielen prüfen, dass
 das Feld `role` in `users` existiert und das eigene Konto dort `admin` hat.
+
+## Admin-Konto auf dem Server (am 2.12.2026 eingerichtet)
+
+Der Admin in der App („admin“ mit dem App-Passwort) ist kein PocketBase-Konto. Für den Wartungsschalter braucht
+es ein echtes Konto in `users`. Im Dashboard (`https://api.keller.schuelerunion-vorarlberg.at/_/`) eingerichtet:
+
+1. `users` → Zahnrad → Fields: neues Feld `role` (Plain text).
+2. API Rules: an **Create rule** und **Update rule** jeweils `@request.data.role:isset = false` angehängt (bzw.
+   eingetragen, wenn die Regel leer war). So kann niemand über die App oder die API seine eigene Rolle setzen.
+3. Neuer Eintrag `admin@schuelerunion.at` mit eigenem Passwort, `role` = `admin`, `verified` an.
+
+Im Wartungsschalter meldet man sich dann mit `admin` und diesem Passwort an.
 
 ## Einspielen
 
