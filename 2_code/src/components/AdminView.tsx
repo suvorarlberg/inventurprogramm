@@ -4,9 +4,7 @@ import {
   Unlock,
   ClipboardCheck,
   Package,
-  FileSpreadsheet,
   Settings,
-  QrCode,
   CheckCircle2,
   ShieldCheck,
   KeyRound,
@@ -15,7 +13,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   ShieldAlert,
-  Wrench,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { buildLocationQrPayload } from '../utils/storageLocations';
@@ -27,6 +24,7 @@ import { CloneItemModal } from './CloneItemModal';
 import { AdminViewProps, useAdminState } from './AdminView.state';
 import { AdminInventoryTab } from './AdminInventoryTab';
 import { AdminItemsTab } from './AdminItemsTab';
+import { AdminCategoriesTab } from './AdminCategoriesTab';
 import { AdminLocationsTab } from './AdminLocationsTab';
 import { AdminCsvTab } from './AdminCsvTab';
 import { AdminUsersTab } from './AdminUsersTab';
@@ -34,6 +32,52 @@ import { AdminPermissionsTab } from './AdminPermissionsTab';
 import { AdminSecurityTab } from './AdminSecurityTab';
 
 export type { AdminViewProps } from './AdminView.state';
+
+type AdminSection = ReturnType<typeof useAdminState>['adminSubTab'];
+
+/** Vier Bereiche statt acht Reiter. Die Unterseiten erscheinen unter dem gewählten Bereich. */
+const ADMIN_GROUPS: {
+  id: string;
+  label: string;
+  icon: React.ElementType;
+  sections: { id: AdminSection; label: string }[];
+}[] = [
+  {
+    id: 'stock',
+    label: 'Bestand',
+    icon: ClipboardCheck,
+    sections: [{ id: 'inventory', label: 'Zählung' }],
+  },
+  {
+    id: 'items',
+    label: 'Artikel',
+    icon: Package,
+    sections: [
+      { id: 'items', label: 'Artikel' },
+      { id: 'categories', label: 'Kategorien' },
+      { id: 'locations', label: 'Stellplätze & QR' },
+    ],
+  },
+  {
+    id: 'members',
+    label: 'Mitglieder',
+    icon: Users,
+    sections: [
+      { id: 'users', label: 'Konten' },
+      { id: 'permissions', label: 'Admin-Rechte' },
+    ],
+  },
+  {
+    id: 'settings',
+    label: 'Einstellungen',
+    icon: Settings,
+    sections: [
+      { id: 'settings', label: 'Sicherheit & Server' },
+      { id: 'csv', label: 'Export & Backup' },
+      { id: 'maintenance', label: 'Wartung' },
+    ],
+  },
+];
 
 export const AdminView: React.FC<AdminViewProps> = (props) => {
   const s = useAdminState(props);
@@ -90,6 +134,8 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     unlockError,
     unlockLoading,
   } = s;
+  const activeGroup =
+    ADMIN_GROUPS.find((g) => g.sections.some((sec) => sec.id === adminSubTab)) ?? ADMIN_GROUPS[0];
 
   if (!isUnlocked) {
     return (
@@ -384,119 +430,75 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
         </div>
       )}
 
-      {/* Admin Sub-Navigation */}
-      <div className="bg-panel border border-line rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 no-print">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Admin-Navigation: 4 Bereiche, darunter die Unterseiten des Bereichs */}
+      <nav
+        aria-label="Admin-Bereiche"
+        className="bg-panel border border-line rounded-lg p-2 space-y-2 no-print"
+      >
+        <div className="flex items-stretch gap-2">
+          <div className="grid flex-1 grid-cols-2 sm:grid-cols-4 gap-1.5">
+            {ADMIN_GROUPS.map((group) => {
+              const Icon = group.icon;
+              const active = group.id === activeGroup.id;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    if (active) return;
+                    if (group.sections[0].id === 'inventory') {
+                      setCounts(buildInitialCountState(items));
+                    }
+                    setAdminSubTab(group.sections[0].id);
+                  }}
+                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
+                    active ? 'bg-accent-500 text-on-accent' : 'text-fg hover:bg-raised'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{group.label}</span>
+                </button>
+              );
+            })}
+          </div>
           <button
-            onClick={() => {
-              setCounts(buildInitialCountState(items));
-              setAdminSubTab('inventory');
-            }}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              adminSubTab === 'inventory'
-                ? 'bg-accent-500 text-on-accent'
-                : 'text-fg hover:bg-raised'
-            }`}
+            type="button"
+            onClick={onLock}
+            title="Admin-Bereich sperren"
+            aria-label="Admin-Bereich sperren"
+            className="flex items-center justify-center gap-1.5 px-3 rounded-lg border border-control text-sm text-fg hover:bg-raised cursor-pointer"
           >
-            <ClipboardCheck className="w-4 h-4" />
-            <span>1. Erstinventur / Zählung</span>
-          </button>
-
-          <button
-            onClick={() => setAdminSubTab('items')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              adminSubTab === 'items'
-                ? 'bg-accent-500 text-on-accent font-bold'
-                : 'text-fg hover:bg-raised'
-            }`}
-          >
-            <Package className="w-4 h-4" />
-            <span>2. Artikel & Profile</span>
-          </button>
-
-          <button
-            onClick={() => setAdminSubTab('locations')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              adminSubTab === 'locations'
-                ? 'bg-accent-500 text-on-accent font-bold'
-                : 'text-fg hover:bg-raised'
-            }`}
-          >
-            <QrCode className="w-4 h-4" />
-            <span>3. Stellplätze & QR</span>
-          </button>
-
-          <button
-            onClick={() => setAdminSubTab('users')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              adminSubTab === 'users'
-                ? 'bg-accent-500 text-on-accent font-bold'
-                : 'text-fg hover:bg-raised'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>4. Konten & Zugänge</span>
-          </button>
-
-          <button
-            onClick={() => setAdminSubTab('permissions')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              adminSubTab === 'permissions'
-                ? 'bg-accent-500 text-on-accent font-bold'
-                : 'text-fg hover:bg-raised'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>5. Rechte & Admin-Button</span>
-          </button>
-
-          <button
-            onClick={() => setAdminSubTab('settings')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              adminSubTab === 'settings'
-                ? 'bg-accent-500 text-on-accent font-bold'
-                : 'text-fg hover:bg-raised'
-            }`}
-          >
-            <Settings className="w-4 h-4" />
-            <span>6. Sicherheit & 2FA</span>
-          </button>
-
-          <button
-            onClick={() => setAdminSubTab('csv')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              adminSubTab === 'csv'
-                ? 'bg-accent-500 text-on-accent font-bold'
-                : 'text-fg hover:bg-raised'
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>7. Export & Backup</span>
-          </button>
-
-          <button
-            onClick={() => setAdminSubTab('maintenance')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              adminSubTab === 'maintenance'
-                ? 'bg-accent-500 text-on-accent font-bold'
-                : 'text-fg hover:bg-raised'
-            }`}
-          >
-            <Wrench className="w-4 h-4" />
-            <span>8. Wartung</span>
+            <Lock className="w-4 h-4" aria-hidden="true" />
+            <span className="hidden md:inline">Sperren</span>
           </button>
         </div>
 
-        <button
-          onClick={onLock}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-raised hover:bg-raised text-xs text-fg cursor-pointer"
-        >
-          <Lock className="w-3.5 h-3.5" />
-          <span>Sperren</span>
-        </button>
-      </div>
+        {activeGroup.sections.length > 1 && (
+          <div className="flex flex-wrap gap-1 border-t border-line pt-2">
+            {activeGroup.sections.map((section) => {
+              const active = section.id === adminSubTab;
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setAdminSubTab(section.id)}
+                  className={`px-3 py-1.5 rounded-lg text-sm transition cursor-pointer ${
+                    active
+                      ? 'bg-raised text-fg font-semibold border border-control'
+                      : 'text-muted hover:text-fg border border-transparent'
+                  }`}
+                >
+                  {section.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </nav>
 
-      {/* SUB-TAB 8: WARTUNGSMODUS (wie in SiP) */}
+      {/* Wartungsmodus (wie in SiP) */}
       {adminSubTab === 'maintenance' && (
         <div className="no-print">
           <MaintenanceAdminPanel />
@@ -508,6 +510,8 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
 
       {/* SUB-TAB 2: ARTIKEL & KATEGORIEN VERWALTEN */}
       {adminSubTab === 'items' && <AdminItemsTab s={s} />}
+
+      {adminSubTab === 'categories' && <AdminCategoriesTab s={s} />}
 
       {/* SUB-TAB 3: STELLPLÄTZE & QR-CODES (GER, TMR, TSR, MR) */}
       {adminSubTab === 'locations' && <AdminLocationsTab s={s} />}
@@ -587,7 +591,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
         }}
       />
 
-      {/* Scanner im Reiter "3. Stellplätze & QR-Codes" zum Öffnen eines Stellplatzes */}
+      {/* Scanner unter „Artikel → Stellplätze & QR“ zum Öffnen eines Stellplatzes */}
       <QrScannerModal
         isOpen={adminSpotScannerOpen}
         onClose={() => setAdminSpotScannerOpen(false)}
@@ -600,7 +604,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
         }}
       />
 
-      {/* Stellplatz-Zuweisungs-Modal im Reiter "3. Stellplätze & QR-Codes" */}
+      {/* Stellplatz-Zuweisungs-Modal unter „Artikel → Stellplätze & QR“ */}
       <LocationAssignmentModal
         spot={adminSelectedSpot}
         items={items}

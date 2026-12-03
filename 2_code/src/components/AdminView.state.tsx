@@ -109,6 +109,7 @@ export function useAdminState(props: AdminViewProps) {
   const [adminSubTab, setAdminSubTab] = useState<
     | 'inventory'
     | 'items'
+    | 'categories'
     | 'locations'
     | 'users'
     | 'permissions'
@@ -150,6 +151,8 @@ export function useAdminState(props: AdminViewProps) {
 
   // State für Artikel anlegen / bearbeiten (merkt sich zuletzt gewählte Einheit, Kiste, MHD & Kategorie)
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
+  // Das Artikel-Formular öffnet sich als Fenster, erst auf Klick
+  const [itemFormOpen, setItemFormOpen] = useState(false);
   const [adminItemFilter, setAdminItemFilter] = useState<'all' | 'expired' | 'warning'>('all');
   const [adminItemSearch, setAdminItemSearch] = useState('');
   const [itemForm, setItemForm] = useState<{
@@ -281,6 +284,7 @@ export function useAdminState(props: AdminViewProps) {
 
   useEffect(() => {
     if (!isUnlocked) {
+      setItemFormOpen(false);
       setLoginStep('password');
       setTotpCodeInput('');
       setEmergencyCodeInput('');
@@ -851,7 +855,18 @@ export function useAdminState(props: AdminViewProps) {
     );
   }
 
+  function openNewItemForm() {
+    resetItemForm();
+    setItemFormOpen(true);
+  }
+
+  function closeItemForm() {
+    setItemFormOpen(false);
+    resetItemForm();
+  }
+
   function startEditItem(item: InventoryItem) {
+    setItemFormOpen(true);
     setEditingItem(item);
     setInlineNewCategoryMode(false);
     setItemForm({
@@ -965,6 +980,9 @@ export function useAdminState(props: AdminViewProps) {
   function handleSaveItemForm(e: React.FormEvent) {
     e.preventDefault();
     if (!itemForm.name.trim()) return;
+    // „Speichern & nächster“ lässt das Fenster für den nächsten Artikel offen
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+    const keepOpen = !editingItem && submitter?.dataset.next === '1';
 
     let chosenCategoryId = itemForm.category;
     let chosenCategoryLabel =
@@ -1059,6 +1077,7 @@ export function useAdminState(props: AdminViewProps) {
       parentItemId: newItem.parentItemId || '',
       expiryDate: newItem.expiryDate || '',
     });
+    if (!keepOpen) setItemFormOpen(false);
   }
 
   function handleCsvFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -1221,6 +1240,10 @@ export function useAdminState(props: AdminViewProps) {
     inlineCategoryName,
     setInlineCategoryName,
     editingItem,
+    itemFormOpen,
+    setItemFormOpen,
+    openNewItemForm,
+    closeItemForm,
     setEditingItem,
     adminItemFilter,
     setAdminItemFilter,

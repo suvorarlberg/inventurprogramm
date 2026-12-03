@@ -16,7 +16,7 @@ export const AdminInventoryTab: React.FC<{ s: AdminState }> = ({ s }) => {
     handleSaveInventoryCounts,
     inventoryNote,
     items,
-    resetItemForm,
+    openNewItemForm,
     setAdminSubTab,
     setCounts,
     setInventoryNote,
@@ -39,13 +39,13 @@ export const AdminInventoryTab: React.FC<{ s: AdminState }> = ({ s }) => {
         <button
           type="button"
           onClick={() => {
-            resetItemForm();
             setAdminSubTab('items');
+            openNewItemForm();
           }}
           className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-raised hover:bg-raised text-fg text-xs font-semibold border border-control self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Artikel / Kategorie hinzufügen</span>
+          <span>Neuer Artikel</span>
         </button>
       </div>
 
