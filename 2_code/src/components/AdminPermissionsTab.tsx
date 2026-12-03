@@ -1,117 +1,99 @@
 import React from 'react';
-import { Plus, Trash2, ShieldCheck, Search } from 'lucide-react';
-import { MemberAccount } from '../types';
+import { MemberPermissions } from '../types';
+import { ADMIN_FULL_PERMISSIONS, resolveMemberPermissions } from '../data/defaultData';
 import type { AdminState } from './AdminView.state';
+import { RoleBadge } from './ui/RoleBadge';
+import { Notice } from './ui/Field';
 
-/** Admin-Bereich „permissions“, aus AdminView.tsx herausgelöst. */
+/** Bereiche der App mit den Rechten, die dazu gehören (wie „sichtbar“ und „bearbeitbar“ in SiP) */
+const AREAS: {
+  label: string;
+  rights: { key: keyof MemberPermissions; label: string }[];
+}[] = [
+  {
+    label: 'Buchen',
+    rights: [
+      { key: 'canViewInventory', label: 'sehen' },
+      { key: 'canBook', label: 'entnehmen und zurückgeben' },
+    ],
+  },
+  {
+    label: 'Einkauf',
+    rights: [
+      { key: 'canViewShoppingList', label: 'sehen' },
+      { key: 'canRestock', label: 'befüllen und einkaufen' },
+    ],
+  },
+  { label: 'Kellerliste', rights: [{ key: 'canViewKellerlisten', label: 'sehen und bearbeiten' }] },
+  { label: 'Logbuch', rights: [{ key: 'canViewHistory', label: 'sehen' }] },
+  { label: 'Bestand zählen', rights: [{ key: 'canDoInitialInventory', label: 'erlaubt' }] },
+];
+
+/** Rechteverwaltung: was die Rolle „Mitglied“ darf. Admins dürfen immer alles. */
 export const AdminPermissionsTab: React.FC<{ s: AdminState }> = ({ s }) => {
-  const {
-    activeMemberAccounts,
-    adminAccessQuery,
-    adminDashboardSuggestions,
-    adminDashboardUsernames,
-    handleToggleAdminDashboardAccess,
-    setAdminAccessQuery,
-  } = s;
+  const { settings, onUpdateSettings, showBanner } = s;
+  const memberRights = resolveMemberPermissions({ role: 'mitglied' }, settings.memberPermissions);
+
+  function change(key: keyof MemberPermissions, checked: boolean) {
+    onUpdateSettings({ ...settings, memberPermissions: { ...memberRights, [key]: checked } });
+    showBanner('Die Rechte für Mitglieder sind gespeichert.');
+  }
+
+  const cards: { role: 'admin' | 'mitglied'; rights: MemberPermissions; editable: boolean }[] = [
+    { role: 'mitglied', rights: memberRights, editable: true },
+    { role: 'admin', rights: ADMIN_FULL_PERMISSIONS, editable: false },
+  ];
 
   return (
-    <div className="space-y-5 no-print">
-      {/* Admin-Dashboard & Button Freischaltung (wie in SiP!) */}
-      <div className="bg-panel border-2 border-warn rounded-lg p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="font-bold text-fg text-base flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-warn" />
-              <span>Admin-Button & Dashboard-Freischaltung</span>
-            </h3>
-            <p className="text-xs text-muted mt-1">
-              Bestimme hier, wer den <strong>Admin-Button im Header</strong> überhaupt sehen und
-              aufrufen darf. Bei allen anderen Benutzern wird der Admin-Button komplett
-              ausgeblendet!
-            </p>
-          </div>
-
-          <span className="px-3 py-1 rounded-full bg-warn/15 border border-warn text-warn font-bold text-xs self-start sm:self-auto">
-            {adminDashboardUsernames.length} Konto/Konten freigeschaltet
-          </span>
-        </div>
-
-        {/* Suche nach Mitglied zum Freischalten */}
-        <div className="relative">
-          <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={adminAccessQuery}
-            onChange={(e) => setAdminAccessQuery(e.target.value)}
-            placeholder="Mitglied suchen, um Admin-Button freizuschalten..."
-            className="w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-page border border-control text-sm text-fg focus:border-fg focus:outline-none"
-          />
-        </div>
-
-        {/* Vorschläge zum Hinzufügen */}
-        {adminDashboardSuggestions.length > 0 && (
-          <div className="p-3 rounded-lg bg-page border border-line space-y-1.5">
-            <span className="text-[11px] font-semibold text-muted block mb-1">
-              Klicken zum Freischalten:
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {adminDashboardSuggestions.map((acc: MemberAccount) => (
-                <button
-                  key={acc.username}
-                  type="button"
-                  onClick={() => handleToggleAdminDashboardAccess(acc.username, true)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-panel hover:bg-raised border border-control text-xs text-fg cursor-pointer transition hover:border-warn"
-                >
-                  <Plus className="w-3.5 h-3.5 text-warn" />
-                  <span className="font-medium">{acc.name}</span>
-                  <span className="text-[10px] text-muted">({acc.username})</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Aktuell freigeschaltete Konten */}
-        <div className="space-y-2 pt-2">
-          <span className="text-xs font-semibold text-fg block">
-            Aktuell freigeschaltete Konten für den Admin-Button:
-          </span>
-          {adminDashboardUsernames.length === 0 ? (
-            <div className="p-3.5 rounded-lg bg-page border border-line text-xs text-muted">
-              Keine zusätzlichen Konten freigeschaltet. Nur der zentrale Admin-Account sieht den
-              Admin-Button.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {adminDashboardUsernames.map((username: string) => {
-                const acc = activeMemberAccounts.find((a) => a.username === username);
-                const displayName = acc?.name || username;
-                return (
-                  <div
-                    key={username}
-                    className="flex items-center justify-between p-3 rounded-lg bg-page border border-warn text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <span className="font-bold text-fg block truncate">{displayName}</span>
-                      <span className="font-mono text-[11px] text-warn truncate block">
-                        {username}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleAdminDashboardAccess(username, false)}
-                      className="p-1.5 rounded-lg text-muted hover:text-no hover:bg-no/15 transition cursor-pointer ml-2"
-                      title="Admin-Freischaltung aufheben"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+    <section className="flex flex-col gap-4 rounded-lg border border-line bg-panel p-4 sm:p-5 no-print">
+      <div>
+        <h2 className="text-[21px] font-bold">Rechte</h2>
+        <p className="mt-1 max-w-[65ch] text-[15px] text-muted">
+          Es gibt zwei Rollen. Admins dürfen alles, auch Konten und Artikel verwalten. Für
+          Mitglieder legst du hier fest, was sie sehen und tun dürfen. Das gilt auf allen Geräten,
+          sobald sie sich abgleichen.
+        </p>
       </div>
-    </div>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {cards.map(({ role, rights, editable }) => (
+          <div key={role} className="rounded-lg border border-line bg-page p-4">
+            <h3 className="mb-2">
+              <RoleBadge role={role} />
+            </h3>
+            {AREAS.map((area) => (
+              <div
+                key={area.label}
+                className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line py-1"
+              >
+                <span className="font-medium">{area.label}</span>
+                <div className="flex flex-wrap gap-x-4">
+                  {area.rights.map(({ key, label }) => (
+                    <label
+                      key={key}
+                      className={`flex min-h-11 items-center gap-2 text-[15px] text-muted ${
+                        editable ? 'cursor-pointer' : 'cursor-not-allowed'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5 accent-accent-500"
+                        checked={rights[key]}
+                        disabled={!editable}
+                        onChange={(e) => change(key, e.target.checked)}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <Notice tone="info">
+        Diese Einstellung blendet Bereiche aus und sperrt Knöpfe. Der Server prüft bisher nur, ob
+        jemand angemeldet und nicht gesperrt ist.
+      </Notice>
+    </section>
   );
 };

@@ -1,0 +1,304 @@
+import type { RecordModel } from 'pocketbase';
+import { AppSettings, MemberAccount } from '../types';
+import { buildMemberUsername, normalizeUsernameForComparison } from '../data/defaultData';
+import { getPocketBaseClient } from './pocketbaseSync';
+
+/**
+ * Konten wie in SiP: Anmeldung, Rollen und Passwörter liegen in der PocketBase-Collection `users`.
+ * Die App speichert keine Passwörter. Die Regeln dazu stehen in server/pb_migrations und server/pb_hooks.
+ */
+
+export const PB_USERS_COLLECTION = 'users';
+/** Mindestlänge, wenn ein Admin ein Passwort setzt (PocketBase verlangt 8) */
+export const PB_MIN_PASSWORD_LENGTH = 8;
+/** Muss zu MIN_LENGTH in server/pb_hooks/keller_accounts.pb.js passen */
+export const OWN_PASSWORD_MIN_LENGTH = 10;
+
+const INVALID_LOGIN = 'Benutzername oder Passwort ist falsch. Bitte versuch es noch einmal.';
+const OFFLINE = 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.';
+
+/** Kurzformen wie „admin“ oder „vorname.nachname“ in die E-Mail-Adresse des Kontos umwandeln */
+export function toServerEmail(username: string): string {
+  const raw = username.trim();
+  const lower = raw.toLowerCase();
+  if (lower === 'administrator') return 'admin@schuelerunion.at';
+  if (lower.includes('@')) return lower;
+  return `${normalizeUsernameForComparison(raw)}@schuelerunion.at`;
+}
+
+/** Zufälliges Passwort, z. B. SU-aB3d-Ef5g-Hj7k. Ohne leicht verwechselbare Zeichen. */
+export function generateRandomMemberPassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const limit = 256 - (256 % chars.length); // gleichmäßige Verteilung
+  let random = '';
+  while (random.length < 12) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(24))) {
+      if (byte < limit && random.length < 12) random += chars[byte % chars.length];
+    }
+  }
+  return `SU-${random.match(/.{4}/g)!.join('-')}`;
+}
+
+export function errorStatus(err: unknown): number {
+  const status = (err as { status?: unknown })?.status;
+  return typeof status === 'number' ? status : 0;
+}
+
+/** Liest einen Grund aus der Fehlerantwort, oben oder in `data` (PocketBase 0.22 legt ihn dort ab). */
+export function responseField(err: unknown, field: string): unknown {
+  const response = (err as { response?: Record<string, unknown> })?.response;
+  if (!response) return undefined;
+  if (response[field] !== undefined) return response[field];
+  const data = response.data as Record<string, unknown> | undefined;
+  return data?.[field];
+}
+
+export function recordToAccount(record: RecordModel): MemberAccount {
+  // Die Rolle kommt nur vom Server. Ohne gültige Rolle gibt es nur Mitgliedsrechte.
+  return {
+    id: record.id,
+    name: (typeof record.name === 'string' && record.name.trim()) || record.email || 'Unbekannt',
+    username: record.email || '',
+    role: record.role === 'admin' ? 'admin' : 'mitglied',
+    isDisabled: Boolean(record.isDisabled),
+    mustChangePassword: Boolean(record.mustChangePassword),
+    createdAt: record.created,
+  };
+}
+
+export interface LoginResult {
+  account?: MemberAccount;
+  /** Das Passwort stimmt, ist aber nur vorläufig und muss zuerst geändert werden */
+  mustChangePassword?: boolean;
+  errorReason?: string;
+}
+
+/** Einziger Anmeldeweg. Bei Erfolg liegt das Token im gespeicherten authStore des Clients. */
+export async function signIn(
+  settings: AppSettings,
+  rawUser: string,
+  password: string,
+): Promise<LoginResult> {
+  const pb = getPocketBaseClient(settings);
+  if (!pb) return { errorReason: OFFLINE };
+  try {
+    const { record } = await pb
+      .collection(PB_USERS_COLLECTION)
+      .authWithPassword(toServerEmail(rawUser), password, { requestKey: null });
+    const account = recordToAccount(record);
+    if (account.isDisabled) {
+      pb.authStore.clear();
+      return { errorReason: 'Dieses Konto ist gesperrt. Bitte wende dich an die Admins.' };
+    }
+    return { account };
+  } catch (err) {
+    pb.authStore.clear();
+    if (responseField(err, 'kellerPassword') !== undefined) return { mustChangePassword: true };
+    if (responseField(err, 'kellerDisabled') !== undefined) {
+      return { errorReason: 'Dieses Konto ist gesperrt. Bitte wende dich an die Admins.' };
+    }
+    const status = errorStatus(err);
+    if (status === 0 || status >= 500) return { errorReason: OFFLINE };
+    if (status === 429) {
+      return { errorReason: 'Zu viele Anmeldeversuche. Bitte warte kurz und versuche es erneut.' };
+    }
+    return { errorReason: INVALID_LOGIN };
+  }
+}
+
+/**
+ * Prüft die gespeicherte Anmeldung beim Server und holt Rolle und Sperre neu.
+ * Ohne Empfang (im Keller) gilt der zuletzt bekannte Stand, damit man weiterarbeiten kann.
+ * Gibt `null` zurück, wenn man sich neu anmelden muss.
+ */
+export async function refreshSession(settings: AppSettings): Promise<MemberAccount | null> {
+  const pb = getPocketBaseClient(settings);
+  const record = pb?.authStore.record;
+  if (!pb || !record || record.collectionName !== PB_USERS_COLLECTION) {
+    pb?.authStore.clear();
+    return null;
+  }
+  try {
+    const fresh = await pb.collection(PB_USERS_COLLECTION).authRefresh({ requestKey: null });
+    const account = recordToAccount(fresh.record);
+    if (account.isDisabled) {
+      pb.authStore.clear();
+      return null;
+    }
+    return account;
+  } catch (err) {
+    const status = errorStatus(err);
+    if (status === 0 || status === 429 || status >= 500) return recordToAccount(record);
+    pb.authStore.clear();
+    return null;
+  }
+}
+
+/** Zuletzt bekanntes Konto aus der gespeicherten Anmeldung, ohne den Server zu fragen */
+export function getStoredAccount(settings: AppSettings): MemberAccount | null {
+  const record = getPocketBaseClient(settings)?.authStore.record;
+  return record && record.collectionName === PB_USERS_COLLECTION ? recordToAccount(record) : null;
+}
+
+export function signOut(settings: AppSettings): void {
+  getPocketBaseClient(settings)?.authStore.clear();
+}
+
+/** Alle Konten. Nur Admins sehen laut List-Regel mehr als das eigene. */
+export async function listAccounts(settings: AppSettings): Promise<MemberAccount[]> {
+  const pb = getPocketBaseClient(settings);
+  if (!pb) throw new Error(OFFLINE);
+  const records = await pb
+    .collection(PB_USERS_COLLECTION)
+    .getFullList({ sort: 'name', requestKey: null });
+  return records.map(recordToAccount);
+}
+
+/** Neues Mitglied. Der Server markiert das Passwort als vorläufig. */
+export async function createAccount(
+  settings: AppSettings,
+  account: { name: string; username: string },
+  password: string,
+): Promise<void> {
+  const pb = getPocketBaseClient(settings);
+  if (!pb) throw new Error(OFFLINE);
+  await pb.collection(PB_USERS_COLLECTION).create(
+    {
+      email: toServerEmail(account.username),
+      emailVisibility: false,
+      name: account.name.trim(),
+      role: 'mitglied',
+      isDisabled: false,
+      password,
+      passwordConfirm: password,
+    },
+    { requestKey: null },
+  );
+}
+
+export async function updateAccount(
+  settings: AppSettings,
+  id: string,
+  changes: Partial<Pick<MemberAccount, 'name' | 'isDisabled'>>,
+): Promise<void> {
+  const pb = getPocketBaseClient(settings);
+  if (!pb) throw new Error(OFFLINE);
+  await pb.collection(PB_USERS_COLLECTION).update(id, changes, { requestKey: null });
+}
+
+/** Neues vorläufiges Passwort. Braucht die Manage-Regel, weil das alte nicht mitgeschickt wird. */
+export async function setAccountPassword(
+  settings: AppSettings,
+  id: string,
+  password: string,
+): Promise<void> {
+  const pb = getPocketBaseClient(settings);
+  if (!pb) throw new Error(OFFLINE);
+  await pb
+    .collection(PB_USERS_COLLECTION)
+    .update(id, { password, passwordConfirm: password }, { requestKey: null });
+}
+
+export async function deleteAccount(settings: AppSettings, id: string): Promise<void> {
+  const pb = getPocketBaseClient(settings);
+  if (!pb) throw new Error(OFFLINE);
+  await pb.collection(PB_USERS_COLLECTION).delete(id, { requestKey: null });
+}
+
+/** Ersetzt das eigene Passwort. Gibt eine Fehlermeldung zurück oder null, wenn es geklappt hat. */
+export async function changeOwnPassword(
+  settings: AppSettings,
+  rawUser: string,
+  oldPassword: string,
+  newPassword: string,
+): Promise<string | null> {
+  const pb = getPocketBaseClient(settings);
+  if (!pb) return OFFLINE;
+  try {
+    await pb.send('/api/keller/password', {
+      method: 'POST',
+      body: { identity: toServerEmail(rawUser), oldPassword, newPassword },
+      requestKey: null,
+    });
+    return null;
+  } catch (err) {
+    switch (responseField(err, 'kellerPassword')) {
+      case 'too_short':
+        return `Das neue Passwort muss mindestens ${OWN_PASSWORD_MIN_LENGTH} Zeichen haben.`;
+      case 'too_long':
+        return 'Das neue Passwort ist zu lang. Bitte wähle ein kürzeres.';
+      case 'same':
+        return 'Bitte wähle ein anderes Passwort als das bisherige.';
+      case 'spaces':
+        return 'Das Passwort darf nicht mit einem Leerzeichen anfangen oder aufhören.';
+      case 'admin':
+        return 'Admin-Passwörter ändert der Superuser im PocketBase-Dashboard.';
+      case 'invalid':
+        return 'Das bisherige Passwort stimmt nicht.';
+      default:
+        return errorStatus(err) === 0
+          ? OFFLINE
+          : 'Das Passwort konnte nicht geändert werden. Bitte versuche es später noch einmal.';
+    }
+  }
+}
+
+/** Fehlertext für Admin-Aktionen an Konten */
+export function describeAccountError(err: unknown): string {
+  const status = errorStatus(err);
+  if (status === 0) return 'Server nicht erreichbar.';
+  if (status === 403 || status === 404) {
+    return 'Der Server hat die Änderung nicht erlaubt. Sind die Server-Dateien eingespielt?';
+  }
+  const data = (err as { response?: { data?: Record<string, { message?: string }> } })?.response
+    ?.data;
+  if (data?.email) return 'Diesen Benutzernamen gibt es schon.';
+  const details = Object.entries(data ?? {})
+    .map(([field, value]) => `${field}: ${value?.message ?? 'ungültig'}`)
+    .join(', ');
+  return details || (err as Error)?.message || 'Unbekannter Fehler.';
+}
+
+/** Zugangsdaten als Text, zum Weitergeben an genau diese Person */
+export function buildCredentialsText(
+  account: Pick<MemberAccount, 'name' | 'username'>,
+  password?: string,
+): string {
+  return [
+    `Inventurprogramm – Zugangsdaten für: ${account.name}`,
+    `Benutzername: ${account.username}`,
+    `Passwort: ${password ?? '(nicht einsehbar, bei Bedarf ein neues setzen)'}`,
+    'Adresse: https://keller.schuelerunion-vorarlberg.at/',
+    ...(password ? ['Bei der ersten Anmeldung legst du ein eigenes Passwort fest.'] : []),
+    '',
+  ].join('\n');
+}
+
+export function downloadText(filename: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Namen aus der bisherigen Namensliste, für die es in PocketBase noch kein Konto gibt */
+export function findNamesWithoutAccount(
+  names: string[],
+  existing: MemberAccount[],
+): { name: string; username: string }[] {
+  const taken = new Set(existing.map((a) => a.username.toLowerCase()));
+  const result: { name: string; username: string }[] = [];
+  for (const raw of names) {
+    const name = raw?.trim();
+    if (!name) continue;
+    const username = toServerEmail(buildMemberUsername(name));
+    if (taken.has(username) || username.startsWith('admin@')) continue;
+    taken.add(username);
+    result.push({ name, username });
+  }
+  return result;
+}

@@ -5,31 +5,18 @@ import {
   InventoryItem,
   InventoryTransaction,
   KellerlisteProject,
-  MemberAccount,
-  TwoFactorConfig,
+  MemberPermissions,
 } from '../types';
-import {
-  buildAdminAccount,
-  normalizeUsernameForComparison,
-  resolveMemberPermissions,
-} from '../data/defaultData';
 
 export const CONFIG_ROW_ID = '__keller_config__';
 export const POCKETBASE_DEFAULT_URL = 'https://api.keller.schuelerunion-vorarlberg.at';
 
+/** Gemeinsame Einstellungen für alle Geräte. Enthält keine Passwörter: Konten liegen in `users`. */
 export interface CloudConfigPayload {
   clubName: string;
-  adminPassword: string;
-  adminEmail?: string;
-  twoFactor?: TwoFactorConfig;
   allowedMembers?: string[];
-  memberAccounts?: MemberAccount[];
+  memberPermissions?: MemberPermissions;
   projectLists?: KellerlisteProject[];
-  twoFactorToken?: {
-    code: string;
-    email: string;
-    expiresAt: string;
-  };
   categories: CategoryInfo[];
   deletedCategoryIds?: string[];
   commonEvents: string[];
@@ -37,26 +24,14 @@ export interface CloudConfigPayload {
 }
 
 export const POCKETBASE_COLLECTIONS_INFO = `PocketBase Collections-Konfiguration (https://api.keller.schuelerunion-vorarlberg.at/_/):
+Die Regeln setzt die Migration server/pb_migrations/1796270000_keller_accounts.js.
 
-1. Collection: keller_items (Typ: Base collection)
-   API Rules (List, View, Create, Update, Delete): jeweils leer lassen (Public / Everyone)
-   Spalten (Fields):
-   - name       (Plain text, Nonempty: Nein)
-   - category   (Plain text, Nonempty: Nein)
-   - quantity   (Number, Standard: 0)
-   - updated_at (Plain text)
-   - payload    (JSON)
-
-2. Collection: keller_transactions (Typ: Base collection)
-   API Rules (List, View, Create, Update, Delete): jeweils leer lassen (Public / Everyone)
-   Spalten (Fields):
-   - timestamp  (Plain text)
-   - type       (Plain text)
-   - payload    (JSON)
-
-3. Collection: users (Typ: Auth collection – standardmäßig vorhanden)
-   Spalten (Fields):
-   - name       (Plain text – standardmäßig vorhanden)
+1. keller_items (Base): name, category, quantity (Number), updated_at, payload (JSON)
+   Regeln: nur angemeldete, nicht gesperrte Konten aus users
+2. keller_transactions (Base): timestamp, type, payload (JSON)
+   Regeln: wie keller_items
+3. users (Auth): name, role ("admin" oder "mitglied"), isDisabled, mustChangePassword
+   Mitglieder verwalten nur Admins. Admin-Konten ändert nur der Superuser.
 `;
 
 export function normalizePocketBaseUrl(rawUrl: string | undefined): string {
@@ -125,7 +100,6 @@ function parseJsonPayload<T>(raw: unknown): T | null {
 
 let cachedClient: PocketBase | null = null;
 let cachedUrl = '';
-let lastOtpId = '';
 
 export function getPocketBaseClient(settings: AppSettings): PocketBase | null {
   const url = normalizePocketBaseUrl(settings.pocketbaseUrl);
@@ -144,269 +118,6 @@ export function getPocketBaseClient(settings: AppSettings): PocketBase | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Authentifiziert ein Vereinsmitglied über PocketBase (`users` Auth-Collection)
- * sowie über die synchronisierten Vereins-Zugangsdaten (`memberAccounts`).
- */
-export async function authenticateMemberWithPocketBase(
-  settings: AppSettings,
-  usernameInput: string,
-  passwordInput: string,
-  localAccounts: MemberAccount[]
-): Promise<{ account?: MemberAccount; error?: string }> {
-  const rawUser = usernameInput.trim();
-  const rawPass = passwordInput.trim();
-
-  if (!rawUser || !rawPass) {
-    return { error: 'Bitte gib deinen Benutzernamen und dein Passwort ein.' };
-  }
-
-  const withDomain = rawUser.includes('@') ? rawUser : `${rawUser}@schuelerunion.at`;
-  const normalizedInput = normalizeUsernameForComparison(withDomain);
-
-  // 0. Prüfe dedizierten Admin-Account ("admin@schuelerunion.at" / "admin")
-  const adminAccount = buildAdminAccount(settings);
-  const normalizedAdminUser = normalizeUsernameForComparison(adminAccount.username);
-  if (
-    normalizedInput === normalizedAdminUser ||
-    normalizeUsernameForComparison(rawUser) === 'admin' ||
-    normalizedInput === 'admin@schuelerunion.at'
-  ) {
-    if (rawPass === (settings.adminPassword || 'admin')) {
-      return { account: adminAccount };
-    }
-    // Falls online, prüfe, ob das Admin-Passwort in PocketBase kürzlich geändert wurde
-    const clientForAdmin = getPocketBaseClient(settings);
-    if (clientForAdmin && navigator.onLine) {
-      try {
-        const remote = await pullFromPocketBase(settings);
-        if (remote?.config?.adminPassword && rawPass === remote.config.adminPassword) {
-          return {
-            account: buildAdminAccount({
-              ...settings,
-              adminPassword: remote.config.adminPassword,
-            }),
-          };
-        }
-      } catch {
-        // Ignorieren
-      }
-    }
-    return { error: 'Falsches Admin-Passwort.' };
-  }
-
-  const client = getPocketBaseClient(settings);
-
-  // 1. Online-Authentifizierung gegen die PocketBase `users`-Collection versuchen
-  if (client && navigator.onLine) {
-    try {
-      const authData = await client
-        .collection('users')
-        .authWithPassword(normalizedInput, rawPass, { requestKey: null });
-
-      if (authData?.record) {
-        const matchedLocal = localAccounts.find(
-          (acc) => normalizeUsernameForComparison(acc.username) === normalizedInput
-        );
-        const resolvedName =
-          (typeof authData.record.name === 'string' && authData.record.name.trim()) ||
-          matchedLocal?.name ||
-          normalizedInput.split('@')[0];
-        const resolvedUsername =
-          (typeof authData.record.email === 'string' && authData.record.email.trim()) ||
-          matchedLocal?.username ||
-          normalizedInput;
-
-        return {
-          account: {
-            name: resolvedName,
-            username: resolvedUsername,
-            password: rawPass,
-            isAdmin: Boolean(matchedLocal?.isAdmin),
-            permissions: resolveMemberPermissions(matchedLocal),
-          },
-        };
-      }
-    } catch {
-      // Falls User noch nicht in der PocketBase `users` Collection angelegt ist,
-      // prüfen wir die im Keller-Config hinterlegten `memberAccounts`.
-    }
-  }
-
-  // 2. Abgleich gegen die hinterlegten `memberAccounts` (inkl. Offline-Support im Keller)
-  let matchedAccount = localAccounts.find(
-    (acc) => normalizeUsernameForComparison(acc.username) === normalizedInput
-  );
-
-  // Falls lokal noch nicht gefunden und online, einmal frisch die Config von PocketBase abrufen
-  if ((!matchedAccount || matchedAccount.password !== rawPass) && client && navigator.onLine) {
-    try {
-      const remote = await pullFromPocketBase(settings);
-      if (remote?.config?.memberAccounts?.length) {
-        matchedAccount = remote.config.memberAccounts.find(
-          (acc) => normalizeUsernameForComparison(acc.username) === normalizedInput
-        );
-      }
-    } catch {
-      // Ignorieren (Offline-Fallback)
-    }
-  }
-
-  if (!matchedAccount) {
-    return {
-      error: 'Dieser Benutzername ist nicht in der Liste der berechtigten Personen hinterlegt.',
-    };
-  }
-
-  if (matchedAccount.password !== rawPass) {
-    return { error: 'Falsches Passwort. Bitte prüfe deine Eingabe.' };
-  }
-
-  // Optional: Benutzer automatisch in der PocketBase `users` Collection synchronisieren, falls online
-  if (client && navigator.onLine && rawPass.length >= 8) {
-    try {
-      await client.collection('users').create(
-        {
-          email: matchedAccount.username,
-          emailVisibility: true,
-          password: rawPass,
-          passwordConfirm: rawPass,
-          name: matchedAccount.name,
-        },
-        { requestKey: null }
-      );
-      await client
-        .collection('users')
-        .authWithPassword(matchedAccount.username, rawPass, { requestKey: null });
-    } catch {
-      // Ignorieren, falls User bereits in `users` existiert oder Create-Rule geschlossen ist
-    }
-  }
-
-  return { account: matchedAccount };
-}
-
-export function logoutFromPocketBase(settings: AppSettings): void {
-  const client = getPocketBaseClient(settings);
-  if (client) {
-    client.authStore.clear();
-  }
-}
-
-/**
- * Sendet einen 2FA-Bestätigungscode (OTP) an die hinterlegte Admin-E-Mail-Adresse über PocketBase Auth.
- */
-export async function sendAdmin2FAEmail(
-  settings: AppSettings,
-  targetEmail: string
-): Promise<{ rateLimited: boolean }> {
-  const client = getPocketBaseClient(settings);
-  if (!client) {
-    throw new Error('Keine gültige PocketBase-Datenbankverbindung konfiguriert.');
-  }
-  const cleanEmail = targetEmail.trim();
-  if (!cleanEmail || !cleanEmail.includes('@')) {
-    throw new Error('Bitte eine gültige E-Mail-Adresse eingeben.');
-  }
-
-  try {
-    const res = await client.collection('users').requestOTP(cleanEmail, { requestKey: null });
-    lastOtpId = res.otpId;
-    return { rateLimited: false };
-  } catch (err: unknown) {
-    const status = (err as { status?: number })?.status;
-    const message = (err as { message?: string })?.message || '';
-    if (status === 429 || message.toLowerCase().includes('rate limit')) {
-      return { rateLimited: true };
-    }
-    throw new Error(message || 'Fehler beim Senden der 2FA-E-Mail über PocketBase.');
-  }
-}
-
-/**
- * Prüft einen eingegebenen 2FA-Code gegen PocketBase OTP oder einen in der Cloud hinterlegten 2FA-Token.
- */
-export async function verifyAdmin2FACode(
-  settings: AppSettings,
-  email: string,
-  tokenOrLink: string
-): Promise<boolean> {
-  const client = getPocketBaseClient(settings);
-  if (!client) {
-    throw new Error('Keine gültige PocketBase-Verbindung vorhanden.');
-  }
-
-  const cleanEmail = email.trim().toLowerCase();
-  const rawInput = tokenOrLink.trim();
-  if (!rawInput) return false;
-
-  async function checkCloudTwoFactorToken(candidateCode: string): Promise<boolean> {
-    const cleanCandidate = candidateCode.trim();
-    if (!cleanCandidate) return false;
-    try {
-      const record = await client!
-        .collection('keller_items')
-        .getOne(toPocketBaseId(CONFIG_ROW_ID), { requestKey: null });
-      const cfg = parseJsonPayload<CloudConfigPayload>(record?.payload);
-      if (
-        cfg?.twoFactorToken &&
-        cfg.twoFactorToken.code === cleanCandidate &&
-        cfg.twoFactorToken.email.toLowerCase() === cleanEmail &&
-        new Date(cfg.twoFactorToken.expiresAt).getTime() > Date.now()
-      ) {
-        return true;
-      }
-    } catch {
-      // Ignorieren
-    }
-    return false;
-  }
-
-  if (
-    rawInput.startsWith('http://') ||
-    rawInput.startsWith('https://') ||
-    rawInput.includes('2fa_code=') ||
-    rawInput.includes('code=') ||
-    rawInput.includes('token=')
-  ) {
-    try {
-      const normalizedUrlStr = rawInput.startsWith('http')
-        ? rawInput
-        : `https://dummy.local/?${rawInput.replace(/^#/, '')}`;
-      const parsedUrl = new URL(normalizedUrlStr);
-      const directCode =
-        parsedUrl.searchParams.get('2fa_code') ||
-        parsedUrl.searchParams.get('code') ||
-        parsedUrl.searchParams.get('token');
-      if (directCode && (await checkCloudTwoFactorToken(directCode))) {
-        return true;
-      }
-    } catch {
-      // Fallback auf normale Code-Prüfung
-    }
-  }
-
-  const cleanToken = rawInput.replace(/\s+/g, '');
-  if (await checkCloudTwoFactorToken(cleanToken)) {
-    return true;
-  }
-
-  if (lastOtpId) {
-    try {
-      const authData = await client
-        .collection('users')
-        .authWithOTP(lastOtpId, cleanToken, { requestKey: null });
-      if (authData?.record) {
-        return true;
-      }
-    } catch {
-      return false;
-    }
-  }
-
-  return false;
 }
 
 export async function pullFromPocketBase(settings: AppSettings): Promise<{
@@ -522,11 +233,8 @@ export async function pushConfigToPocketBase(
   const now = new Date().toISOString();
   const configPayload: CloudConfigPayload = {
     clubName: settings.clubName,
-    adminPassword: settings.adminPassword,
-    adminEmail: settings.adminEmail || '',
-    twoFactor: settings.twoFactor,
     allowedMembers: settings.allowedMembers || [],
-    memberAccounts: settings.memberAccounts || [],
+    memberPermissions: settings.memberPermissions,
     projectLists: settings.projectLists || [],
     categories: settings.categories,
     deletedCategoryIds,
@@ -557,11 +265,8 @@ export async function pushToPocketBase(
   const now = new Date().toISOString();
   const configPayload: CloudConfigPayload = {
     clubName: settings.clubName,
-    adminPassword: settings.adminPassword,
-    adminEmail: settings.adminEmail || '',
-    twoFactor: settings.twoFactor,
     allowedMembers: settings.allowedMembers || [],
-    memberAccounts: settings.memberAccounts || [],
+    memberPermissions: settings.memberPermissions,
     projectLists: settings.projectLists || [],
     categories: settings.categories,
     commonEvents: settings.commonEvents,

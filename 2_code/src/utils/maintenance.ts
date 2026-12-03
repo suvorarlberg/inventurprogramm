@@ -135,12 +135,8 @@ export function clearMaintenanceBypass() {
 }
 
 /** Kurzformen wie „admin“ oder „vorname.nachname“ in die E-Mail-Adresse des Kontos umwandeln */
-export function toServerEmail(username: string): string {
-  const raw = username.trim();
-  const lower = raw.toLowerCase();
-  if (lower === 'administrator') return 'admin@schuelerunion.at';
-  return lower.includes('@') ? lower : `${lower}@schuelerunion.at`;
-}
+export { toServerEmail } from './auth';
+import { toServerEmail } from './auth';
 
 function responseField(err: unknown, field: string): unknown {
   if (err instanceof ClientResponseError) return (err.response as Record<string, unknown>)?.[field];

@@ -5,7 +5,6 @@ import {
   ClipboardPen,
   ShoppingCart,
   ShieldCheck,
-  Wifi,
   WifiOff,
   RefreshCw,
   Cloud,
@@ -14,6 +13,7 @@ import {
   LogOut,
   Moon,
   Sun,
+  KeyRound,
 } from 'lucide-react';
 import suLogo from '../assets/su-logo.png';
 import { useTheme } from '../utils/theme';
@@ -30,9 +30,7 @@ interface HeaderProps {
   projectListsCount: number;
   currentUserName: string;
   isCurrentUserAdmin?: boolean;
-  isAdminUnlocked?: boolean;
-  canAccessAdminDashboard?: boolean;
-  onOpenAdminUnlockModal?: () => void;
+  onChangePassword?: () => void;
   userPermissions?: MemberPermissions;
   onLogout: () => void;
   isOnline: boolean;
@@ -51,9 +49,7 @@ export const Header: React.FC<HeaderProps> = ({
   projectListsCount,
   currentUserName,
   isCurrentUserAdmin,
-  isAdminUnlocked,
-  canAccessAdminDashboard,
-  onOpenAdminUnlockModal,
+  onChangePassword,
   userPermissions,
   onLogout,
   isOnline,
@@ -75,13 +71,8 @@ export const Header: React.FC<HeaderProps> = ({
   const showShoppingTab =
     !userPermissions || userPermissions.canViewShoppingList || userPermissions.canRestock;
 
-  // Der Admin-Zugang ist nur sichtbar, wenn der Account Admin ist, der Admin-Bereich entsperrt wurde,
-  // oder der Admin-Button für diesen Account freigeschaltet ist
-  const showAdminTab =
-    isCurrentUserAdmin ||
-    isAdminUnlocked ||
-    Boolean(canAccessAdminDashboard) ||
-    Boolean(userPermissions?.canDoInitialInventory);
+  // Der Admin-Bereich ist nur für Konten mit der Rolle Admin. Mitglieder sehen höchstens die Zählung.
+  const showAdminTab = isCurrentUserAdmin || Boolean(userPermissions?.canDoInitialInventory);
 
   const [theme, toggleTheme] = useTheme();
 
@@ -205,15 +196,15 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {!showAdminTab && onOpenAdminUnlockModal && (
+          {onChangePassword && (
             <button
               type="button"
-              onClick={onOpenAdminUnlockModal}
+              onClick={onChangePassword}
               className={iconButton}
-              title="Admin-Bereich entsperren (Passwort & 2FA)"
-              aria-label="Admin-Bereich entsperren"
+              title="Eigenes Passwort ändern"
+              aria-label="Eigenes Passwort ändern"
             >
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+              <KeyRound className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
 

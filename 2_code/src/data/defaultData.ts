@@ -27,23 +27,13 @@ export const ADMIN_FULL_PERMISSIONS: MemberPermissions = {
   canDoInitialInventory: true,
 };
 
-export function resolveMemberPermissions(account?: MemberAccount | null): MemberPermissions {
-  if (!account) return DEFAULT_MEMBER_PERMISSIONS;
-  if (account.isAdmin) return { ...ADMIN_FULL_PERMISSIONS };
-  return {
-    ...DEFAULT_MEMBER_PERMISSIONS,
-    ...(account.permissions || {}),
-  };
-}
-
-export function buildAdminAccount(settings?: Partial<AppSettings>): MemberAccount {
-  return {
-    name: 'Admin',
-    username: settings?.adminUsername?.trim() || 'admin@schuelerunion.at',
-    password: settings?.adminPassword || 'admin',
-    isAdmin: true,
-    permissions: { ...ADMIN_FULL_PERMISSIONS },
-  };
+/** Rechte eines Kontos: Admins dürfen alles, Mitglieder das, was der Admin für die Rolle festlegt. */
+export function resolveMemberPermissions(
+  account?: Pick<MemberAccount, 'role'> | null,
+  memberPermissions?: Partial<MemberPermissions>,
+): MemberPermissions {
+  if (account?.role === 'admin') return { ...ADMIN_FULL_PERMISSIONS };
+  return { ...DEFAULT_MEMBER_PERMISSIONS, ...(memberPermissions || {}) };
 }
 
 export const CATEGORIES: CategoryInfo[] = [
@@ -174,133 +164,10 @@ export function normalizeUsernameForComparison(rawUsername: string): string {
     .replace(/\s+/g, '');
 }
 
-/**
- * Erzeugt ein gut lesbares zufälliges Passwort für neu angelegte Personen.
- */
-export function generateRandomMemberPassword(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  let part1 = '';
-  let part2 = '';
-  for (let i = 0; i < 4; i++) {
-    part1 += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  for (let i = 0; i < 2; i++) {
-    part2 += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return `SU-${part1}-${part2}`;
-}
-
-const INITIAL_PASSWORDS_BY_NAME: Record<string, string> = {
-  'Vorname01 Nachname01': 'SU-XXXX-XXXX',
-  'Vorname02 Nachname02': 'SU-XXXX-XXXX',
-  'Vorname03 Nachname03': 'SU-XXXX-XXXX',
-  'Vorname04 Nachname04': 'SU-XXXX-XXXX',
-  'Vorname05 Nachname05': 'SU-XXXX-XXXX',
-  'Vorname06 Nachname06': 'SU-XXXX-XXXX',
-  'Vorname07 Nachname07': 'SU-XXXX-XXXX',
-  'Vorname08 Nachname08': 'SU-XXXX-XXXX',
-  'Vorname09 Nachname09': 'SU-XXXX-XXXX',
-  'Vorname10 Nachname10': 'SU-XXXX-XXXX',
-  'Vorname11 Nachname11': 'SU-XXXX-XXXX',
-  'Vorname12 Nachname12': 'SU-XXXX-XXXX',
-  'Vorname13 Nachname13': 'SU-XXXX-XXXX',
-  'Vorname14 Nachname14': 'SU-XXXX-XXXX',
-  'Vorname15 Nachname15': 'SU-XXXX-XXXX',
-  'Vorname16 Nachname16': 'SU-XXXX-XXXX',
-  'Vorname17 Nachname17': 'SU-XXXX-XXXX',
-  'Vorname18 Nachname18': 'SU-XXXX-XXXX',
-  'Vorname19 Nachname19': 'SU-XXXX-XXXX',
-  'Vorname20 Nachname20': 'SU-XXXX-XXXX',
-  'Vorname21 Nachname21': 'SU-XXXX-XXXX',
-  'Vorname22 Nachname22': 'SU-XXXX-XXXX',
-  'Vorname23 Nachname23': 'SU-XXXX-XXXX',
-  'Vorname24 Nachname24': 'SU-XXXX-XXXX',
-  'Vorname25 Nachname25': 'SU-XXXX-XXXX',
-  'Vorname26 Nachname26': 'SU-XXXX-XXXX',
-  'Vorname27 Nachname27': 'SU-XXXX-XXXX',
-  'Vorname28 Nachname28': 'SU-XXXX-XXXX',
-};
-
-export const DEFAULT_MEMBER_ACCOUNTS: MemberAccount[] = DEFAULT_ALLOWED_MEMBERS.map((name) => ({
-  name,
-  username: buildMemberUsername(name),
-  password: INITIAL_PASSWORDS_BY_NAME[name] || 'SU-XXXX-XXXX',
-  isAdmin: false,
-  permissions: { ...DEFAULT_MEMBER_PERMISSIONS },
-}));
-
-/**
- * Stellt sicher, dass für jeden Namen in `allowedMembers` ein vollständiger `MemberAccount`
- * (mit Benutzername nach Schema vorname1-vorname2.nachname@schuelerunion.at, Passwort & Berechtigungen) existiert
- * und gibt die Liste alphabetisch sortiert zurück.
- */
-export function reconcileMemberAccounts(
-  allowedMembers: string[],
-  existingAccounts?: MemberAccount[]
-): MemberAccount[] {
-  const names =
-    Array.isArray(allowedMembers) && allowedMembers.length > 0
-      ? allowedMembers
-      : DEFAULT_ALLOWED_MEMBERS;
-  const accountMap = new Map<string, MemberAccount>();
-
-  for (const def of DEFAULT_MEMBER_ACCOUNTS) {
-    accountMap.set(def.name.trim().toLowerCase(), def);
-  }
-  if (Array.isArray(existingAccounts)) {
-    for (const acc of existingAccounts) {
-      if (acc && acc.name) {
-        accountMap.set(acc.name.trim().toLowerCase(), {
-          name: acc.name.trim(),
-          username: buildMemberUsername(acc.name),
-          password: acc.password?.trim() || generateRandomMemberPassword(),
-          isAdmin: Boolean(acc.isAdmin),
-          permissions: acc.isAdmin
-            ? { ...ADMIN_FULL_PERMISSIONS }
-            : { ...DEFAULT_MEMBER_PERMISSIONS, ...(acc.permissions || {}) },
-        });
-      }
-    }
-  }
-
-  return names
-    .map((rawName) => {
-      const cleanName = rawName.trim();
-      const existing = accountMap.get(cleanName.toLowerCase());
-      if (existing) {
-        return {
-          name: cleanName,
-          username: buildMemberUsername(cleanName),
-          password:
-            existing.password ||
-            INITIAL_PASSWORDS_BY_NAME[cleanName] ||
-            generateRandomMemberPassword(),
-          isAdmin: Boolean(existing.isAdmin),
-          permissions: existing.isAdmin
-            ? { ...ADMIN_FULL_PERMISSIONS }
-            : { ...DEFAULT_MEMBER_PERMISSIONS, ...(existing.permissions || {}) },
-        };
-      }
-      return {
-        name: cleanName,
-        username: buildMemberUsername(cleanName),
-        password:
-          INITIAL_PASSWORDS_BY_NAME[cleanName] || generateRandomMemberPassword(),
-        isAdmin: false,
-        permissions: { ...DEFAULT_MEMBER_PERMISSIONS },
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
-}
-
 export const DEFAULT_SETTINGS: AppSettings = {
   clubName: 'Vereinskeller',
-  adminPassword: 'admin',
-  adminUsername: 'admin@schuelerunion.at',
-  adminEmail: '',
-  adminDashboardUsernames: [],
+  memberPermissions: { ...DEFAULT_MEMBER_PERMISSIONS },
   allowedMembers: DEFAULT_ALLOWED_MEMBERS,
-  memberAccounts: DEFAULT_MEMBER_ACCOUNTS,
   projectLists: [],
   pocketbaseUrl:
     import.meta.env.VITE_POCKETBASE_URL || 'https://api.keller.schuelerunion-vorarlberg.at',

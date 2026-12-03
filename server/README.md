@@ -1,4 +1,4 @@
-# Server-Dateien für das Keller-PocketBase: Wartungsmodus
+# Server-Dateien für das Keller-PocketBase
 
 Gilt für die PocketBase-Instanz des Inventurprogramms (`https://api.keller.schuelerunion-vorarlberg.at`,
 Dienst `pocketbase-inventur`, Ordner `/opt/pb_inventur`). **Nicht** auf den SiP-Server kopieren.
@@ -15,6 +15,32 @@ Dienst `pocketbase-inventur`, Ordner `/opt/pb_inventur`). **Nicht** auf den SiP-
 Geschrieben für **PocketBase 0.22** (Keller-Server läuft mit 0.22.27, SiP mit 0.40). Nach einem
 PocketBase-Update auf 0.23 oder neuer müssen beide Dateien angepasst werden. Vor dem Einspielen prüfen, dass
 das Feld `role` in `users` existiert und das eigene Konto dort `admin` hat.
+
+## Konten und Rechte (wie SiP)
+
+- `pb_migrations/1796270000_keller_accounts.js`
+  - Ergänzt in `users` die Felder `isDisabled` und `mustChangePassword` (und `role`, falls es fehlt).
+  - Setzt die API-Regeln: Admins (Rolle `admin`) legen Mitglieder an, ändern, sperren und löschen sie. Admin-Konten
+    lassen sich über die API nicht anlegen, ändern oder löschen, nur im Dashboard.
+  - `keller_items` und `keller_transactions` sind ab jetzt nur noch für angemeldete, nicht gesperrte Konten
+    lesbar und schreibbar. Vorher waren sie für alle offen.
+- `pb_hooks/keller_accounts.pb.js`
+  - Neue Mitglieder und Mitglieder mit neu gesetztem Passwort bekommen `mustChangePassword`. Sie können sich
+    erst anmelden, wenn sie über `POST /api/keller/password` ein eigenes Passwort (mindestens 10 Zeichen) gesetzt
+    haben. Die App führt sie dabei durch.
+  - Gesperrte Konten können sich nicht anmelden und keine Sitzung verlängern.
+
+Rollen: nur `admin` und `mitglied`. Was Mitglieder sehen und tun dürfen, stellt ein Admin in der App unter
+Admin → Mitglieder → Rechte ein. Das wird bisher nur in der App durchgesetzt, der Server prüft nur Anmeldung
+und Sperre.
+
+**Umstellung:** Alte App-Passwörter (in der App hinterlegt) gelten nicht mehr. Nach dem Einspielen meldet sich
+der Admin mit `admin` an, öffnet Admin → Mitglieder → Konten und legt mit „Konten anlegen“ für alle bisherigen
+Mitglieder Konten an. Die vorläufigen Passwörter als Datei speichern und verteilen.
+
+**Zurück (Notfall):** `systemctl stop pocketbase-inventur`, Hook aus `/opt/pb_inventur/pb_hooks` entfernen,
+`/opt/pb_inventur/pocketbase migrate down 1`, `systemctl start pocketbase-inventur`. Danach eine App-Version
+von vor der Umstellung nötig.
 
 ## Admin-Konto auf dem Server (am 2.12.2026 eingerichtet)
 
@@ -52,8 +78,8 @@ mkdir -p /root/pb_test/pb_hooks
 /root/pb_test/pocketbase migrate up
 ```
 
-`--version` darf keine Zeile „Failed to execute“ zeigen, `migrate up` muss „Applied 1796250000_keller_maintenance.js“
-melden. Danach die Kopie löschen: `rm -r /root/pb_test`.
+`--version` darf keine Zeile „Failed to execute“ zeigen, `migrate up` muss „Applied …“ für jede neue Migration melden
+(zuletzt `1796270000_keller_accounts.js`). Danach die Kopie löschen: `rm -r /root/pb_test`.
 
 ## Verhalten der App
 
