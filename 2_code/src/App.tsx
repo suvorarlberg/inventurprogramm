@@ -195,6 +195,8 @@ export const App: React.FC = () => {
               setActiveTab('booking');
             }}
             onUndoTransaction={inventory.undoTransaction}
+            isAdmin={isCurrentUserAdmin}
+            currentAccountId={loggedInMember.id}
           />
         )}
 

@@ -70,10 +70,34 @@ export function recordToAccount(record: RecordModel): MemberAccount {
 
 export interface LoginResult {
   account?: MemberAccount;
+  /** Das Konto hat 2FA: Es braucht zusätzlich den Code aus der Authenticator-App */
+  needsCode?: boolean;
   /** Das Passwort stimmt, ist aber nur vorläufig und muss zuerst geändert werden */
   mustChangePassword?: boolean;
   errorReason?: string;
 }
+
+/** Header, in dem der Code aus der Authenticator-App mitgeht (wie in SiP) */
+export const TWO_FACTOR_HEADER = 'X-SiP-2FA';
+
+/**
+ * Was der Server zum 2FA-Code sagt. Der Keller-Server (PocketBase 0.22) meldet es über eigene
+ * Schlüssel (kellerCodeRequired …), der SiP-Server über sip2fa.
+ */
+export function twoFactorReason(err: unknown): 'required' | 'invalid' | 'locked' | undefined {
+  const sip = responseField(err, 'sip2fa');
+  if (sip === 'required') return 'required';
+  if (sip === 'invalid' || sip === 'used') return 'invalid';
+  if (sip === 'locked') return 'locked';
+  if (responseField(err, 'kellerCodeLocked') !== undefined) return 'locked';
+  if (responseField(err, 'kellerCodeInvalid') !== undefined) return 'invalid';
+  if (responseField(err, 'kellerCodeRequired') !== undefined) return 'required';
+  return undefined;
+}
+
+export const TWO_FACTOR_INVALID =
+  'Dieser Code stimmt nicht. Nimm den aktuellen Code aus der App. Jeder Code gilt nur einmal.';
+export const TWO_FACTOR_LOCKED = 'Zu viele falsche Codes. Bitte versuche es in 15 Minuten erneut.';
 
 /** Beispiel, wie der Benutzername aussieht */
 export const LOGIN_EXAMPLE = 'max.mustermann@schuelerunion.at';
@@ -93,15 +117,17 @@ export async function signIn(
   settings: AppSettings,
   rawUser: string,
   password: string,
+  code?: string,
 ): Promise<LoginResult> {
   const email = toLoginEmail(rawUser);
   if (!email) return { errorReason: LOGIN_ADDRESS_ERROR };
   const pb = getPocketBaseClient(settings);
   if (!pb) return { errorReason: OFFLINE };
   try {
-    const { record } = await pb
-      .collection(PB_USERS_COLLECTION)
-      .authWithPassword(email, password, { requestKey: null });
+    const { record } = await pb.collection(PB_USERS_COLLECTION).authWithPassword(email, password, {
+      requestKey: null,
+      headers: code ? { [TWO_FACTOR_HEADER]: code.replace(/\s/g, '') } : {},
+    });
     const account = recordToAccount(record);
     if (account.isDisabled) {
       pb.authStore.clear();
@@ -113,6 +139,10 @@ export async function signIn(
   } catch (err) {
     pb.authStore.clear();
     if (responseField(err, 'kellerPassword') !== undefined) return { mustChangePassword: true };
+    const codeReason = twoFactorReason(err);
+    if (codeReason === 'required') return { needsCode: true };
+    if (codeReason === 'invalid') return { needsCode: true, errorReason: TWO_FACTOR_INVALID };
+    if (codeReason === 'locked') return { needsCode: true, errorReason: TWO_FACTOR_LOCKED };
     if (responseField(err, 'kellerDisabled') !== undefined) {
       return {
         errorReason: 'Dieses Konto ist gesperrt. Bitte wende dich an die Admins.',

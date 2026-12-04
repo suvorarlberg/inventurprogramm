@@ -8,6 +8,7 @@ import { APK_DOWNLOAD_URL } from '../utils/pocketbaseSync';
 import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
 import { PasswordChangeForm } from './PasswordChangeForm';
+import { CodeInput } from './ui/CodeInput';
 
 interface MemberLoginViewProps {
   clubName: string;
@@ -23,6 +24,8 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
   const [showPassword, setShowPassword] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [needsCode, setNeedsCode] = useState(false);
+  const [codeInput, setCodeInput] = useState('');
 
   const isInsideNativeApk =
     window.location.protocol === 'capacitor:' || window.location.hostname === 'localhost';
@@ -36,7 +39,12 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
     }
     setIsVerifying(true);
     try {
-      const result = await signIn(settings, usernameInput, password);
+      const result = await signIn(
+        settings,
+        usernameInput,
+        password,
+        needsCode ? codeInput : undefined,
+      );
       if (result.account) {
         onLoginSuccess(result.account);
         return;
@@ -46,6 +54,10 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
         return;
       }
       setStage('credentials');
+      if (result.needsCode) {
+        setNeedsCode(true);
+        setCodeInput('');
+      }
       setErrorMsg(result.errorReason ?? null);
     } finally {
       setIsVerifying(false);
@@ -124,6 +136,14 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
                 </Button>
               </div>
             </div>
+            {needsCode && (
+              <div className="flex flex-col gap-1">
+                <label htmlFor="login-code" className="text-[15px] text-muted">
+                  Code aus der Authenticator-App
+                </label>
+                <CodeInput id="login-code" value={codeInput} onChange={setCodeInput} />
+              </div>
+            )}
             <Button type="submit" variant="primary" fullWidth isLoading={isVerifying}>
               Anmelden
             </Button>
