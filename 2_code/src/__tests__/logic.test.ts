@@ -5,6 +5,9 @@ import {
   bulkUpdateLocations,
   deleteItem,
   InventoryState,
+  isWithdrawalOpen,
+  lineReturnInfo,
+  openBorrowedByItem,
   markPushedAsSynced,
   mergeAfterPull,
   undoTransaction,
@@ -116,6 +119,78 @@ describe('Buchen', () => {
     });
     expect(state.transactions.find((t) => t.id === 'b')!.status).toBe('completed');
     expect(state.transactions.find((t) => t.id === 'a')!.status).toBe('open_loan');
+  });
+
+  it('Event-Rückgabe ohne Leihgeräte lässt die Entnahme offen, Getränke gelten als verbraucht', () => {
+    let state: InventoryState = { items: [item('rollup', 1), bier], transactions: [] };
+    state = book(
+      state,
+      'withdraw',
+      [
+        { itemId: 'rollup', amount: 1, unit: 'Stück' },
+        { itemId: 'bier', amount: 1, unit: 'Kiste' },
+      ],
+      'event',
+    );
+    // Nur Bier zurück, das Rollup nicht
+    state = book(state, 'return', [{ itemId: 'bier', amount: 5, unit: 'Flasche' }], 'r', {
+      relatedTransactionId: 'event',
+    });
+    const ev = state.transactions.find((t) => t.id === 'event')!;
+    expect(ev.status).toBe('partially_returned');
+    expect(openBorrowedByItem(state.transactions, state.items)).toEqual({ rollup: 1 });
+    const [rollupLine, bierLine] = ev.items;
+    expect(lineReturnInfo(ev, rollupLine, state.items[0]).state).toBe('open');
+    expect(lineReturnInfo(ev, bierLine, state.items[1])).toEqual({
+      state: 'consumed',
+      returned: 0.25,
+      open: 0.75,
+    });
+
+    // Rollup später zurück: jetzt abgeschlossen
+    state = book(state, 'return', [{ itemId: 'rollup', amount: 1, unit: 'Stück' }], 'r2', {
+      relatedTransactionId: 'event',
+    });
+    const done = state.transactions.find((t) => t.id === 'event')!;
+    expect(done.status).toBe('completed');
+    expect(lineReturnInfo(done, done.items[0], state.items[0]).state).toBe('returned');
+  });
+
+  it('zeigt bei früher zu früh abgeschlossenen Entnahmen die fehlenden Leihgeräte', () => {
+    const old: InventoryTransaction = {
+      id: 'alt',
+      timestamp: NOW,
+      type: 'withdraw',
+      status: 'completed',
+      synced: true,
+      items: [
+        {
+          itemId: 'rollup',
+          itemName: 'Rollup',
+          quantityChange: -1,
+          enteredAmount: 1,
+          enteredUnit: 'Stück',
+          previousStock: 1,
+          newStock: 0,
+          returnedQuantity: 0,
+        },
+      ],
+    };
+    expect(lineReturnInfo(old, old.items[0], item('rollup', 0))).toEqual({
+      state: 'missing',
+      returned: 0,
+      open: 1,
+    });
+    expect(lineReturnInfo(old, old.items[0], { ...bier, id: 'rollup' }).state).toBe('consumed');
+
+    // Wird das Rollup jetzt zurückgegeben, rechnet die App es dieser Entnahme an
+    let state: InventoryState = { items: [item('rollup', 0)], transactions: [old] };
+    expect(isWithdrawalOpen(old, state.items)).toBe(true);
+    state = book(state, 'return', [{ itemId: 'rollup', amount: 3, unit: 'Stück' }], 'r');
+    expect(state.items[0].quantity).toBe(1);
+    const after = state.transactions.find((t) => t.id === 'alt')!;
+    expect(after.items[0].returnedQuantity).toBe(1);
+    expect(isWithdrawalOpen(after, state.items)).toBe(false);
   });
 
   it('Befüllen übernimmt das Ablaufdatum', () => {

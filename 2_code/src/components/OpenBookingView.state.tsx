@@ -11,6 +11,7 @@ import {
   SpiceFillLevel,
 } from '../types';
 import { DEFAULT_ALLOWED_MEMBERS } from '../data/defaultData';
+import { isWithdrawalOpen, openBorrowedByItem, openQuantityOfLine } from '../logic/inventory';
 import { formatEnteredAmount, formatExpiryDate, getExpiryStatus, roundStock } from '../utils/units';
 import { parseFreeTextBlock, parseTextWithAI } from '../utils/textParser';
 import { parseStorageLocationInput, StorageLocationSpot } from '../utils/storageLocations';
@@ -162,21 +163,10 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
   }, [personName, allowedMembers]);
 
   // Aktuell offen ausgeliehene / entnommene Menge pro Artikel (in Haupteinheit)
-  const openWithdrawnByItem = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const tx of transactions) {
-      if (tx.type !== 'withdraw' || tx.status === 'completed') continue;
-      for (const line of tx.items) {
-        const taken = Math.abs(line.quantityChange);
-        const alreadyRet = line.returnedQuantity || 0;
-        const rem = Math.max(0, roundStock(taken - alreadyRet));
-        if (rem > 0) {
-          map[line.itemId] = roundStock((map[line.itemId] || 0) + rem);
-        }
-      }
-    }
-    return map;
-  }, [transactions]);
+  const openWithdrawnByItem = useMemo(
+    () => openBorrowedByItem(transactions, items),
+    [transactions, items],
+  );
 
   function getMaxReturnInUnit(item: InventoryItem, maxPrimary: number, unit: string): number {
     if (
@@ -241,10 +231,8 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
 
   // Offene / frühere Entnahmen für den Event-Rückgabe-Modus finden
   const recentWithdrawals = useMemo(() => {
-    return transactions
-      .filter((tx) => tx.type === 'withdraw' && tx.status !== 'completed')
-      .slice(0, 12);
-  }, [transactions]);
+    return transactions.filter((tx) => isWithdrawalOpen(tx, items)).slice(0, 12);
+  }, [transactions, items]);
 
   const activeReturnTx = useMemo(
     () => transactions.find((t) => t.id === activeReturnTxId) || null,
@@ -261,9 +249,7 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     const initial: Record<string, { amount: number; unit: string }> = {};
     for (const line of tx.items) {
       const catItem = items.find((i) => i.id === line.itemId);
-      const alreadyReturnedPrimary = line.returnedQuantity || 0;
-      const takenPrimary = Math.abs(line.quantityChange);
-      const remainingPrimary = Math.max(0, roundStock(takenPrimary - alreadyReturnedPrimary));
+      const remainingPrimary = openQuantityOfLine(tx, line, catItem);
 
       // Bei Leihgeräten (Werkzeug/Technik) standardmäßig die volle offene Menge vorauswählen,
       // bei Verbrauchsmaterial/Getränken 0 (sodass man nur einträgt, was übrig geblieben ist)
