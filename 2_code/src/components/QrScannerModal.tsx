@@ -151,6 +151,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       active = false;
       stopCamera();
     };
+    // Die Kamera nur beim Öffnen und beim Wechsel der Ansicht neu starten
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, mode]);
 
   function stopCamera() {

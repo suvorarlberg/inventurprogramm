@@ -1,17 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import {
-  Camera,
-  Check,
-  MapPin,
-  Minus,
-  Plus,
-  Printer,
-  QrCode,
-  RotateCcw,
-  Scissors,
-  Sparkles,
-} from 'lucide-react';
+import { Camera, Minus, Plus, Printer, QrCode, RotateCcw, Scissors, Sparkles } from 'lucide-react';
 import { AppSettings, InventoryItem } from '../types';
 import {
   ALL_LEVELS,
@@ -69,7 +58,9 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
       const updated = { ...prev, [key]: clamped };
       try {
         localStorage.setItem(STORAGE_KEY_PRINT_COUNTS, JSON.stringify(updated));
-      } catch {}
+      } catch {
+        // Speicher nicht verfügbar: nur für diese Sitzung merken
+      }
       return updated;
     });
   }
@@ -94,7 +85,9 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
     setCountsByShelfLevel(next);
     try {
       localStorage.setItem(STORAGE_KEY_PRINT_COUNTS, JSON.stringify(next));
-    } catch {}
+    } catch {
+      // Speicher nicht verfügbar: nur für diese Sitzung merken
+    }
   }
 
   const activeSpotsToPrint = useMemo(() => {

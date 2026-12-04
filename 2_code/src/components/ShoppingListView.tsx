@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { BookingMode, CartEntry, InventoryItem } from '../types';
 import {
-  formatEnteredAmount,
   formatExpiryDate,
   formatGermanNumber,
   formatStockDisplay,

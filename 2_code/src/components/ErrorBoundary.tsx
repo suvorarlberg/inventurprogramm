@@ -29,7 +29,9 @@ export class ErrorBoundary extends Component<Props, State> {
       localStorage.removeItem('vk_inventory_items_v2');
       localStorage.removeItem('vk_inventory_transactions_v2');
       localStorage.removeItem('vk_app_settings_v1');
-    } catch {}
+    } catch {
+      // Speicher nicht verfügbar: trotzdem neu laden
+    }
     window.location.reload();
   };
 

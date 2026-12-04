@@ -178,7 +178,7 @@ export async function loginServerAdmin(
   try {
     const { record } = await client.collection('users').authWithPassword(email, password, {
       requestKey: null,
-      headers: code ? { 'X-SiP-2FA': code.trim() } : {},
+      headers: code ? { [TWO_FACTOR_HEADER]: code.replace(/\s/g, '') } : {},
     });
     if (record.role !== 'admin' || record.isDisabled) {
       client.authStore.clear();

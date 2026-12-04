@@ -1,4 +1,4 @@
-import { InventoryItem, SpiceFillLevel, UnitProfile } from '../types';
+import { InventoryItem, SpiceFillLevel } from '../types';
 
 export function roundStock(value: number): number {
   return Math.round((value + Number.EPSILON) * 10000) / 10000;

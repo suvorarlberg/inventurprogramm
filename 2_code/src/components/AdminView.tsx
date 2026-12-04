@@ -435,7 +435,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
           categories={activeCategories}
           onClose={() => setCloningItem(null)}
           onConfirmClone={handleConfirmClone}
-          onOpenLocationScanner={(currentLoc, applyLoc) => {
+          onOpenLocationScanner={(currentLoc, _applyLoc) => {
             // Scanner für Stellplatz-Auswahl öffnen
             setAdminSelectedSpot(null);
             setAdminQuickSpotItem({

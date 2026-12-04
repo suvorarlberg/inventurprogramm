@@ -14,7 +14,6 @@ dem PocketBase-Server abgeglichen.
 | `2_code/` | Die App: React 19, TypeScript, Vite, Tailwind. Android-Hülle über Capacitor in `2_code/android`. |
 | `server/` | Migrationen und Hooks für den PocketBase-Server. Anleitung in `server/README.md`. |
 | `1_resources/` | Vorlage für den CSV-Import der Erstinventur. |
-| `4_final/` | `Vereinskeller_Starten.command`: startet die App lokal am Mac per Doppelklick. |
 
 ## Konten und Rechte
 
@@ -35,6 +34,7 @@ npm run dev        # App unter http://localhost:5173
 npm test           # Tests
 npm run build      # Typprüfung und Produktions-Build nach dist/
 npm run format     # Code einheitlich formatieren
+npm run lint       # Code automatisch auf typische Fehler prüfen (ESLint)
 ```
 
 ## Veröffentlichen
