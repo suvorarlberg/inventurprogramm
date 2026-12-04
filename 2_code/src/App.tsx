@@ -227,6 +227,7 @@ export const App: React.FC = () => {
             onUpdateSettings={handleUpdateSettings}
             onManualSync={() => syncWithCloud()}
             isSyncing={sync.isSyncing}
+            onKeepOnlyTransactions={isCurrentUserAdmin ? inventory.keepOnlyTransactions : undefined}
           />
         )}
       </main>

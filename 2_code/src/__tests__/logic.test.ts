@@ -8,6 +8,7 @@ import {
   isWithdrawalOpen,
   lineReturnInfo,
   openBorrowedByItem,
+  planLogbookCut,
   markPushedAsSynced,
   mergeAfterPull,
   undoTransaction,
@@ -241,6 +242,29 @@ describe('Buchen', () => {
     expect(undone.transactions[0].status).toBe('open_loan');
     expect(undone.transactions[0].items[0].returnedQuantity).toBe(0);
     expect(undone.items[0].quantity).toBe(0);
+  });
+
+  it('Logbuch abschließen behält nur Offenes und die Rückgaben dazu', () => {
+    let state: InventoryState = { items: [item('tisch', 5), item('rollup', 1)], transactions: [] };
+    state = book(state, 'withdraw', [{ itemId: 'tisch', amount: 2, unit: 'Stück' }], 'erledigt');
+    state = book(state, 'return', [{ itemId: 'tisch', amount: 2, unit: 'Stück' }], 'r1');
+    state = book(
+      state,
+      'withdraw',
+      [
+        { itemId: 'tisch', amount: 2, unit: 'Stück' },
+        { itemId: 'rollup', amount: 1, unit: 'Stück' },
+      ],
+      'offen',
+    );
+    state = book(state, 'return', [{ itemId: 'tisch', amount: 2, unit: 'Stück' }], 'r2', {
+      relatedTransactionId: 'offen',
+    });
+    state = book(state, 'restock', [{ itemId: 'tisch', amount: 1, unit: 'Stück' }], 'kauf');
+    const synced = state.transactions.map((t) => ({ ...t, synced: t.id !== 'kauf' }));
+    const { keep, remove } = planLogbookCut(synced, state.items);
+    expect(keep.map((t) => t.id).sort()).toEqual(['kauf', 'offen', 'r2']);
+    expect(remove.map((t) => t.id).sort()).toEqual(['erledigt', 'r1']);
   });
 
   it('zeigt bei früher zu früh abgeschlossenen Entnahmen die fehlenden Leihgeräte', () => {

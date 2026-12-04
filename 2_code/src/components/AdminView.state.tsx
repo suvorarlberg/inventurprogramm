@@ -45,6 +45,8 @@ export interface AdminViewProps {
   onUpdateSettings: (newSettings: AppSettings, deletedCatId?: string) => void;
   onManualSync: () => void;
   isSyncing: boolean;
+  /** Nur für Admins: nach „Logbuch abschließen“ die übrigen Buchungen behalten */
+  onKeepOnlyTransactions?: (keepIds: string[]) => void;
 }
 
 /** Zustand und Aktionen des Admin-Bereichs. Die Ansichten bekommen alles über das Ergebnis. */
@@ -69,6 +71,7 @@ export function useAdminState(props: AdminViewProps) {
     onUpdateSettings,
     onManualSync,
     isSyncing,
+    onKeepOnlyTransactions,
   } = props;
 
   const activeCategories = settings.categories?.length ? settings.categories : CATEGORIES;
@@ -582,6 +585,7 @@ export function useAdminState(props: AdminViewProps) {
     onUpdateSettings,
     onManualSync,
     isSyncing,
+    onKeepOnlyTransactions,
     activeCategories,
     activeAllowedMembers,
     adminSubTab,

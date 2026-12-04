@@ -7,10 +7,19 @@ import {
   generateCsvTemplate,
 } from '../utils/csvHelper';
 import type { AdminState } from './AdminView.state';
+import { LogbookCutPanel } from './LogbookCutPanel';
 
 /** Admin-Bereich „csv“, aus AdminView.tsx herausgelöst. */
 export const AdminCsvTab: React.FC<{ s: AdminState }> = ({ s }) => {
-  const { activeCategories, handleCsvFileUpload, items, transactions } = s;
+  const {
+    activeCategories,
+    handleCsvFileUpload,
+    items,
+    transactions,
+    settings,
+    isCurrentUserAdmin,
+    onKeepOnlyTransactions,
+  } = s;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 no-print">
@@ -91,6 +100,15 @@ export const AdminCsvTab: React.FC<{ s: AdminState }> = ({ s }) => {
           </button>
         </div>
       </div>
+
+      {isCurrentUserAdmin && onKeepOnlyTransactions && (
+        <LogbookCutPanel
+          items={items}
+          transactions={transactions}
+          settings={settings}
+          onKeepOnlyTransactions={onKeepOnlyTransactions}
+        />
+      )}
     </div>
   );
 };

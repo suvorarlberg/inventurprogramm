@@ -73,6 +73,12 @@ export function useInventory(settings: AppSettings) {
       commit(next.items, next.transactions);
     },
 
+    /** Nach „Logbuch abschließen“: nur noch diese Buchungen auf dem Gerät behalten */
+    keepOnlyTransactions(keepIds: string[]) {
+      const keep = new Set(keepIds);
+      setTransactions((prev) => prev.filter((t) => keep.has(t.id) || !t.synced));
+    },
+
     undoTransaction(txId: string) {
       const next = undoTransaction({ items, transactions }, txId, now());
       if (!next) return;
