@@ -139,7 +139,10 @@ export async function pullFromPocketBase(settings: AppSettings): Promise<{
 
   const [itemsRes, txListRes] = await Promise.all([
     client.collection('keller_items').getFullList({ requestKey: null }),
-    client.collection('keller_transactions').getList(1, 250, { requestKey: null }),
+    // Alle Buchungen, neueste zuerst. Damit das Logbuch klein bleibt, gibt es „Logbuch abschließen“.
+    client
+      .collection('keller_transactions')
+      .getFullList({ sort: '-created', batch: 500, requestKey: null }),
   ]);
 
   let config: CloudConfigPayload | null = null;
@@ -182,7 +185,7 @@ export async function pullFromPocketBase(settings: AppSettings): Promise<{
 
   items.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
-  const transactions: InventoryTransaction[] = (txListRes.items || [])
+  const transactions: InventoryTransaction[] = (txListRes || [])
     .map((r) => {
       const p = parseJsonPayload<InventoryTransaction>(r.payload);
       if (!p || !p.id) return null;
@@ -330,8 +333,9 @@ export async function pushToPocketBase(
 
   // 1. Zuerst die Buchungen. Scheitert danach ein Artikel, zählt die Buchung beim nächsten Mal
   //    nicht doppelt.
-  const unsyncedTxs = transactions.filter((tx) => !tx.synced);
-  const txsToPush = unsyncedTxs.length > 0 ? unsyncedTxs : transactions.slice(0, 25);
+  //    Nur, was noch nicht auf dem Server ist. Früher gingen sonst die letzten 25 noch einmal hoch,
+  //    das hat stornierte oder beim Abschließen entfernte Buchungen wieder angelegt.
+  const txsToPush = transactions.filter((tx) => !tx.synced);
 
   await Promise.all(
     txsToPush.map((tx) =>
@@ -393,6 +397,37 @@ export async function deleteTransactionFromPocketBase(
   } catch {
     // Ignorieren, falls die Buchung noch nicht in PocketBase existierte
   }
+}
+
+/**
+ * Entfernt Buchungen vom Server (Logbuch abschließen). Gibt die IDs zurück, die nicht entfernt werden
+ * konnten. Eine Buchung, die es auf dem Server nicht gibt, gilt als entfernt.
+ */
+export async function deleteTransactionsFromPocketBase(
+  settings: AppSettings,
+  txIds: string[],
+  onProgress?: (done: number) => void,
+): Promise<string[]> {
+  const client = getPocketBaseClient(settings);
+  if (!client || !navigator.onLine) return txIds;
+  const failed: string[] = [];
+  let done = 0;
+  for (let i = 0; i < txIds.length; i += 10) {
+    await Promise.all(
+      txIds.slice(i, i + 10).map(async (id) => {
+        try {
+          await client
+            .collection('keller_transactions')
+            .delete(toPocketBaseId(id), { requestKey: null });
+        } catch (err) {
+          if ((err as { status?: number })?.status !== 404) failed.push(id);
+        }
+        done += 1;
+      }),
+    );
+    onProgress?.(done);
+  }
+  return failed;
 }
 
 /**

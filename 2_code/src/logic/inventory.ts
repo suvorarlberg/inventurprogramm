@@ -122,6 +122,31 @@ export function openBorrowedByItem(
   return result;
 }
 
+/**
+ * Logbuch abschließen: Was bleibt, was kommt weg. Es bleiben Entnahmen, bei denen noch etwas offen
+ * ist, die Rückgaben dazu (damit man sie noch stornieren kann) und alles, was noch nicht auf dem
+ * Server ist. Bestände ändern sich dabei nicht, die stehen bei den Artikeln.
+ */
+export function planLogbookCut(
+  transactions: InventoryTransaction[],
+  items: InventoryItem[],
+): { keep: InventoryTransaction[]; remove: InventoryTransaction[] } {
+  const openIds = new Set(
+    transactions.filter((tx) => isWithdrawalOpen(tx, items)).map((tx) => tx.id),
+  );
+  const keep: InventoryTransaction[] = [];
+  const remove: InventoryTransaction[] = [];
+  for (const tx of transactions) {
+    const belongsToOpen =
+      tx.type === 'return' &&
+      ((tx.relatedTransactionId && openIds.has(tx.relatedTransactionId)) ||
+        tx.returnCredits?.some((c) => openIds.has(c.withdrawalId)));
+    if (!tx.synced || openIds.has(tx.id) || belongsToOpen) keep.push(tx);
+    else remove.push(tx);
+  }
+  return { keep, remove };
+}
+
 /** Entnahme, Rückgabe oder Befüllung buchen */
 export function applyBooking(
   state: InventoryState,
