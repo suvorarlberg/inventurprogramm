@@ -83,7 +83,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
               void submitLogin(passwordInput);
             }}
           >
-            <Field label="Benutzername" hint={`ganze Adresse, z. B. ${LOGIN_EXAMPLE}`}>
+            <Field label="Benutzername">
               <input
                 type="text"
                 required
