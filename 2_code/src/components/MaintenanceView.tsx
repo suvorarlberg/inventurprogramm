@@ -18,7 +18,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
 }) => {
   const [showAdminBypass, setShowAdminBypass] = useState(false);
   const [bypassKey, setBypassKey] = useState('');
-  const [bypassUser, setBypassUser] = useState('admin');
+  const [bypassUser, setBypassUser] = useState('');
   const [bypassError, setBypassError] = useState<string | null>(null);
   const [bypassCode, setBypassCode] = useState('');
   const [needsCode, setNeedsCode] = useState(false);
@@ -104,6 +104,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 type="text"
                 autoComplete="username"
                 autoCapitalize="none"
+                placeholder="admin@schuelerunion.at"
                 value={bypassUser}
                 onChange={(e) => setBypassUser(e.target.value)}
                 className={fieldClass}
