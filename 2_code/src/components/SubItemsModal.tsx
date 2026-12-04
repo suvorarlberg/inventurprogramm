@@ -20,7 +20,8 @@ interface SubItemsModalProps {
   parentItem: InventoryItem | null;
   items: InventoryItem[];
   onClose: () => void;
-  onAddSubItems: (parentItem: InventoryItem, newSubItems: InventoryItem[]) => void;
+  /** Fehlt bei Mitgliedern: Neue Artikel legen nur Admins an */
+  onAddSubItems?: (parentItem: InventoryItem, newSubItems: InventoryItem[]) => void;
   onAssignExistingItemToParent: (itemId: string, parentItem: InventoryItem | null) => void;
   onDeleteSubItem?: (itemId: string) => void;
   onChangeParentLocationRequest?: (parentItem: InventoryItem) => void;
@@ -114,7 +115,10 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
   onChangeParentLocationRequest,
   onCloneParentItem,
 }) => {
-  const [addTab, setAddTab] = useState<'single' | 'bulk' | 'existing'>('single');
+  const canCreate = Boolean(onAddSubItems);
+  const [addTab, setAddTab] = useState<'single' | 'bulk' | 'existing'>(
+    canCreate ? 'single' : 'existing',
+  );
   const [subName, setSubName] = useState('');
   const [subQty, setSubQty] = useState('1');
   const [subUnit, setSubUnit] = useState('Stück');
@@ -172,7 +176,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
       updatedAt: now,
     };
 
-    onAddSubItems(parentItem, [newSub]);
+    onAddSubItems?.(parentItem, [newSub]);
     setSubName('');
     setSubQty('1');
   }
@@ -194,7 +198,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
     });
 
     if (created.length > 0) {
-      onAddSubItems(parentItem, created);
+      onAddSubItems?.(parentItem, created);
       setBulkText('');
     }
   }
@@ -335,27 +339,33 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
 
         {/* 2. Unterartikel hinzufügen (Einzeln, 15er-Schnellliste oder Bestehende zuordnen) */}
         <div className="space-y-3 pt-2 border-t border-line">
-          <div className="grid grid-cols-3 gap-1.5 bg-page p-1 rounded-lg border border-line">
-            <button
-              type="button"
-              onClick={() => setAddTab('single')}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                addTab === 'single' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
-              }`}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Einzeln anlegen</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAddTab('bulk')}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                addTab === 'bulk' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
-              }`}
-            >
-              <ListPlus className="w-3.5 h-3.5" />
-              <span>Schnell-Liste (z.B. 15 Stk.)</span>
-            </button>
+          <div
+            className={`grid ${canCreate ? 'grid-cols-3' : 'grid-cols-1'} gap-1.5 bg-page p-1 rounded-lg border border-line`}
+          >
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setAddTab('single')}
+                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  addTab === 'single' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
+                }`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Einzeln anlegen</span>
+              </button>
+            )}
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setAddTab('bulk')}
+                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  addTab === 'bulk' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
+                }`}
+              >
+                <ListPlus className="w-3.5 h-3.5" />
+                <span>Schnell-Liste (z.B. 15 Stk.)</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setAddTab('existing')}

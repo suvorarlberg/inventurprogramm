@@ -1,6 +1,19 @@
 import { InventoryItem, InventoryTransaction } from '../types';
 import { roundStock } from '../utils/units';
 
+/**
+ * Felder, die Mitglieder an Artikeln ändern dürfen (Buchen, MHD, Stellplatz, Kiste, Füllstand).
+ * Muss zu MEMBER_ITEM_FIELDS in server/pb_hooks/keller_rights.js passen, ein Test prüft das.
+ */
+export const MEMBER_ITEM_FIELDS = [
+  'quantity',
+  'updatedAt',
+  'expiryDate',
+  'location',
+  'parentItemId',
+  'openPackLevel',
+] as const;
+
 /** Was der Server zu einem Artikel gerade gespeichert hat */
 export interface ServerItemRow {
   quantity: number;
@@ -34,6 +47,8 @@ export function planItemPush(
   transactions: InventoryTransaction[],
   knownTxIds: Set<string>,
   toServerId: (id: string) => string,
+  /** Bei Mitgliedern: nur diese Felder ändern und keine Artikel anlegen (siehe server/pb_hooks) */
+  memberFields?: readonly string[],
 ): InventoryItem[] {
   const delta = new Map<string, number>();
   const counted = new Set<string>();
@@ -55,10 +70,11 @@ export function planItemPush(
   for (const item of localItems) {
     const row = serverRows.get(toServerId(item.id));
     if (!row) {
-      result.push(item);
+      if (!memberFields) result.push(item);
       continue;
     }
 
+    // Eine Zählung machen nur Admins und wer „Bestand zählen“ darf
     if (counted.has(item.id)) {
       result.push(item);
       continue;
@@ -79,5 +95,16 @@ export function planItemPush(
 
     if (time(item.updatedAt) > time(row.updatedAt)) result.push(item);
   }
-  return result;
+  if (!memberFields) return result;
+
+  // Mitglieder: alles außer den erlaubten Feldern so lassen, wie es auf dem Server steht
+  return result.map((item) => {
+    const base = serverRows.get(toServerId(item.id))?.payload;
+    if (!base) return item;
+    const merged: Record<string, unknown> = { ...base, id: item.id };
+    for (const field of memberFields) {
+      merged[field] = (item as unknown as Record<string, unknown>)[field];
+    }
+    return merged as unknown as InventoryItem;
+  });
 }

@@ -160,9 +160,9 @@ export const App: React.FC = () => {
             onUpdateItemExpiry={inventory.updateItemExpiry}
             onUpdateItemLocation={inventory.updateItemLocation}
             onBulkUpdateItemLocations={inventory.bulkUpdateItemLocations}
-            onAddSubItems={inventory.addSubItems}
+            onAddSubItems={isCurrentUserAdmin ? inventory.addSubItems : undefined}
             onAssignItemToParent={inventory.assignItemToParent}
-            onDeleteItem={inventory.deleteItem}
+            onDeleteItem={isCurrentUserAdmin ? inventory.deleteItem : undefined}
             onUpdateItemSpiceLevel={inventory.updateItemSpiceLevel}
             scannedLocationCode={scannedLocationCode}
             onClearScannedLocationCode={() => setScannedLocationCode(null)}

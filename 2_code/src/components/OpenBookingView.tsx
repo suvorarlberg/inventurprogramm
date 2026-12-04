@@ -349,12 +349,14 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = (props) => {
         }
         items={items}
         onClose={() => setSubItemsManagingParent(null)}
-        onAddSubItems={(parentItem, newSubs) => {
-          if (onAddSubItems) {
-            onAddSubItems(parentItem, newSubs);
-            setExpandedBoxIds((prev) => ({ ...prev, [parentItem.id]: true }));
-          }
-        }}
+        onAddSubItems={
+          onAddSubItems
+            ? (parentItem, newSubs) => {
+                onAddSubItems(parentItem, newSubs);
+                setExpandedBoxIds((prev) => ({ ...prev, [parentItem.id]: true }));
+              }
+            : undefined
+        }
         onAssignExistingItemToParent={(itemId, parentItem) => {
           if (onAssignItemToParent) {
             onAssignItemToParent(itemId, parentItem);

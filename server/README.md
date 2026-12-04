@@ -42,6 +42,18 @@ Mitglieder Konten an. Die vorläufigen Passwörter als Datei speichern und verte
 `/opt/pb_inventur/pocketbase migrate down 1`, `systemctl start pocketbase-inventur`. Danach eine App-Version
 von vor der Umstellung nötig.
 
+## Rechte für Artikel und Einstellungen
+
+- `pb_hooks/keller_rights.pb.js` und `pb_hooks/keller_rights.js` (beide Dateien gehören zusammen)
+  - Artikel anlegen und löschen dürfen nur Admins.
+  - Mitglieder dürfen an Artikeln nur Bestand, MHD, Stellplatz, Kiste und Füllstand ändern.
+  - Die gemeinsamen Einstellungen (Rechte, Kategorien, Namen) ändern nur Admins. Mitglieder dürfen
+    dort nur Kellerlisten speichern.
+- Die Regeln in `keller_rights.js` testet die App mit (`2_code/src/__tests__/serverRights.test.ts`).
+- Erst einspielen, wenn die App-Version vom 4.12.2026 (oder neuer) online ist. Ältere Versionen
+  schreiben bei jeder Buchung die Einstellungen mit und würden bei Mitgliedern abgelehnt.
+- Zurück: beide Dateien aus `/opt/pb_inventur/pb_hooks` entfernen und `pocketbase-inventur` neu starten.
+
 ## Admin-Konto auf dem Server (am 2.12.2026 eingerichtet)
 
 Der Admin in der App („admin“ mit dem App-Passwort) ist kein PocketBase-Konto. Für den Wartungsschalter braucht

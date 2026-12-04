@@ -1,0 +1,65 @@
+import { createRequire } from 'node:module';
+import { describe, expect, it } from 'vitest';
+import { MEMBER_ITEM_FIELDS } from '../logic/syncPlan';
+
+// Die Regeln laufen auf dem Server (PocketBase), sind aber reines JavaScript und hier testbar
+const require = createRequire(import.meta.url);
+const rights = require('../../../server/pb_hooks/keller_rights.js') as {
+  CONFIG_ID: string;
+  MEMBER_ITEM_FIELDS: string[];
+  checkMemberUpdate: (id: string, before: unknown, after: unknown) => string | null;
+  parsePayload: (raw: string) => unknown;
+};
+
+const tisch = { id: 'tisch', name: 'Biertisch', quantity: 4, unit: 'Stück', minStock: 1 };
+
+describe('Rechte auf dem Server', () => {
+  it('App und Server erlauben Mitgliedern dieselben Felder', () => {
+    expect([...MEMBER_ITEM_FIELDS].sort()).toEqual([...rights.MEMBER_ITEM_FIELDS].sort());
+  });
+
+  it('Mitglieder dürfen buchen, MHD und Stellplatz setzen', () => {
+    const after = {
+      ...tisch,
+      quantity: 2,
+      location: 'A1',
+      expiryDate: '2027-01-01',
+      updatedAt: 'x',
+    };
+    expect(rights.checkMemberUpdate('abc', tisch, after)).toBeNull();
+  });
+
+  it('Mitglieder dürfen Name, Einheit oder Mindestbestand nicht ändern', () => {
+    expect(rights.checkMemberUpdate('abc', tisch, { ...tisch, name: 'Tisch' })).toMatch(/Admins/);
+    expect(rights.checkMemberUpdate('abc', tisch, { ...tisch, minStock: 0 })).toMatch(/Admins/);
+  });
+
+  it('Reihenfolge der Felder und fehlende Werte machen keinen Unterschied', () => {
+    const reordered = { minStock: 1, unit: 'Stück', quantity: 4, name: 'Biertisch', id: 'tisch' };
+    expect(
+      rights.checkMemberUpdate('abc', tisch, { ...reordered, location: undefined }),
+    ).toBeNull();
+  });
+
+  it('In den Einstellungen dürfen Mitglieder nur Kellerlisten ändern', () => {
+    const config = { clubName: 'Keller', memberPermissions: { canBook: true }, projectLists: [] };
+    expect(
+      rights.checkMemberUpdate(rights.CONFIG_ID, config, {
+        ...config,
+        projectLists: [{ id: 'p1' }],
+        updatedAt: 'x',
+      }),
+    ).toBeNull();
+    expect(
+      rights.checkMemberUpdate(rights.CONFIG_ID, config, {
+        ...config,
+        memberPermissions: { canBook: false },
+      }),
+    ).toMatch(/Einstellungen/);
+  });
+
+  it('liest kaputtes JSON als leer', () => {
+    expect(rights.parsePayload('{kaputt')).toBeNull();
+    expect(rights.parsePayload('')).toBeNull();
+  });
+});
