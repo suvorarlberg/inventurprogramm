@@ -64,7 +64,7 @@ export const SPICE_FILL_CONFIG: Record<SpiceFillLevel, SpiceFillConfig> = {
  * Ermittelt, ob ein Artikel knapp ist / auf der Einkaufsliste landen sollte.
  * - Bei Gewürzen & Schüttgut (spice_bulk):
  *   Berücksichtigt sowohl die geschlossenen Vorratspackungen als auch den Füllstand der offenen Dose!
- * - Bei anderen Artikeln: Standard-Vergleich quantity < minStock
+ * - Bei anderen Artikeln: erst unter dem Mindestbestand (genau auf dem Mindestbestand ist noch ok)
  */
 export function isItemLowStock(item: InventoryItem): boolean {
   if (item.unitProfile === 'spice_bulk') {
@@ -81,7 +81,7 @@ export function isItemLowStock(item: InventoryItem): boolean {
     }
     return false;
   }
-  return item.quantity <= item.minStock;
+  return item.quantity < item.minStock;
 }
 
 export function pluralizeUnit(unit?: string | null, count: number = 1): string {
