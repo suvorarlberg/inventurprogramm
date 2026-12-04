@@ -30,7 +30,7 @@ export function slugifyCategoryId(label: string): string {
  */
 export function exportInventoryToCsv(
   items: InventoryItem[],
-  categories: CategoryInfo[] = CATEGORIES
+  categories: CategoryInfo[] = CATEGORIES,
 ): string {
   const headers = [
     'Name',
@@ -54,9 +54,7 @@ export function exportInventoryToCsv(
     const display = formatStockDisplay(item);
     const catObj = categories.find((c) => c.id === item.category);
     const categoryLabel = catObj?.label || item.categoryLabel || item.category;
-    const parentObj = item.parentItemId
-      ? items.find((p) => p.id === item.parentItemId)
-      : undefined;
+    const parentObj = item.parentItemId ? items.find((p) => p.id === item.parentItemId) : undefined;
 
     return [
       item.name,
@@ -148,14 +146,24 @@ export function generateCsvTemplate(): string {
     ],
   ];
 
-  return '\uFEFF' + [headers.join(';'), ...sampleRows.map((r) => r.map(escapeCsvCell).join(';'))].join('\r\n');
+  return (
+    '\uFEFF' +
+    [headers.join(';'), ...sampleRows.map((r) => r.map(escapeCsvCell).join(';'))].join('\r\n')
+  );
 }
 
 /**
  * Exportiert das Buchungs-Logbuch als CSV für Excel
  */
 export function exportTransactionsToCsv(transactions: InventoryTransaction[]): string {
-  const headers = ['Datum & Uhrzeit', 'Buchungsart', 'Person', 'Event / Zweck', 'Positionen', 'Notiz'];
+  const headers = [
+    'Datum & Uhrzeit',
+    'Buchungsart',
+    'Person',
+    'Event / Zweck',
+    'Positionen',
+    'Notiz',
+  ];
   const typeMap: Record<string, string> = {
     withdraw: 'Entnahme',
     return: 'Rückgabe',
@@ -213,7 +221,7 @@ function splitCsvLine(line: string, delimiter: string): string[] {
 export function parseInventoryCsv(
   csvText: string,
   existingItems: InventoryItem[],
-  existingCategories: CategoryInfo[] = CATEGORIES
+  existingCategories: CategoryInfo[] = CATEGORIES,
 ): {
   items: InventoryItem[];
   categories: CategoryInfo[];
@@ -235,20 +243,43 @@ export function parseInventoryCsv(
   const delimiter = headerLine.includes(';') ? ';' : ',';
   const headers = splitCsvLine(headerLine, delimiter).map((h) => h.toLowerCase());
 
-  const idxName = headers.findIndex((h) => h.includes('name') || h.includes('artikel') || h.includes('bezeichnung'));
+  const idxName = headers.findIndex(
+    (h) => h.includes('name') || h.includes('artikel') || h.includes('bezeichnung'),
+  );
   const idxCategory = headers.findIndex((h) => h.includes('kategorie') || h.includes('bereich'));
-  const idxQty = headers.findIndex((h) => h.includes('bestand') && !h.includes('mindest') && !h.includes('soll') && !h.includes('lesbar'));
+  const idxQty = headers.findIndex(
+    (h) =>
+      h.includes('bestand') &&
+      !h.includes('mindest') &&
+      !h.includes('soll') &&
+      !h.includes('lesbar'),
+  );
   const idxUnit = headers.findIndex((h) => h.includes('haupteinheit') || h === 'einheit');
   const idxSubUnit = headers.findIndex((h) => h.includes('untereinheit'));
   const idxSubFactor = headers.findIndex((h) => h.includes('faktor'));
   const idxMinStock = headers.findIndex((h) => h.includes('mindest'));
   const idxTargetStock = headers.findIndex((h) => h.includes('soll') || h.includes('ziel'));
-  const idxLocation = headers.findIndex((h) => h.includes('lagerort') || h.includes('ort') || h.includes('regal'));
-  const idxParent = headers.findIndex((h) => h.includes('in kiste') || h.includes('überartikel') || h.includes('ueberartikel') || h.includes('parent'));
-  const idxExpiry = headers.findIndex((h) => h.includes('ablauf') || h.includes('mhd') || h.includes('verfall') || h.includes('haltbar'));
+  const idxLocation = headers.findIndex(
+    (h) => h.includes('lagerort') || h.includes('ort') || h.includes('regal'),
+  );
+  const idxParent = headers.findIndex(
+    (h) =>
+      h.includes('in kiste') ||
+      h.includes('überartikel') ||
+      h.includes('ueberartikel') ||
+      h.includes('parent'),
+  );
+  const idxExpiry = headers.findIndex(
+    (h) =>
+      h.includes('ablauf') || h.includes('mhd') || h.includes('verfall') || h.includes('haltbar'),
+  );
   const idxReturnable = headers.findIndex((h) => h.includes('leih') || h.includes('rückgabe'));
-  const idxFractions = headers.findIndex((h) => h.includes('teilmenge') || h.includes('angebrochen'));
-  const idxAliases = headers.findIndex((h) => h.includes('suchbegriff') || h.includes('synonym') || h.includes('alias'));
+  const idxFractions = headers.findIndex(
+    (h) => h.includes('teilmenge') || h.includes('angebrochen'),
+  );
+  const idxAliases = headers.findIndex(
+    (h) => h.includes('suchbegriff') || h.includes('synonym') || h.includes('alias'),
+  );
 
   const updatedList = [...existingItems];
   const updatedCategories = [...existingCategories];
@@ -268,7 +299,7 @@ export function parseInventoryCsv(
       (c) =>
         c.id.toLowerCase() === lower ||
         c.label.toLowerCase() === lower ||
-        c.shortLabel.toLowerCase() === lower
+        c.shortLabel.toLowerCase() === lower,
     );
     if (found) {
       return { id: found.id, label: found.label };
@@ -348,7 +379,7 @@ export function parseInventoryCsv(
         : [name.toLowerCase().split(' ')[0]];
 
     const existingIdx = updatedList.findIndex(
-      (item) => item.name.toLowerCase() === name.toLowerCase()
+      (item) => item.name.toLowerCase() === name.toLowerCase(),
     );
 
     if (existingIdx >= 0) {
@@ -364,10 +395,7 @@ export function parseInventoryCsv(
         minStock,
         targetStock,
         location: location ?? matchedParent?.location ?? updatedList[existingIdx].location,
-        parentItemId:
-          idxParent >= 0
-            ? matchedParent?.id
-            : updatedList[existingIdx].parentItemId,
+        parentItemId: idxParent >= 0 ? matchedParent?.id : updatedList[existingIdx].parentItemId,
         expiryDate,
         isReturnable,
         allowFractions,
@@ -407,7 +435,11 @@ export function parseInventoryCsv(
   };
 }
 
-export function downloadTextFile(content: string, filename: string, mimeType = 'text/csv;charset=utf-8;') {
+export function downloadTextFile(
+  content: string,
+  filename: string,
+  mimeType = 'text/csv;charset=utf-8;',
+) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

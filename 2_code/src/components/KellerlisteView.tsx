@@ -62,13 +62,13 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
 }) => {
   const projectLists = useMemo(
     () => (Array.isArray(settings.projectLists) ? settings.projectLists : []),
-    [settings.projectLists]
+    [settings.projectLists],
   );
 
   const activeCategories = settings.categories?.length ? settings.categories : CATEGORIES;
 
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
-    () => projectLists[0]?.id || null
+    () => projectLists[0]?.id || null,
   );
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectNote, setNewProjectNote] = useState('');
@@ -80,11 +80,8 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
   const activeProject = useMemo(
-    () =>
-      projectLists.find((p) => p.id === selectedProjectId) ||
-      projectLists[0] ||
-      null,
-    [projectLists, selectedProjectId]
+    () => projectLists.find((p) => p.id === selectedProjectId) || projectLists[0] || null,
+    [projectLists, selectedProjectId],
   );
 
   function showBanner(msg: string) {
@@ -116,7 +113,9 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
     setSelectedProjectId(newProj.id);
     setNewProjectName('');
     setNewProjectNote('');
-    showBanner(`Kellerliste / Projekt „${cleanName}“ wurde angelegt! Du kannst jetzt Artikel hinzufügen.`);
+    showBanner(
+      `Kellerliste / Projekt „${cleanName}“ wurde angelegt! Du kannst jetzt Artikel hinzufügen.`,
+    );
   }
 
   function handleDeleteProject(projId: string) {
@@ -139,11 +138,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
     return existingLine?.unit || item.unit;
   }
 
-  function updateProjectItemAmount(
-    item: InventoryItem,
-    nextAmount: number,
-    unitOverride?: string
-  ) {
+  function updateProjectItemAmount(item: InventoryItem, nextAmount: number, unitOverride?: string) {
     if (!activeProject) return;
     const unit = unitOverride || getSelectedUnit(item);
     const clamped = roundStock(Math.max(0, nextAmount));
@@ -155,9 +150,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
       const exists = activeProject.items.some((l) => l.itemId === item.id);
       if (exists) {
         nextItems = activeProject.items.map((l) =>
-          l.itemId === item.id
-            ? { ...l, itemName: item.name, amount: clamped, unit }
-            : l
+          l.itemId === item.id ? { ...l, itemName: item.name, amount: clamped, unit } : l,
         );
       } else {
         nextItems = [
@@ -179,9 +172,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
       items: nextItems,
     };
 
-    onUpdateProjectLists(
-      projectLists.map((p) => (p.id === activeProject.id ? updatedProject : p))
-    );
+    onUpdateProjectLists(projectLists.map((p) => (p.id === activeProject.id ? updatedProject : p)));
   }
 
   function handleToggleCheckItem(itemId: string) {
@@ -190,12 +181,10 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
       ...activeProject,
       updatedAt: new Date().toISOString(),
       items: activeProject.items.map((l) =>
-        l.itemId === itemId ? { ...l, checked: !l.checked } : l
+        l.itemId === itemId ? { ...l, checked: !l.checked } : l,
       ),
     };
-    onUpdateProjectLists(
-      projectLists.map((p) => (p.id === activeProject.id ? updatedProject : p))
-    );
+    onUpdateProjectLists(projectLists.map((p) => (p.id === activeProject.id ? updatedProject : p)));
   }
 
   function handleUnitSwitch(item: InventoryItem, newUnit: string) {
@@ -212,7 +201,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
       const checkMark = line.checked ? '☑' : '☐';
       return `${checkMark} ${formatGermanNumber(line.amount)} ${pluralizeUnit(
         line.unit,
-        line.amount
+        line.amount,
       )} ${line.itemName}`;
     });
     const text = `📋 Kellerliste – ${proj.name} (Erstellt von ${proj.createdBy}):\n${lines.join('\n')}`;
@@ -263,7 +252,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
 
     if (
       !window.confirm(
-        `Soll die Kellerliste „${proj.name}“ (${validEntries.length} verfügbare Positionen) jetzt tatsächlich als Entnahme aus dem Keller ausgebucht werden?`
+        `Soll die Kellerliste „${proj.name}“ (${validEntries.length} verfügbare Positionen) jetzt tatsächlich als Entnahme aus dem Keller ausgebucht werden?`,
       )
     ) {
       return;
@@ -284,11 +273,9 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
       status: 'booked',
       updatedAt: new Date().toISOString(),
     };
-    onUpdateProjectLists(
-      projectLists.map((p) => (p.id === proj.id ? updatedProject : p))
-    );
+    onUpdateProjectLists(projectLists.map((p) => (p.id === proj.id ? updatedProject : p)));
     showBanner(
-      `Kellerliste „${proj.name}“ wurde erfolgreich als Entnahme auf deinen Namen (${currentUserName}) ausgebucht!`
+      `Kellerliste „${proj.name}“ wurde erfolgreich als Entnahme auf deinen Namen (${currentUserName}) ausgebucht!`,
     );
   }
 
@@ -418,11 +405,10 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
       {!activeProject ? (
         <div className="bg-panel border border-line rounded-lg p-8 text-center space-y-2">
           <ClipboardPen className="w-10 h-10 text-fg mx-auto" />
-          <h3 className="font-bold text-fg text-base">
-            Noch keine Kellerliste angelegt
-          </h3>
+          <h3 className="font-bold text-fg text-base">Noch keine Kellerliste angelegt</h3>
           <p className="text-xs text-muted max-w-md mx-auto">
-            Gib oben einfach einen Projektnamen ein und klicke auf „Projekt anlegen“, um eine neue Kellerliste mit allen benötigten Inventarstücken zusammenzustellen.
+            Gib oben einfach einen Projektnamen ein und klicke auf „Projekt anlegen“, um eine neue
+            Kellerliste mit allen benötigten Inventarstücken zusammenzustellen.
           </p>
         </div>
       ) : (
@@ -492,7 +478,8 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
 
             {activeProject.items.length === 0 ? (
               <p className="text-xs text-muted py-2">
-                Diese Kellerliste ist noch leer. Wähle unten aus dem Inventar die benötigten Artikel und Stückzahlen aus!
+                Diese Kellerliste ist noch leer. Wähle unten aus dem Inventar die benötigten Artikel
+                und Stückzahlen aus!
               </p>
             ) : (
               <div className="space-y-2">
@@ -508,9 +495,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                     <div
                       key={line.itemId}
                       className={`p-3 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition ${
-                        line.checked
-                          ? 'bg-page border-ok'
-                          : 'bg-page border-line'
+                        line.checked ? 'bg-page border-ok' : 'bg-page border-line'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -558,11 +543,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                           <button
                             type="button"
                             onClick={() =>
-                              updateProjectItemAmount(
-                                catalogItem,
-                                line.amount - 1,
-                                line.unit
-                              )
+                              updateProjectItemAmount(catalogItem, line.amount - 1, line.unit)
                             }
                             className="w-8 h-8 rounded-lg bg-raised hover:bg-raised flex items-center justify-center text-fg cursor-pointer"
                           >
@@ -574,11 +555,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                           <button
                             type="button"
                             onClick={() =>
-                              updateProjectItemAmount(
-                                catalogItem,
-                                line.amount + 1,
-                                line.unit
-                              )
+                              updateProjectItemAmount(catalogItem, line.amount + 1, line.unit)
                             }
                             className="w-8 h-8 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent flex items-center justify-center font-bold cursor-pointer"
                           >
@@ -670,33 +647,40 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                           <h4 className="font-bold text-fg text-sm sm:text-base leading-snug">
                             {item.name}
                           </h4>
-                          {item.expiryDate && (() => {
-                            const status = getExpiryStatus(item.expiryDate);
-                            const formatted = formatExpiryDate(item.expiryDate);
-                            const days = getDaysUntilExpiry(item.expiryDate);
-                            if (status === 'expired') {
+                          {item.expiryDate &&
+                            (() => {
+                              const status = getExpiryStatus(item.expiryDate);
+                              const formatted = formatExpiryDate(item.expiryDate);
+                              const days = getDaysUntilExpiry(item.expiryDate);
+                              if (status === 'expired') {
+                                return (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-no/20 text-no border border-no">
+                                    <AlertTriangle className="w-3 h-3 text-no" />
+                                    MHD abgelaufen ({formatted})
+                                  </span>
+                                );
+                              }
+                              if (status === 'warning') {
+                                return (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
+                                    <Clock className="w-3 h-3 text-warn" />
+                                    MHD{' '}
+                                    {days === 0
+                                      ? 'heute'
+                                      : days === 1
+                                        ? 'morgen'
+                                        : `in ${days} T.`}{' '}
+                                    ({formatted})
+                                  </span>
+                                );
+                              }
                               return (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-no/20 text-no border border-no">
-                                  <AlertTriangle className="w-3 h-3 text-no" />
-                                  MHD abgelaufen ({formatted})
+                                <span className="inline-flex items-center gap-1 text-[10px] text-fg px-2 py-0.5 rounded-full bg-panel border border-control">
+                                  <Calendar className="w-3 h-3 text-muted" />
+                                  MHD: {formatted}
                                 </span>
                               );
-                            }
-                            if (status === 'warning') {
-                              return (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
-                                  <Clock className="w-3 h-3 text-warn" />
-                                  MHD {days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} T.`} ({formatted})
-                                </span>
-                              );
-                            }
-                            return (
-                              <span className="inline-flex items-center gap-1 text-[10px] text-fg px-2 py-0.5 rounded-full bg-panel border border-control">
-                                <Calendar className="w-3 h-3 text-muted" />
-                                MHD: {formatted}
-                              </span>
-                            );
-                          })()}
+                            })()}
                         </div>
                         <span className="text-[11px] text-muted">
                           Aktuell im Keller:{' '}
@@ -761,11 +745,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                           placeholder="0"
                           onChange={(e) => {
                             const parsed = parseFloat(e.target.value.replace(',', '.'));
-                            updateProjectItemAmount(
-                              item,
-                              isNaN(parsed) ? 0 : parsed,
-                              selectedUnit
-                            );
+                            updateProjectItemAmount(item, isNaN(parsed) ? 0 : parsed, selectedUnit);
                           }}
                           className={`w-14 h-9 text-center rounded-lg border font-bold text-sm focus:outline-none ${
                             inListAmount > 0

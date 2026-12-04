@@ -89,7 +89,7 @@ function normalizeSearchToken(str: string): string {
 
 function findBestMatchingItem(
   query: string,
-  catalog: InventoryItem[]
+  catalog: InventoryItem[],
 ): { item?: InventoryItem; confidence: 'high' | 'medium' | 'low' } {
   const normQuery = normalizeSearchToken(query);
   if (!normQuery || normQuery.length < 2) {
@@ -118,7 +118,8 @@ function findBestMatchingItem(
       if (normQuery === alias) {
         score = Math.max(score, 98);
       } else if (normQuery.includes(alias) || alias.includes(normQuery)) {
-        const ratio = Math.min(normQuery.length, alias.length) / Math.max(normQuery.length, alias.length);
+        const ratio =
+          Math.min(normQuery.length, alias.length) / Math.max(normQuery.length, alias.length);
         score = Math.max(score, 75 + ratio * 20);
       }
     }
@@ -128,7 +129,7 @@ function findBestMatchingItem(
       [normName, ...normAliases]
         .join(' ')
         .split(' ')
-        .filter((w) => w.length >= 2)
+        .filter((w) => w.length >= 2),
     );
 
     let matchedWords = 0;
@@ -201,7 +202,11 @@ function parseSingleSegment(rawSegment: string, catalog: InventoryItem[]): Parse
     const firstWord = words[0]?.toLowerCase().replace(/[^a-zäöüß]/g, '');
     const secondWord = words[1]?.toLowerCase().replace(/[^a-zäöüß]/g, '');
 
-    if ((firstWord === 'eine' || firstWord === 'ein') && secondWord && NUMBER_WORDS[secondWord] === 0.5) {
+    if (
+      (firstWord === 'eine' || firstWord === 'ein') &&
+      secondWord &&
+      NUMBER_WORDS[secondWord] === 0.5
+    ) {
       amount = 0.5;
       remainder = words.slice(2).join(' ');
     } else if (firstWord && NUMBER_WORDS[firstWord] !== undefined) {
@@ -209,7 +214,9 @@ function parseSingleSegment(rawSegment: string, catalog: InventoryItem[]): Parse
       remainder = words.slice(1).join(' ');
     } else {
       // 3. Prüfe Zahl am Ende (z. B. "Bier 3 Kisten" oder "Kabeltrommel 2x")
-      const trailingNumberMatch = remainder.match(/^(.*?)\s+(\d+(?:\.\d+)?)\s*(?:x|mal)?\s*([a-zA-ZäöüÄÖÜß.]*)$/);
+      const trailingNumberMatch = remainder.match(
+        /^(.*?)\s+(\d+(?:\.\d+)?)\s*(?:x|mal)?\s*([a-zA-ZäöüÄÖÜß.]*)$/,
+      );
       if (trailingNumberMatch && trailingNumberMatch[1].trim().length >= 2) {
         amount = parseFloat(trailingNumberMatch[2]);
         const possibleUnit = trailingNumberMatch[3]?.trim();
@@ -226,7 +233,11 @@ function parseSingleSegment(rawSegment: string, catalog: InventoryItem[]): Parse
     const firstTokenClean = remWords[0].toLowerCase().replace(/[^a-zäöüß]/g, '');
     if (UNIT_ALIASES[firstTokenClean]) {
       detectedUnit = UNIT_ALIASES[firstTokenClean];
-      remainder = remWords.slice(1).join(' ').replace(/^(?:von|vom|an)\s+/i, '').trim();
+      remainder = remWords
+        .slice(1)
+        .join(' ')
+        .replace(/^(?:von|vom|an)\s+/i, '')
+        .trim();
     }
   }
 
@@ -274,7 +285,7 @@ export function parseFreeTextBlock(text: string, catalog: InventoryItem[]): Pars
 
   // Event-Hinweis erkennen, z. B. "Fürs Sommerfest: ..." oder "Event: Vereinsabend"
   const eventHeaderMatch = workingText.match(
-    /^(?:fürs|fuers|für das|fuer das|für|fuer|event|veranstaltung|anlass)\s+([A-Za-zÄÖÜäöüß0-9\-\s]{2,28}?)\s*[:\-–\n]([\s\S]*)$/i
+    /^(?:fürs|fuers|für das|fuer das|für|fuer|event|veranstaltung|anlass)\s+([A-Za-zÄÖÜäöüß0-9\-\s]{2,28}?)\s*[:\-–\n]([\s\S]*)$/i,
   );
   if (eventHeaderMatch) {
     suggestedEvent = eventHeaderMatch[1].trim();
@@ -283,7 +294,7 @@ export function parseFreeTextBlock(text: string, catalog: InventoryItem[]): Pars
 
   // Person erkennen, falls "Von Max:" oder "Name: Lisa" angegeben
   const personHeaderMatch = workingText.match(
-    /^(?:von|name|entnommen von|zurück von)\s+([A-Za-zÄÖÜäöüß\s]{2,20}?)\s*[:\-–\n]([\s\S]*)$/i
+    /^(?:von|name|entnommen von|zurück von)\s+([A-Za-zÄÖÜäöüß\s]{2,20}?)\s*[:\-–\n]([\s\S]*)$/i,
   );
   if (personHeaderMatch) {
     suggestedPerson = personHeaderMatch[1].trim();
@@ -295,7 +306,9 @@ export function parseFreeTextBlock(text: string, catalog: InventoryItem[]): Pars
 
   // Segmente nach Zeilenumbruch, Semikolon, Komma oder " und " / " + " vor Zahlen/Zahlwörtern trennen
   const rawLines = decimalProtected
-    .split(/\n|;|,|\s+(?:und|sowie|\+)\s+(?=(?:\d|ein|eine|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|halb|anderthalb))/i)
+    .split(
+      /\n|;|,|\s+(?:und|sowie|\+)\s+(?=(?:\d|ein|eine|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|halb|anderthalb))/i,
+    )
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
 
@@ -305,7 +318,7 @@ export function parseFreeTextBlock(text: string, catalog: InventoryItem[]): Pars
     // Ignoriere reine Überschrift-Segmente wie "Mitgenommen:" oder "Verbraucht:"
     const strippedPrefix = segment.replace(
       /^(?:mitgenommen|entnommen|verbraucht|zurück|zurueck|rest|reste|einkauf|gekauft)\s*:\s*/i,
-      ''
+      '',
     );
     if (!strippedPrefix.trim()) continue;
 
@@ -333,7 +346,7 @@ export function parseFreeTextBlock(text: string, catalog: InventoryItem[]): Pars
       current.normalizedQuantity = toPrimaryUnitQuantity(
         next.matchedItem,
         current.amount,
-        current.unit
+        current.unit,
       );
       current.confidence = 'medium';
     }
@@ -353,7 +366,7 @@ export function parseFreeTextBlock(text: string, catalog: InventoryItem[]): Pars
 export async function parseTextWithAI(
   text: string,
   catalog: InventoryItem[],
-  settings: AppSettings
+  settings: AppSettings,
 ): Promise<ParseBlockResult> {
   if (!settings.aiApiKey || !navigator.onLine) {
     return parseFreeTextBlock(text, catalog);
@@ -391,7 +404,7 @@ Antworte ausschließlich als valides JSON-Objekt im Format:
     if (settings.aiProvider === 'gemini') {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
-          settings.aiApiKey
+          settings.aiApiKey,
         )}`,
         {
           method: 'POST',
@@ -400,7 +413,7 @@ Antworte ausschließlich als valides JSON-Objekt im Format:
             contents: [{ parts: [{ text: `${systemPrompt}\n\nFreitext:\n${text}` }] }],
             generationConfig: { responseMimeType: 'application/json' },
           }),
-        }
+        },
       );
       if (!response.ok) throw new Error('Gemini API Fehler');
       const data = await response.json();
@@ -449,7 +462,7 @@ Antworte ausschließlich als valides JSON-Objekt im Format:
             : amount,
           confidence: matchedItem ? 'high' : 'low',
         };
-      }
+      },
     );
 
     return {

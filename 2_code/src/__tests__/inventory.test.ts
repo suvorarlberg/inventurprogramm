@@ -22,11 +22,7 @@ import {
 } from '../utils/units';
 import { parseFreeTextBlock } from '../utils/textParser';
 import { exportInventoryToCsv, parseInventoryCsv } from '../utils/csvHelper';
-import {
-  CONFIG_ROW_ID,
-  normalizePocketBaseUrl,
-  toPocketBaseId,
-} from '../utils/pocketbaseSync';
+import { CONFIG_ROW_ID, normalizePocketBaseUrl, toPocketBaseId } from '../utils/pocketbaseSync';
 import {
   ALL_PREPLANNED_LOCATIONS,
   buildDefaultPrintCountsMap,
@@ -248,25 +244,23 @@ describe('Mitglieder-Login & Benutzernamen-Format (@schuelerunion.at)', () => {
     expect(buildMemberUsername('Sophia-Maria Thoma')).toBe('sophia-maria.thoma@schuelerunion.at');
     expect(buildMemberUsername('Simon Märker')).toBe('simon.maerker@schuelerunion.at');
     expect(buildMemberUsername('Max Müller-Lüdenscheidt')).toBe(
-      'max.mueller-luedenscheidt@schuelerunion.at'
+      'max.mueller-luedenscheidt@schuelerunion.at',
     );
   });
 
   it('normalisiert Umlaute beim Login-Vergleich flexibel', () => {
     expect(normalizeUsernameForComparison('simon.märker@schuelerunion.at')).toBe(
-      'simon.maerker@schuelerunion.at'
+      'simon.maerker@schuelerunion.at',
     );
   });
 });
 
 describe('PocketBase-Konfiguration & 15-Zeichen Record-ID Konvertierung', () => {
   it('verwendet standardmäßig https://api.keller.schuelerunion-vorarlberg.at als PocketBase-URL', () => {
-    expect(DEFAULT_SETTINGS.pocketbaseUrl).toBe(
-      'https://api.keller.schuelerunion-vorarlberg.at'
+    expect(DEFAULT_SETTINGS.pocketbaseUrl).toBe('https://api.keller.schuelerunion-vorarlberg.at');
+    expect(normalizePocketBaseUrl('https://api.keller.schuelerunion-vorarlberg.at/_/')).toBe(
+      'https://api.keller.schuelerunion-vorarlberg.at',
     );
-    expect(
-      normalizePocketBaseUrl('https://api.keller.schuelerunion-vorarlberg.at/_/')
-    ).toBe('https://api.keller.schuelerunion-vorarlberg.at');
   });
 
   it('konvertiert App-IDs deterministisch in gültige 15-stellige PocketBase-IDs', () => {
@@ -416,7 +410,9 @@ describe('Stellplatz- & QR-Code-System (GER, TMR, TSR, MR mit Ebenen 0–3 & 20 
 describe('Rollen und Rechte', () => {
   it('gibt Admins immer alle Rechte, auch wenn für Mitglieder weniger eingestellt ist', () => {
     const limited = { ...DEFAULT_MEMBER_PERMISSIONS, canBook: false };
-    expect(resolveMemberPermissions({ role: 'admin' }, limited, true)).toEqual(ADMIN_FULL_PERMISSIONS);
+    expect(resolveMemberPermissions({ role: 'admin' }, limited, true)).toEqual(
+      ADMIN_FULL_PERMISSIONS,
+    );
   });
 
   it('verwendet für Mitglieder die eingestellten Rechte und sonst die Standardwerte', () => {
@@ -566,7 +562,12 @@ describe('Einheitsprofile (Lösung 3: Getränke vs. Gewürze / Verbrauchsmateria
     expect(isItemLowStock(spiceNoMin)).toBe(false);
 
     // MinStock ist 0, Reserve ist 0, aber Anbruch ist 'low' oder 'empty' -> muss nachbestellt werden!
-    const spiceAlmostEmpty = { ...spiceItem, minStock: 0, quantity: 0, openPackLevel: 'low' as const };
+    const spiceAlmostEmpty = {
+      ...spiceItem,
+      minStock: 0,
+      quantity: 0,
+      openPackLevel: 'low' as const,
+    };
     expect(isItemLowStock(spiceAlmostEmpty)).toBe(true);
 
     const spiceEmpty = { ...spiceItem, minStock: 0, quantity: 0, openPackLevel: 'empty' as const };
@@ -721,7 +722,3 @@ describe('Artikel Klonen mit Unterartikeln (Bestätigungsfenster & selektive Dea
     });
   });
 });
-
-
-
-

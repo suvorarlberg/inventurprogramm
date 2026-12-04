@@ -152,10 +152,19 @@ export const MaintenanceAdminPanel: React.FC = () => {
         {error && <Notice tone="no">{error}</Notice>}
         {done && <Notice tone="ok">{done}</Notice>}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button isLoading={busy === 'text'} disabled={busy === 'toggle'} onClick={() => void submit('text')}>
+          <Button
+            isLoading={busy === 'text'}
+            disabled={busy === 'toggle'}
+            onClick={() => void submit('text')}
+          >
             Nur Text speichern
           </Button>
-          <Button type="submit" variant="primary" isLoading={busy === 'toggle'} disabled={busy === 'text'}>
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={busy === 'toggle'}
+            disabled={busy === 'text'}
+          >
             {maintenance.active ? 'Wartung ausschalten' : 'Wartung einschalten'}
           </Button>
         </div>

@@ -20,5 +20,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       </MaintenanceGate>
       <DialogHost />
     </ErrorBoundary>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

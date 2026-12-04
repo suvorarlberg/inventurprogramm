@@ -37,7 +37,7 @@ interface SubItemsModalProps {
 export function parseBulkSubItemLine(
   rawLine: string,
   parentItem: InventoryItem,
-  indexOffset: number
+  indexOffset: number,
 ): InventoryItem | null {
   const trimmed = rawLine.trim().replace(/^[-*•]\s*/, '');
   if (!trimmed) return null;
@@ -62,7 +62,7 @@ export function parseBulkSubItemLine(
   } else {
     // Format 2: "10 Stück Edding schwarz" oder "5x Flipchart-Marker"
     const matchQtyUnitName = trimmed.match(
-      /^(\d+(?:[.,]\d+)?)\s*(?:x\s+|\s+)(Stück|Stk|Rolle|Rollen|Packung|Packungen|Pkg|Set|Sets|Paar|Dose|Dosen|Flasche|Flaschen|Meter|m|Kiste|Kisten|Box)?\s*(.+)$/i
+      /^(\d+(?:[.,]\d+)?)\s*(?:x\s+|\s+)(Stück|Stk|Rolle|Rollen|Packung|Packungen|Pkg|Set|Sets|Paar|Dose|Dosen|Flasche|Flaschen|Meter|m|Kiste|Kisten|Box)?\s*(.+)$/i,
     );
     if (matchQtyUnitName) {
       const parsedQty = parseFloat(matchQtyUnitName[1].replace(',', '.'));
@@ -99,10 +99,7 @@ export function parseBulkSubItemLine(
     targetStock: Math.max(1, quantity),
     location: parentItem.location,
     parentItemId: parentItem.id,
-    aliases: [
-      name.toLowerCase().split(/\s+/)[0],
-      parentItem.name.toLowerCase(),
-    ].filter(Boolean),
+    aliases: [name.toLowerCase().split(/\s+/)[0], parentItem.name.toLowerCase()].filter(Boolean),
     updatedAt: now,
   };
 }
@@ -169,10 +166,9 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
       targetStock: Math.max(1, qty),
       location: parentItem.location,
       parentItemId: parentItem.id,
-      aliases: [
-        cleanName.toLowerCase().split(/\s+/)[0],
-        parentItem.name.toLowerCase(),
-      ].filter(Boolean),
+      aliases: [cleanName.toLowerCase().split(/\s+/)[0], parentItem.name.toLowerCase()].filter(
+        Boolean,
+      ),
       updatedAt: now,
     };
 
@@ -227,9 +223,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                   {currentSubItems.length} Unterartikel enthalten
                 </span>
               </div>
-              <h3 className="font-bold text-fg text-base sm:text-lg mt-0.5">
-                {parentItem.name}
-              </h3>
+              <h3 className="font-bold text-fg text-base sm:text-lg mt-0.5">{parentItem.name}</h3>
               <div className="flex flex-wrap items-center gap-2 mt-1">
                 <span className="inline-flex items-center gap-1 text-xs text-fg">
                   <MapPin className="w-3.5 h-3.5 text-fg shrink-0" />
@@ -287,7 +281,8 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
 
           {currentSubItems.length === 0 ? (
             <div className="p-4 rounded-lg bg-page border border-line text-xs text-muted text-center">
-              In dieser Kiste sind noch keine Unterartikel hinterlegt. Lege unten einzelne oder gleich 15 Unterartikel auf einmal an!
+              In dieser Kiste sind noch keine Unterartikel hinterlegt. Lege unten einzelne oder
+              gleich 15 Unterartikel auf einmal an!
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
@@ -319,7 +314,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                         onClick={() => {
                           if (
                             window.confirm(
-                              `Unterartikel „${sub.name}“ komplett aus dem Bestand löschen?`
+                              `Unterartikel „${sub.name}“ komplett aus dem Bestand löschen?`,
                             )
                           ) {
                             onDeleteSubItem(sub.id);
@@ -345,9 +340,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
               type="button"
               onClick={() => setAddTab('single')}
               className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                addTab === 'single'
-                  ? 'bg-accent-500 text-on-accent'
-                  : 'text-fg hover:text-fg'
+                addTab === 'single' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -357,9 +350,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
               type="button"
               onClick={() => setAddTab('bulk')}
               className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                addTab === 'bulk'
-                  ? 'bg-accent-500 text-on-accent'
-                  : 'text-fg hover:text-fg'
+                addTab === 'bulk' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
               }`}
             >
               <ListPlus className="w-3.5 h-3.5" />
@@ -369,9 +360,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
               type="button"
               onClick={() => setAddTab('existing')}
               className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                addTab === 'existing'
-                  ? 'bg-accent-500 text-on-accent'
-                  : 'text-fg hover:text-fg'
+                addTab === 'existing' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
               }`}
             >
               <PackagePlus className="w-3.5 h-3.5" />
@@ -431,7 +420,9 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
           {addTab === 'bulk' && (
             <form onSubmit={handleAddBulkSubItems} className="space-y-2.5">
               <p className="text-xs text-muted">
-                Schreibe einfach <strong>einen Unterartikel pro Zeile</strong> (z. B. 15 Artikel, die in dieser Kiste liegen). Mengen & Einheiten am Zeilenanfang werden automatisch erkannt:
+                Schreibe einfach <strong>einen Unterartikel pro Zeile</strong> (z. B. 15 Artikel,
+                die in dieser Kiste liegen). Mengen & Einheiten am Zeilenanfang werden automatisch
+                erkannt:
               </p>
               <textarea
                 rows={6}
@@ -448,9 +439,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                 className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-40"
               >
                 <ListPlus className="w-4 h-4" />
-                <span>
-                  Alle Zeilen als Unterartikel in „{parentItem.name}“ anlegen
-                </span>
+                <span>Alle Zeilen als Unterartikel in „{parentItem.name}“ anlegen</span>
               </button>
             </form>
           )}
@@ -495,9 +484,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
                         </div>
                         <button
                           type="button"
-                          onClick={() =>
-                            onAssignExistingItemToParent(candidate.id, parentItem)
-                          }
+                          onClick={() => onAssignExistingItemToParent(candidate.id, parentItem)}
                           className="px-2.5 py-1.5 rounded-lg bg-accent-500/20 hover:bg-accent-500 text-fg hover:text-on-accent font-bold text-xs border border-control transition flex items-center gap-1 cursor-pointer shrink-0"
                         >
                           <Plus className="w-3.5 h-3.5" />
