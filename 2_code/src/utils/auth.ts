@@ -23,6 +23,8 @@ export function toServerEmail(username: string): string {
   const lower = raw.toLowerCase();
   if (lower === 'administrator') return 'admin@schuelerunion.at';
   if (lower.includes('@')) return lower;
+  // Wer statt „vorname.nachname“ den vollen Namen eintippt, landet beim selben Konto
+  if (/\s/.test(raw)) return buildMemberUsername(raw);
   return `${normalizeUsernameForComparison(raw)}@schuelerunion.at`;
 }
 
@@ -88,19 +90,25 @@ export async function signIn(
     const account = recordToAccount(record);
     if (account.isDisabled) {
       pb.authStore.clear();
-      return { errorReason: 'Dieses Konto ist gesperrt. Bitte wende dich an die Admins.' };
+      return {
+        errorReason: 'Dieses Konto ist gesperrt. Bitte wende dich an die Admins.',
+      };
     }
     return { account };
   } catch (err) {
     pb.authStore.clear();
     if (responseField(err, 'kellerPassword') !== undefined) return { mustChangePassword: true };
     if (responseField(err, 'kellerDisabled') !== undefined) {
-      return { errorReason: 'Dieses Konto ist gesperrt. Bitte wende dich an die Admins.' };
+      return {
+        errorReason: 'Dieses Konto ist gesperrt. Bitte wende dich an die Admins.',
+      };
     }
     const status = errorStatus(err);
     if (status === 0 || status >= 500) return { errorReason: OFFLINE };
     if (status === 429) {
-      return { errorReason: 'Zu viele Anmeldeversuche. Bitte warte kurz und versuche es erneut.' };
+      return {
+        errorReason: 'Zu viele Anmeldeversuche. Bitte warte kurz und versuche es erneut.',
+      };
     }
     return { errorReason: INVALID_LOGIN };
   }
@@ -148,10 +156,15 @@ export function signOut(settings: AppSettings): void {
 export async function listAccounts(settings: AppSettings): Promise<MemberAccount[]> {
   const pb = getPocketBaseClient(settings);
   if (!pb) throw new Error(OFFLINE);
-  const records = await pb
-    .collection(PB_USERS_COLLECTION)
-    .getFullList({ sort: 'name', requestKey: null });
-  return records.map(recordToAccount);
+  const records = await pb.collection(PB_USERS_COLLECTION).getFullList({ requestKey: null });
+  return sortAccountsByName(records.map(recordToAccount));
+}
+
+/** Alphabetisch nach Namen, deutsch sortiert (Ä bei A, Groß- und Kleinschreibung egal) */
+export function sortAccountsByName(accounts: MemberAccount[]): MemberAccount[] {
+  return [...accounts].sort((a, b) =>
+    a.name.localeCompare(b.name, 'de', { sensitivity: 'base', numeric: true }),
+  );
 }
 
 /** Neues Mitglied. Der Server markiert das Passwort als vorläufig. */
@@ -205,6 +218,47 @@ export async function deleteAccount(settings: AppSettings, id: string): Promise<
   await pb.collection(PB_USERS_COLLECTION).delete(id, { requestKey: null });
 }
 
+/** Höchstlänge in Bytes, wie im Server-Hook (bcrypt prüft nicht mehr) */
+export const OWN_PASSWORD_MAX_BYTES = 70;
+
+export interface PasswordRule {
+  label: string;
+  met: boolean;
+}
+
+/** Anforderungen an ein eigenes Passwort, dieselben wie im Server-Hook */
+export function checkNewPassword(
+  newPassword: string,
+  repeat: string,
+  oldPassword?: string,
+): PasswordRule[] {
+  const rules: PasswordRule[] = [
+    {
+      label: `Mindestens ${OWN_PASSWORD_MIN_LENGTH} Zeichen`,
+      met: newPassword.length >= OWN_PASSWORD_MIN_LENGTH,
+    },
+    {
+      label: 'Nicht zu lang (höchstens etwa 70 Zeichen)',
+      met: new TextEncoder().encode(newPassword).length <= OWN_PASSWORD_MAX_BYTES,
+    },
+    {
+      label: 'Kein Leerzeichen am Anfang oder Ende',
+      met: newPassword === newPassword.trim(),
+    },
+    {
+      label: 'Beide Eingaben sind gleich',
+      met: newPassword !== '' && newPassword === repeat,
+    },
+  ];
+  if (oldPassword) {
+    rules.push({
+      label: 'Anders als das bisherige Passwort',
+      met: newPassword !== oldPassword,
+    });
+  }
+  return rules;
+}
+
 /** Ersetzt das eigene Passwort. Gibt eine Fehlermeldung zurück oder null, wenn es geklappt hat. */
 export async function changeOwnPassword(
   settings: AppSettings,
@@ -235,10 +289,15 @@ export async function changeOwnPassword(
         return 'Admin-Passwörter ändert der Superuser im PocketBase-Dashboard.';
       case 'invalid':
         return 'Das bisherige Passwort stimmt nicht.';
-      default:
-        return errorStatus(err) === 0
-          ? OFFLINE
-          : 'Das Passwort konnte nicht geändert werden. Bitte versuche es später noch einmal.';
+      default: {
+        const status = errorStatus(err);
+        if (status === 0) return OFFLINE;
+        // Unbekannter Fehler: Code und Text mitgeben, damit man ihn melden kann
+        const message = (err as { response?: { message?: string } })?.response?.message;
+        return `Das Passwort konnte nicht geändert werden (Fehler ${status}${
+          message ? `: ${message}` : ''
+        }). Bitte melde das den Admins.`;
+      }
     }
   }
 }

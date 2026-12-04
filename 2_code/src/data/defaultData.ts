@@ -15,6 +15,7 @@ export const DEFAULT_MEMBER_PERMISSIONS: MemberPermissions = {
   canBook: true,
   canRestock: true,
   canDoInitialInventory: false,
+  canDownloadApp: false,
 };
 
 export const ADMIN_FULL_PERMISSIONS: MemberPermissions = {
@@ -25,14 +26,17 @@ export const ADMIN_FULL_PERMISSIONS: MemberPermissions = {
   canBook: true,
   canRestock: true,
   canDoInitialInventory: true,
+  canDownloadApp: true,
 };
 
 /** Rechte eines Kontos: Admins dürfen alles, Mitglieder das, was der Admin für die Rolle festlegt. */
 export function resolveMemberPermissions(
   account?: Pick<MemberAccount, 'role'> | null,
   memberPermissions?: Partial<MemberPermissions>,
+  adminCanDownloadApp = false,
 ): MemberPermissions {
-  if (account?.role === 'admin') return { ...ADMIN_FULL_PERMISSIONS };
+  // Die Android-App ist vorerst stillgelegt und lässt sich auch für Admins ausblenden
+  if (account?.role === 'admin') return { ...ADMIN_FULL_PERMISSIONS, canDownloadApp: adminCanDownloadApp };
   return { ...DEFAULT_MEMBER_PERMISSIONS, ...(memberPermissions || {}) };
 }
 

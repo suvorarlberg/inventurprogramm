@@ -416,7 +416,7 @@ describe('Stellplatz- & QR-Code-System (GER, TMR, TSR, MR mit Ebenen 0–3 & 20 
 describe('Rollen und Rechte', () => {
   it('gibt Admins immer alle Rechte, auch wenn für Mitglieder weniger eingestellt ist', () => {
     const limited = { ...DEFAULT_MEMBER_PERMISSIONS, canBook: false };
-    expect(resolveMemberPermissions({ role: 'admin' }, limited)).toEqual(ADMIN_FULL_PERMISSIONS);
+    expect(resolveMemberPermissions({ role: 'admin' }, limited, true)).toEqual(ADMIN_FULL_PERMISSIONS);
   });
 
   it('verwendet für Mitglieder die eingestellten Rechte und sonst die Standardwerte', () => {

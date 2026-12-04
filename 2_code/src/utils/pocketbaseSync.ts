@@ -9,6 +9,12 @@ import {
 } from '../types';
 
 export const CONFIG_ROW_ID = '__keller_config__';
+/** Öffentliche Adresse der Web-App (GitHub Pages) */
+export const PUBLIC_APP_URL = 'https://keller.schuelerunion-vorarlberg.at/';
+
+/** Die Android-App wird beim Veröffentlichen mitgebaut und liegt neben der Web-App */
+export const APK_DOWNLOAD_URL = `${PUBLIC_APP_URL}Vereinskeller.apk`;
+
 export const POCKETBASE_DEFAULT_URL = 'https://api.keller.schuelerunion-vorarlberg.at';
 
 /** Gemeinsame Einstellungen für alle Geräte. Enthält keine Passwörter: Konten liegen in `users`. */
@@ -16,6 +22,7 @@ export interface CloudConfigPayload {
   clubName: string;
   allowedMembers?: string[];
   memberPermissions?: MemberPermissions;
+  adminCanDownloadApp?: boolean;
   projectLists?: KellerlisteProject[];
   categories: CategoryInfo[];
   deletedCategoryIds?: string[];
@@ -235,6 +242,7 @@ export async function pushConfigToPocketBase(
     clubName: settings.clubName,
     allowedMembers: settings.allowedMembers || [],
     memberPermissions: settings.memberPermissions,
+    adminCanDownloadApp: settings.adminCanDownloadApp ?? false,
     projectLists: settings.projectLists || [],
     categories: settings.categories,
     deletedCategoryIds,
@@ -267,6 +275,7 @@ export async function pushToPocketBase(
     clubName: settings.clubName,
     allowedMembers: settings.allowedMembers || [],
     memberPermissions: settings.memberPermissions,
+    adminCanDownloadApp: settings.adminCanDownloadApp ?? false,
     projectLists: settings.projectLists || [],
     categories: settings.categories,
     commonEvents: settings.commonEvents,
@@ -408,7 +417,7 @@ export function buildShareableAppUrl(settings: AppSettings): string {
     window.location.protocol === 'file:' ||
     window.location.hostname === 'localhost';
   const baseUrl = isNativeOrLocal
-    ? 'https://erdbeerwaffel311.github.io/inventurprogramm/'
+    ? PUBLIC_APP_URL
     : window.location.origin + window.location.pathname;
   const params = new URLSearchParams();
   if (settings.clubName) params.set('club', settings.clubName);

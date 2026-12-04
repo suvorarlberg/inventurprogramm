@@ -18,6 +18,7 @@ import {
 import suLogo from '../assets/su-logo.png';
 import { useTheme } from '../utils/theme';
 import { MemberPermissions } from '../types';
+import { APK_DOWNLOAD_URL } from '../utils/pocketbaseSync';
 
 export type ActiveTab = 'booking' | 'kellerliste' | 'history' | 'shopping' | 'admin';
 
@@ -153,9 +154,9 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           </div>
 
-          {!isInsideNativeApk && (
+          {!isInsideNativeApk && userPermissions?.canDownloadApp && (
             <a
-              href="https://erdbeerwaffel311.github.io/inventurprogramm/Vereinskeller.apk"
+              href={APK_DOWNLOAD_URL}
               download="Vereinskeller.apk"
               className={`${iconButton} max-sm:hidden`}
               title="Android-App (.apk) direkt herunterladen und installieren"

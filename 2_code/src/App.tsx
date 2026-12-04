@@ -307,6 +307,8 @@ export const App: React.FC = () => {
               ...currentSettings,
               clubName: remote.config.clubName || currentSettings.clubName,
               memberPermissions: remote.config.memberPermissions ?? currentSettings.memberPermissions,
+              adminCanDownloadApp:
+                remote.config.adminCanDownloadApp ?? currentSettings.adminCanDownloadApp,
               allowedMembers: nextAllowedMembers,
               projectLists: nextProjectLists,
               commonEvents: remote.config.commonEvents?.length
@@ -887,8 +889,13 @@ export const App: React.FC = () => {
 
   // Rechte kommen aus der Rolle: Admins dürfen alles, Mitglieder das, was in den Einstellungen steht
   const currentPermissions = useMemo(
-    () => resolveMemberPermissions(loggedInMember, settings.memberPermissions),
-    [loggedInMember, settings.memberPermissions]
+    () =>
+      resolveMemberPermissions(
+        loggedInMember,
+        settings.memberPermissions,
+        settings.adminCanDownloadApp,
+      ),
+    [loggedInMember, settings.memberPermissions, settings.adminCanDownloadApp]
   );
 
   const isCurrentUserAdmin = loggedInMember?.role === 'admin';

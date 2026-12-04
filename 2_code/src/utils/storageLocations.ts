@@ -1,5 +1,5 @@
 import { AppSettings } from '../types';
-import { normalizePocketBaseUrl } from './pocketbaseSync';
+import { normalizePocketBaseUrl, PUBLIC_APP_URL } from './pocketbaseSync';
 
 export type ShelfId = 'GER' | 'TMR' | 'TSR' | 'MR';
 
@@ -258,10 +258,10 @@ export function buildLocationQrPayload(
       window.location.hostname === 'localhost');
 
   const baseUrl = isNativeOrLocal
-    ? 'https://erdbeerwaffel311.github.io/inventurprogramm/'
+    ? PUBLIC_APP_URL
     : typeof window !== 'undefined'
     ? window.location.origin + window.location.pathname
-    : 'https://erdbeerwaffel311.github.io/inventurprogramm/';
+    : PUBLIC_APP_URL;
 
   const params = new URLSearchParams();
   params.set('loc', spotCode);

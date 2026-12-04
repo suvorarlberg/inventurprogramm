@@ -127,6 +127,8 @@ export interface MemberPermissions {
   canRestock: boolean;
   /** Darf eine Erstinventur / Bestandszählung durchführen */
   canDoInitialInventory: boolean;
+  /** Sieht den Knopf zum Herunterladen der Android-App */
+  canDownloadApp: boolean;
 }
 
 export type AccountRole = 'admin' | 'mitglied';
@@ -172,6 +174,8 @@ export interface AppSettings {
   clubName: string;
   /** Was die Rolle „Mitglied“ sehen und tun darf. Admins dürfen immer alles. */
   memberPermissions?: MemberPermissions;
+  /** Ob Admins den Knopf für die Android-App sehen. Sonst dürfen Admins immer alles. */
+  adminCanDownloadApp?: boolean;
   /** Namen, die beim Buchen vorgeschlagen werden. Werden aus den Konten übernommen. */
   allowedMembers: string[];
   /** Gespeicherte Kellerlisten / Projekte (ohne Bestandsabzug) */
