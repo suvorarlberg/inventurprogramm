@@ -11,6 +11,7 @@ import {
   upsertItem,
 } from '../logic/inventory';
 import { mergeRemoteConfig } from '../logic/config';
+import { planItemPush } from '../logic/syncPlan';
 import { allowedTabs } from '../logic/permissions';
 import { DEFAULT_MEMBER_PERMISSIONS, DEFAULT_SETTINGS } from '../data/defaultData';
 import type { InventoryItem, InventoryTransaction } from '../types';
@@ -273,5 +274,112 @@ describe('Bereiche je nach Rechten', () => {
     expect(allowedTabs(none, false)).toEqual([]);
     expect(allowedTabs({ ...none, canViewHistory: true }, false)).toEqual(['history']);
     expect(allowedTabs(none, true)).toEqual(['admin']);
+  });
+});
+
+describe('Hochladen ohne fremde Buchungen zu überschreiben', () => {
+  const id = (x: string) => `pb_${x}`;
+  const tx = (
+    txId: string,
+    type: InventoryTransaction['type'],
+    itemId: string,
+    change: number,
+  ): InventoryTransaction => ({
+    id: txId,
+    timestamp: NOW,
+    type,
+    status: 'completed',
+    items: [
+      {
+        itemId,
+        itemName: itemId,
+        quantityChange: change,
+        enteredAmount: Math.abs(change),
+        enteredUnit: 'Stück',
+        previousStock: 0,
+        newStock: 0,
+      },
+    ],
+    synced: false,
+  });
+
+  it('rechnet eine Offline-Entnahme auf den aktuellen Server-Bestand', () => {
+    // Auf dem Handy waren 10, es wurden 2 entnommen (lokal 8). Inzwischen hat jemand anderer
+    // 5 entnommen, der Server hat 5. Richtig ist 3, nicht 8.
+    const local = [item('bier', 8, { updatedAt: NOW })];
+    const server = new Map([
+      [
+        id('bier'),
+        {
+          quantity: 5,
+          updatedAt: '2026-12-04T11:00:00.000Z',
+          payload: item('bier', 5, { name: 'Bier neu' }),
+        },
+      ],
+    ]);
+    const plan = planItemPush(local, server, [tx('t1', 'withdraw', 'bier', -2)], new Set(), id);
+    expect(plan).toHaveLength(1);
+    expect(plan[0].quantity).toBe(3);
+    expect(plan[0].name).toBe('Bier neu');
+  });
+
+  it('zählt eine Buchung, die der Server schon kennt, nicht noch einmal', () => {
+    const local = [item('bier', 8, { updatedAt: NOW })];
+    const server = new Map([[id('bier'), { quantity: 8, updatedAt: NOW, payload: null }]]);
+    const plan = planItemPush(
+      local,
+      server,
+      [tx('t1', 'withdraw', 'bier', -2)],
+      new Set([id('t1')]),
+      id,
+    );
+    expect(plan).toHaveLength(0);
+  });
+
+  it('lädt unveränderte, ältere Artikel nicht hoch', () => {
+    const local = [item('alt', 10, { updatedAt: '2026-01-01T00:00:00.000Z' })];
+    const server = new Map([[id('alt'), { quantity: 3, updatedAt: '2026-06-01T00:00:00.000Z' }]]);
+    expect(planItemPush(local, server, [], new Set(), id)).toHaveLength(0);
+  });
+
+  it('lädt neue Artikel und neuere Bearbeitungen hoch', () => {
+    const local = [item('neu', 1), item('bearbeitet', 2, { updatedAt: NOW })];
+    const server = new Map([
+      [id('bearbeitet'), { quantity: 2, updatedAt: '2026-01-01T00:00:00.000Z' }],
+    ]);
+    expect(planItemPush(local, server, [], new Set(), id).map((i) => i.id)).toEqual([
+      'neu',
+      'bearbeitet',
+    ]);
+  });
+
+  it('eine Zählung setzt den Bestand fest', () => {
+    const local = [item('bier', 12, { updatedAt: NOW })];
+    const server = new Map([[id('bier'), { quantity: 5, updatedAt: NOW }]]);
+    const plan = planItemPush(
+      local,
+      server,
+      [tx('inv', 'initial_inventory', 'bier', 7)],
+      new Set(),
+      id,
+    );
+    expect(plan[0].quantity).toBe(12);
+  });
+
+  it('übernimmt beim Befüllen das neue Ablaufdatum', () => {
+    const local = [item('milch', 4, { updatedAt: NOW, expiryDate: '2027-01-01' })];
+    const server = new Map([
+      [
+        id('milch'),
+        {
+          quantity: 1,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          payload: item('milch', 1, { expiryDate: '2026-12-10' }),
+        },
+      ],
+    ]);
+    const plan = planItemPush(local, server, [tx('r', 'restock', 'milch', 3)], new Set(), id);
+    expect(plan[0].quantity).toBe(4);
+    expect(plan[0].expiryDate).toBe('2027-01-01');
   });
 });

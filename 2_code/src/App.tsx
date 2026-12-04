@@ -61,8 +61,13 @@ export const App: React.FC = () => {
     }
   }
 
+  // Kellerlisten dürfen auch Mitglieder ändern. Dabei geht nur dieses Feld an den Server.
   function handleUpdateProjectLists(nextLists: AppSettings['projectLists']) {
-    handleUpdateSettings({ ...settings, projectLists: nextLists });
+    const nextSettings = { ...settings, projectLists: nextLists };
+    setSettings(nextSettings);
+    if (nextSettings.pocketbaseUrl && navigator.onLine) {
+      pushConfigToPocketBase(nextSettings, [], ['projectLists']).catch(() => {});
+    }
   }
 
   function handleBulkImportItems(
@@ -71,8 +76,9 @@ export const App: React.FC = () => {
     summaryNote: string,
   ) {
     const nextSettings = { ...settings, categories: newCategories };
-    setSettings(nextSettings);
     inventory.bulkImportItems(newItems, summaryNote, nextSettings);
+    // Die Kategorien gehören zu den gemeinsamen Einstellungen
+    handleUpdateSettings(nextSettings);
   }
 
   const lowStockCount = useMemo(() => items.filter((i) => i.quantity < i.minStock).length, [items]);
