@@ -514,7 +514,7 @@ describe('Einheitsprofile (Lösung 3: Getränke vs. Gewürze / Verbrauchsmateria
     expect(pieceDisplay.secondaryText).toBeUndefined();
   });
 
-  it('erkennt niedrigen Bestand (isItemLowStock) für normale Artikel (quantity <= minStock)', () => {
+  it('erkennt niedrigen Bestand (isItemLowStock) für normale Artikel erst unter dem Mindestbestand', () => {
     const item: InventoryItem = {
       id: 'tape',
       name: 'Gaffa-Tape',
@@ -529,6 +529,9 @@ describe('Einheitsprofile (Lösung 3: Getränke vs. Gewürze / Verbrauchsmateria
       updatedAt: now,
     };
     expect(isItemLowStock(item)).toBe(true);
+
+    const exactlyMin = { ...item, quantity: 2 };
+    expect(isItemLowStock(exactlyMin)).toBe(false);
 
     const fullItem = { ...item, quantity: 5 };
     expect(isItemLowStock(fullItem)).toBe(false);
