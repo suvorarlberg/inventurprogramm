@@ -15,3 +15,7 @@ node_modules/
 
 # Local APK binary (built by GitHub Actions)
 *.apk
+
+# Gebaute Web-App: baut GitHub Actions beim Veröffentlichen selbst
+2_code/dist/
+2_code/tsconfig.tsbuildinfo
