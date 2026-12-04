@@ -59,9 +59,9 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
 
   return (
     <div className="space-y-3">
-      {/* Kategorie-Filter & Suchleiste */}
-      <div className="flex flex-col sm:flex-row gap-2.5">
-        <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+      {/* Kategorie-Filter & Suchleiste. Untereinander, damit die Suche nie zu schmal wird. */}
+      <div className="flex flex-col gap-2.5">
+        <div className="flex min-w-0 gap-1.5 overflow-x-auto pb-1 no-scrollbar">
           <button
             onClick={() => setSelectedCategory('all')}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
@@ -90,8 +90,8 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
           })}
         </div>
 
-        <div className="flex gap-2 flex-1">
-          <div className="relative flex-1">
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
             <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
