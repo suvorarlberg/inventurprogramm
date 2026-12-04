@@ -1,0 +1,456 @@
+import {
+  BookingMode,
+  CartEntry,
+  InventoryItem,
+  InventoryTransaction,
+  TransactionLineItem,
+} from '../types';
+import { LEGACY_DEMO_ITEM_IDS, LEGACY_DEMO_TX_IDS } from '../data/defaultData';
+import { roundStock, toPrimaryUnitQuantity } from '../utils/units';
+
+/**
+ * Reine Rechenfunktionen für Bestand und Buchungen. Sie ändern nichts, sondern geben den neuen Stand
+ * zurück. Speichern und Abgleichen übernimmt useInventory. So lassen sie sich ohne Browser testen.
+ */
+
+export interface InventoryState {
+  items: InventoryItem[];
+  transactions: InventoryTransaction[];
+}
+
+export interface BookingParams {
+  mode: BookingMode;
+  entries: CartEntry[];
+  personName?: string;
+  eventName?: string;
+  note?: string;
+  relatedTransactionId?: string;
+}
+
+/** Entfernt Platzhalter und frühere Beispiel-Artikel */
+export function cleanItems(items: InventoryItem[]): InventoryItem[] {
+  return items.filter(
+    (i) =>
+      i && typeof i.id === 'string' && !i.id.startsWith('__') && !LEGACY_DEMO_ITEM_IDS.has(i.id),
+  );
+}
+
+/** Entfernt frühere Beispiel-Buchungen */
+export function cleanTransactions(transactions: InventoryTransaction[]): InventoryTransaction[] {
+  return transactions.filter((t) => !LEGACY_DEMO_TX_IDS.has(t.id));
+}
+
+/** Wie viel pro Artikel noch entnommen und nicht zurückgegeben ist (in der Haupteinheit) */
+export function openBorrowedByItem(
+  transactions: InventoryTransaction[],
+  onlyTransactionId?: string,
+): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const tx of transactions) {
+    if (tx.type !== 'withdraw' || tx.status === 'completed') continue;
+    if (onlyTransactionId && tx.id !== onlyTransactionId) continue;
+    for (const line of tx.items) {
+      const rem = Math.max(
+        0,
+        roundStock(Math.abs(line.quantityChange) - (line.returnedQuantity || 0)),
+      );
+      if (rem > 0) result[line.itemId] = roundStock((result[line.itemId] || 0) + rem);
+    }
+  }
+  return result;
+}
+
+/** Entnahme, Rückgabe oder Befüllung buchen */
+export function applyBooking(
+  state: InventoryState,
+  params: BookingParams,
+  now: string,
+  txId: string,
+): InventoryState {
+  const { items, transactions } = state;
+  const openBorrowed = openBorrowedByItem(transactions, params.relatedTransactionId);
+  const isOutOrBack = params.mode === 'withdraw' || params.mode === 'return';
+
+  const lineItems: TransactionLineItem[] = [];
+  const nextItems = items.map((item) => {
+    const entry = params.entries.find((e) => e.itemId === item.id);
+    if (!entry || entry.amount <= 0) return item;
+
+    let deltaPrimary = toPrimaryUnitQuantity(item, entry.amount, entry.unit);
+
+    // Nie mehr entnehmen, als im Keller ist
+    if (params.mode === 'withdraw') {
+      deltaPrimary = Math.min(deltaPrimary, Math.max(0, roundStock(item.quantity)));
+      if (deltaPrimary <= 0) return item;
+    }
+
+    // Nie mehr zurückgeben, als entnommen wurde
+    if (params.mode === 'return') {
+      deltaPrimary = Math.min(deltaPrimary, openBorrowed[item.id] || 0);
+      if (deltaPrimary <= 0) return item;
+    }
+
+    const signedChange = params.mode === 'withdraw' ? -deltaPrimary : deltaPrimary;
+    const previousStock = item.quantity;
+    const newStock = roundStock(Math.max(0, previousStock + signedChange));
+
+    const enteredInSubUnit =
+      isOutOrBack &&
+      item.subUnit &&
+      item.subUnitsPerUnit &&
+      item.subUnitsPerUnit > 1 &&
+      entry.unit.toLowerCase() === item.subUnit.toLowerCase();
+    const effectiveEnteredAmount = enteredInSubUnit
+      ? roundStock(deltaPrimary * (item.subUnitsPerUnit as number))
+      : isOutOrBack
+        ? deltaPrimary
+        : entry.amount;
+
+    lineItems.push({
+      itemId: item.id,
+      itemName: item.name,
+      quantityChange: signedChange,
+      enteredAmount: effectiveEnteredAmount,
+      enteredUnit: entry.unit,
+      previousStock,
+      newStock,
+      returnedQuantity: 0,
+    });
+
+    return {
+      ...item,
+      quantity: newStock,
+      expiryDate:
+        params.mode === 'restock' && entry.expiryDate ? entry.expiryDate : item.expiryDate,
+      updatedAt: now,
+    };
+  });
+
+  const newTx: InventoryTransaction = {
+    id: txId,
+    timestamp: now,
+    type: params.mode,
+    personName: params.personName,
+    eventName: params.eventName,
+    note: params.note,
+    relatedTransactionId: params.relatedTransactionId,
+    status: params.mode === 'withdraw' ? 'open_loan' : 'completed',
+    items: lineItems,
+    synced: false,
+  };
+
+  // Rückgabe ohne bestimmte Entnahme: auf offene Entnahmen anrechnen, älteste zuerst
+  const remainingCredit: Record<string, number> = {};
+  if (params.mode === 'return' && !params.relatedTransactionId) {
+    for (const li of lineItems) remainingCredit[li.itemId] = Math.abs(li.quantityChange);
+  }
+
+  const updatedExistingTxs = [...transactions]
+    .reverse()
+    .map((tx) => {
+      if (params.relatedTransactionId && tx.id === params.relatedTransactionId) {
+        const updatedLines = tx.items.map((line) => {
+          const retEntry = lineItems.find((l) => l.itemId === line.itemId);
+          if (!retEntry) return line;
+          return {
+            ...line,
+            returnedQuantity: roundStock(
+              Math.min(
+                Math.abs(line.quantityChange),
+                (line.returnedQuantity || 0) + Math.abs(retEntry.quantityChange),
+              ),
+            ),
+          };
+        });
+        return { ...tx, items: updatedLines, status: 'completed' as const, synced: false };
+      }
+
+      if (
+        params.mode === 'return' &&
+        !params.relatedTransactionId &&
+        tx.type === 'withdraw' &&
+        tx.status !== 'completed'
+      ) {
+        let touched = false;
+        const updatedLines = tx.items.map((line) => {
+          const toCredit = remainingCredit[line.itemId] || 0;
+          if (toCredit <= 0) return line;
+          const alreadyRet = line.returnedQuantity || 0;
+          const openQty = Math.max(0, roundStock(Math.abs(line.quantityChange) - alreadyRet));
+          if (openQty <= 0) return line;
+          const applied = roundStock(Math.min(openQty, toCredit));
+          remainingCredit[line.itemId] = roundStock(toCredit - applied);
+          touched = true;
+          return { ...line, returnedQuantity: roundStock(alreadyRet + applied) };
+        });
+
+        if (touched) {
+          const allReturned = updatedLines.every(
+            (l) => (l.returnedQuantity || 0) >= Math.abs(l.quantityChange) - 0.0001,
+          );
+          return {
+            ...tx,
+            items: updatedLines,
+            status: (allReturned ? 'completed' : 'partially_returned') as
+              | 'completed'
+              | 'partially_returned',
+            synced: false,
+          };
+        }
+      }
+
+      return tx;
+    })
+    .reverse();
+
+  return {
+    items: nextItems,
+    transactions: [...(lineItems.length > 0 ? [newTx] : []), ...updatedExistingTxs],
+  };
+}
+
+/** Bestandszählung (Erstinventur) übernehmen */
+export function applyInventoryCount(
+  state: InventoryState,
+  updatedQuantities: Record<string, number>,
+  note: string | undefined,
+  updatedExpiries: Record<string, string | undefined> | undefined,
+  now: string,
+  txId: string,
+): InventoryState {
+  const changedLines: TransactionLineItem[] = [];
+
+  const nextItems = state.items.map((item) => {
+    const counted = updatedQuantities[item.id];
+    const expiryCandidate = updatedExpiries ? updatedExpiries[item.id] : undefined;
+    const expiryChanged =
+      updatedExpiries &&
+      expiryCandidate !== undefined &&
+      (expiryCandidate || undefined) !== item.expiryDate;
+
+    if (counted === undefined && !expiryChanged) return item;
+
+    const finalQty = counted !== undefined ? counted : item.quantity;
+    const diff = roundStock(finalQty - item.quantity);
+    if (Math.abs(diff) > 0.0001) {
+      changedLines.push({
+        itemId: item.id,
+        itemName: item.name,
+        quantityChange: diff,
+        enteredAmount: Math.abs(diff),
+        enteredUnit: item.unit,
+        previousStock: item.quantity,
+        newStock: finalQty,
+      });
+    }
+    return {
+      ...item,
+      quantity: finalQty,
+      expiryDate:
+        updatedExpiries && expiryCandidate !== undefined
+          ? expiryCandidate || undefined
+          : item.expiryDate,
+      updatedAt: Math.abs(diff) > 0.0001 || expiryChanged ? now : item.updatedAt,
+    };
+  });
+
+  if (changedLines.length === 0) return { items: nextItems, transactions: state.transactions };
+
+  const invTx: InventoryTransaction = {
+    id: txId,
+    timestamp: now,
+    type: 'initial_inventory',
+    personName: 'Admin',
+    eventName: 'Inventur',
+    note: note || 'Bestandszählung im Admin-Bereich',
+    status: 'completed',
+    items: changedLines,
+    synced: false,
+  };
+  return { items: nextItems, transactions: [invTx, ...state.transactions] };
+}
+
+/** Buchung stornieren: Bestand zurückrechnen und Buchung entfernen */
+export function undoTransaction(
+  state: InventoryState,
+  txId: string,
+  now: string,
+): InventoryState | null {
+  const target = state.transactions.find((t) => t.id === txId);
+  if (!target) return null;
+  const items = state.items.map((item) => {
+    const line = target.items.find((l) => l.itemId === item.id);
+    if (!line) return item;
+    return {
+      ...item,
+      quantity: roundStock(Math.max(0, item.quantity - line.quantityChange)),
+      updatedAt: now,
+    };
+  });
+  return { items, transactions: state.transactions.filter((t) => t.id !== txId) };
+}
+
+/** Artikel anlegen oder ändern. Eine Kiste gibt ihren Stellplatz an ihren Inhalt weiter. */
+export function upsertItem(items: InventoryItem[], item: InventoryItem, now: string) {
+  const parent = item.parentItemId ? items.find((p) => p.id === item.parentItemId) : undefined;
+  const finalItem: InventoryItem = {
+    ...item,
+    location: parent ? parent.location || item.location : item.location,
+  };
+  const exists = items.some((i) => i.id === finalItem.id);
+  const baseList = exists
+    ? items.map((i) => (i.id === finalItem.id ? finalItem : i))
+    : [...items, finalItem];
+  return baseList.map((i) =>
+    i.parentItemId === finalItem.id && i.location !== finalItem.location
+      ? { ...i, location: finalItem.location, updatedAt: now }
+      : i,
+  );
+}
+
+/** Mehrere Artikel auf einmal anlegen oder ändern */
+export function bulkUpsertItems(
+  items: InventoryItem[],
+  itemsToSave: InventoryItem[],
+  now: string,
+): InventoryItem[] {
+  const nextMap = new Map<string, InventoryItem>();
+  for (const existing of items) nextMap.set(existing.id, existing);
+  for (const rawItem of itemsToSave) {
+    const parent = rawItem.parentItemId
+      ? nextMap.get(rawItem.parentItemId) || items.find((p) => p.id === rawItem.parentItemId)
+      : undefined;
+    nextMap.set(rawItem.id, {
+      ...rawItem,
+      location: parent ? parent.location || rawItem.location : rawItem.location,
+      updatedAt: rawItem.updatedAt || now,
+    });
+  }
+  return Array.from(nextMap.values()).map((i) => {
+    if (!i.parentItemId) return i;
+    const parent = nextMap.get(i.parentItemId);
+    return parent && i.location !== parent.location
+      ? { ...i, location: parent.location, updatedAt: now }
+      : i;
+  });
+}
+
+/** Ändert ein Feld eines Artikels */
+export function patchItem(
+  items: InventoryItem[],
+  itemId: string,
+  patch: Partial<InventoryItem>,
+  now: string,
+): InventoryItem[] {
+  return items.map((i) => (i.id === itemId ? { ...i, ...patch, updatedAt: now } : i));
+}
+
+/** Stellplatz setzen, für die gewählten Artikel und alles in denselben Kisten */
+export function bulkUpdateLocations(
+  items: InventoryItem[],
+  itemIds: string[],
+  location: string | undefined,
+  now: string,
+): InventoryItem[] {
+  const cleanLoc = location?.trim() ? location.trim() : undefined;
+  const targetIds = new Set(itemIds);
+  const rootParentIds = new Set<string>();
+  for (const id of itemIds) {
+    rootParentIds.add(items.find((i) => i.id === id)?.parentItemId || id);
+  }
+  return items.map((i) =>
+    targetIds.has(i.id) ||
+    rootParentIds.has(i.id) ||
+    (i.parentItemId && rootParentIds.has(i.parentItemId))
+      ? { ...i, location: cleanLoc, updatedAt: now }
+      : i,
+  );
+}
+
+/** Neue Artikel in eine Kiste legen */
+export function addSubItems(
+  items: InventoryItem[],
+  parentItem: InventoryItem,
+  newSubItems: InventoryItem[],
+  now: string,
+): InventoryItem[] {
+  return [
+    ...items,
+    ...newSubItems.map((sub) => ({
+      ...sub,
+      parentItemId: parentItem.id,
+      location: parentItem.location,
+      updatedAt: now,
+    })),
+  ];
+}
+
+/** Artikel einer Kiste zuordnen oder aus ihr herausnehmen (parentItem = null) */
+export function assignItemsToParent(
+  items: InventoryItem[],
+  itemIds: string[],
+  parentItem: InventoryItem | null,
+  now: string,
+): InventoryItem[] {
+  const idSet = new Set(itemIds);
+  return items.map((i) =>
+    idSet.has(i.id) && (!parentItem || i.id !== parentItem.id)
+      ? {
+          ...i,
+          parentItemId: parentItem ? parentItem.id : undefined,
+          location: parentItem ? parentItem.location || i.location : i.location,
+          updatedAt: now,
+        }
+      : i,
+  );
+}
+
+/** Artikel löschen. Was in ihm lag, bleibt ohne Kiste übrig. */
+export function deleteItem(items: InventoryItem[], itemId: string, now: string): InventoryItem[] {
+  return items
+    .filter((i) => i.id !== itemId)
+    .map((i) =>
+      i.parentItemId === itemId ? { ...i, parentItemId: undefined, updatedAt: now } : i,
+    );
+}
+
+/**
+ * Übernimmt den Stand vom Server, ohne Änderungen zu verlieren, die auf dem Gerät gemacht wurden,
+ * während der Abgleich lief. `snapshot` ist der Stand beim Start des Abgleichs, `latest` der jetzige.
+ * Was seitdem geändert, neu angelegt oder gelöscht wurde, gewinnt gegen den Server.
+ */
+export function mergeAfterPull<T extends { id: string }>(
+  snapshot: T[],
+  latest: T[],
+  remote: T[],
+): T[] {
+  if (snapshot === latest) return remote;
+  const before = new Map(snapshot.map((x) => [x.id, x]));
+  const now = new Map(latest.map((x) => [x.id, x]));
+  const result: T[] = [];
+  const seen = new Set<string>();
+  for (const r of remote) {
+    seen.add(r.id);
+    const old = before.get(r.id);
+    const cur = now.get(r.id);
+    if (old && !cur) continue; // inzwischen auf dem Gerät gelöscht
+    result.push(cur && cur !== old ? cur : r);
+  }
+  // Inzwischen neu angelegt oder geändert, aber noch nicht auf dem Server
+  for (const cur of latest) {
+    if (!seen.has(cur.id) && cur !== before.get(cur.id)) result.push(cur);
+  }
+  return result;
+}
+
+/**
+ * Nach dem Hochladen gelten nur genau die hochgeladenen Buchungen als abgeglichen. Wurde eine Buchung
+ * währenddessen geändert oder neu angelegt, bleibt sie offen und geht beim nächsten Mal mit.
+ */
+export function markPushedAsSynced(
+  current: InventoryTransaction[],
+  pushed: InventoryTransaction[],
+): InventoryTransaction[] {
+  const pushedSet = new Set(pushed);
+  return current.map((t) => (pushedSet.has(t) && !t.synced ? { ...t, synced: true } : t));
+}
