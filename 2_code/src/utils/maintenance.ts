@@ -136,7 +136,14 @@ export function clearMaintenanceBypass() {
 
 /** Kurzformen wie „admin“ oder „vorname.nachname“ in die E-Mail-Adresse des Kontos umwandeln */
 export { toServerEmail } from './auth';
-import { LOGIN_ADDRESS_ERROR, toLoginEmail } from './auth';
+import {
+  LOGIN_ADDRESS_ERROR,
+  TWO_FACTOR_HEADER,
+  TWO_FACTOR_INVALID,
+  TWO_FACTOR_LOCKED,
+  toLoginEmail,
+  twoFactorReason,
+} from './auth';
 
 function responseField(err: unknown, field: string): unknown {
   if (err instanceof ClientResponseError) return (err.response as Record<string, unknown>)?.[field];
@@ -180,14 +187,10 @@ export async function loginServerAdmin(
     return { client };
   } catch (err) {
     client.authStore.clear();
-    const reason = responseField(err, 'sip2fa');
+    const reason = twoFactorReason(err);
     if (reason === 'required') return { needsCode: true };
-    if (reason === 'invalid' || reason === 'used') {
-      return { needsCode: true, errorReason: 'Dieser Code stimmt nicht.' };
-    }
-    if (reason === 'locked') {
-      return { errorReason: 'Zu viele falsche Eingaben. Bitte versuche es in 15 Minuten erneut.' };
-    }
+    if (reason === 'invalid') return { needsCode: true, errorReason: TWO_FACTOR_INVALID };
+    if (reason === 'locked') return { needsCode: true, errorReason: TWO_FACTOR_LOCKED };
     const status = errorStatus(err);
     if (status === 0 || status >= 500) {
       return {

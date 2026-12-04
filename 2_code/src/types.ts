@@ -102,6 +102,8 @@ export interface InventoryTransaction {
   relatedTransactionId?: string;
   /** Status für Ausleihen / Event-Entnahmen */
   status?: 'open_loan' | 'partially_returned' | 'completed';
+  /** Konto, das die Buchung angelegt hat. Setzt nur der Server (created_by), wird nie hochgeladen. */
+  createdBy?: string;
   /** Nur bei Rückgaben: welchen Entnahmen was angerechnet wurde */
   returnCredits?: ReturnCredit[];
   items: TransactionLineItem[];

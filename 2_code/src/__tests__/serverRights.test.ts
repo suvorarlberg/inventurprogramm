@@ -8,6 +8,7 @@ const rights = require('../../../server/pb_hooks/keller_rights.js') as {
   CONFIG_ID: string;
   MEMBER_ITEM_FIELDS: string[];
   checkMemberUpdate: (id: string, before: unknown, after: unknown) => string | null;
+  checkMemberTransactionUpdate: (before: unknown, after: unknown) => string | null;
   parsePayload: (raw: string) => unknown;
 };
 
@@ -61,5 +62,25 @@ describe('Rechte auf dem Server', () => {
   it('liest kaputtes JSON als leer', () => {
     expect(rights.parsePayload('{kaputt')).toBeNull();
     expect(rights.parsePayload('')).toBeNull();
+  });
+
+  it('Mitglieder dürfen an Buchungen nur das Zurückgeben vermerken', () => {
+    const line = { itemId: 'tisch', itemName: 'Tisch', quantityChange: -2, enteredAmount: 2 };
+    const tx = { id: 't1', type: 'withdraw', status: 'open_loan', synced: true, items: [line] };
+    const returned = {
+      ...tx,
+      status: 'completed',
+      returnCredits: [],
+      items: [{ ...line, returnedQuantity: 2, settled: true }],
+    };
+    expect(rights.checkMemberTransactionUpdate(tx, returned)).toBeNull();
+    expect(
+      rights.checkMemberTransactionUpdate(tx, { ...tx, items: [{ ...line, quantityChange: -1 }] }),
+    ).toMatch(/Admins/);
+    expect(rights.checkMemberTransactionUpdate(tx, { ...tx, personName: 'Jemand' })).toMatch(
+      /Admins/,
+    );
+    expect(rights.checkMemberTransactionUpdate(tx, { ...tx, items: [] })).toMatch(/Admins/);
+    expect(rights.checkMemberTransactionUpdate(null, tx)).toMatch(/Admins/);
   });
 });

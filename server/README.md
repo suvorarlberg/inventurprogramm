@@ -54,6 +54,26 @@ von vor der Umstellung nötig.
   schreiben bei jeder Buchung die Einstellungen mit und würden bei Mitgliedern abgelehnt.
 - Zurück: beide Dateien aus `/opt/pb_inventur/pb_hooks` entfernen und `pocketbase-inventur` neu starten.
 
+## Logbuch schützen und 2FA für Admins
+
+- `pb_migrations/1796300000_keller_security.js`
+  - Ergänzt in `keller_transactions` das Feld `created_by` (wer die Buchung angelegt hat).
+  - Legt `keller_totp` an: die 2FA-Geheimnisse. Ohne API-Regeln, also nur für den Server und den Superuser.
+- `pb_hooks/keller_transactions.pb.js` (nutzt `keller_rights.js`)
+  - Beim Anlegen einer Buchung setzt der Server `created_by` auf das angemeldete Konto.
+  - Mitglieder dürfen an Buchungen nur ändern, was beim Zurückgeben anfällt (Status, was zurück ist).
+  - Löschen („Buchung rückgängig machen“) dürfen Mitglieder nur ihre eigenen Buchungen, Admins alle. Ältere
+    Buchungen ohne `created_by` löschen nur Admins.
+- `pb_hooks/keller_twofactor.pb.js` und `pb_hooks/keller_totp.js` (beide Dateien gehören zusammen)
+  - Admins richten 2FA in der App unter Admin → Mitglieder → 2FA ein (QR-Code für eine Authenticator-App).
+  - Danach braucht die Anmeldung zusätzlich den 6-stelligen Code. Jeder Code gilt nur einmal. Nach 5 falschen
+    Codes ist die Anmeldung 15 Minuten gesperrt.
+  - **Handy verloren:** im Dashboard in `keller_totp` den Eintrag mit der ID des Kontos (Feld `user`) löschen.
+    Dann geht die Anmeldung wieder nur mit Passwort.
+- Die Regeln testet die App mit (`serverRights.test.ts`, `serverTotp.test.ts`, gegen die Testwerte aus RFC 6238).
+- Erst einspielen, wenn die App-Version mit „2FA“ im Admin-Bereich online ist.
+- Zurück: die drei Hook-Dateien entfernen, `pocketbase migrate down 1`, Dienst neu starten.
+
 ## Admin-Konto auf dem Server (am 2.12.2026 eingerichtet)
 
 Der Admin in der App („admin“ mit dem App-Passwort) ist kein PocketBase-Konto. Für den Wartungsschalter braucht

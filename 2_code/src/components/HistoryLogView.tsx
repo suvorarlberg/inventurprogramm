@@ -22,6 +22,9 @@ interface HistoryLogViewProps {
   items: InventoryItem[];
   onStartReturnFromTx: (txId: string) => void;
   onUndoTransaction: (txId: string) => void;
+  /** Admins dürfen alle Buchungen rückgängig machen, Mitglieder nur ihre eigenen */
+  isAdmin: boolean;
+  currentAccountId: string;
 }
 
 export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
@@ -29,7 +32,12 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
   items,
   onStartReturnFromTx,
   onUndoTransaction,
+  isAdmin,
+  currentAccountId,
 }) => {
+  // Wie auf dem Server (keller_transactions.pb.js). Noch nicht hochgeladene sind sicher die eigenen.
+  const canUndo = (tx: InventoryTransaction) =>
+    isAdmin || !tx.synced || (Boolean(tx.createdBy) && tx.createdBy === currentAccountId);
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   const [filterType, setFilterType] = useState<TransactionType | 'all' | 'open_loans'>('all');
@@ -284,22 +292,24 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
                     <span />
                   )}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          'Möchtest du diese Buchung wirklich rückgängig machen? Die Bestände werden entsprechend zurückgerechnet.',
-                        )
-                      ) {
-                        onUndoTransaction(tx.id);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 text-xs text-muted hover:text-no transition cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Buchung rückgängig machen</span>
-                  </button>
+                  {canUndo(tx) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            'Möchtest du diese Buchung wirklich rückgängig machen? Die Bestände werden entsprechend zurückgerechnet.',
+                          )
+                        ) {
+                          onUndoTransaction(tx.id);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 text-xs text-muted hover:text-no transition cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Buchung rückgängig machen</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );

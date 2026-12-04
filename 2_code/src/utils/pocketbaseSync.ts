@@ -186,13 +186,14 @@ export async function pullFromPocketBase(settings: AppSettings): Promise<{
   items.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
   const transactions: InventoryTransaction[] = (txListRes || [])
-    .map((r) => {
+    .map((r): InventoryTransaction | null => {
       const p = parseJsonPayload<InventoryTransaction>(r.payload);
       if (!p || !p.id) return null;
       return {
         ...p,
         timestamp: p.timestamp || String(r.timestamp || r.created || new Date().toISOString()),
         type: p.type || (r.type as InventoryTransaction['type']) || 'withdraw',
+        createdBy: typeof r.created_by === 'string' && r.created_by ? r.created_by : undefined,
         synced: true,
       };
     })
@@ -343,7 +344,7 @@ export async function pushToPocketBase(
         client,
         'keller_transactions',
         toPocketBaseId(tx.id),
-        { timestamp: tx.timestamp, type: tx.type, payload: { ...tx, synced: true } },
+        { timestamp: tx.timestamp, type: tx.type, payload: txPayload(tx) },
         existingTxIds,
       ),
     ),
@@ -369,6 +370,13 @@ export async function pushToPocketBase(
   );
 
   return true;
+}
+
+/** Was von einer Buchung auf den Server geht. Wer sie angelegt hat, setzt der Server selbst. */
+function txPayload(tx: InventoryTransaction): InventoryTransaction {
+  const payload: InventoryTransaction = { ...tx, synced: true };
+  delete payload.createdBy;
+  return payload;
 }
 
 export async function deleteItemFromPocketBase(

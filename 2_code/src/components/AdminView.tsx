@@ -16,6 +16,7 @@ import { AdminCsvTab } from './AdminCsvTab';
 import { AdminAccountsTab } from './AdminAccountsTab';
 import { AdminPermissionsTab } from './AdminPermissionsTab';
 import { AdminSecurityTab } from './AdminSecurityTab';
+import { AdminTwoFactorTab } from './AdminTwoFactorTab';
 
 export type { AdminViewProps } from './AdminView.state';
 
@@ -51,6 +52,7 @@ const ADMIN_GROUPS: {
     sections: [
       { id: 'users', label: 'Konten' },
       { id: 'permissions', label: 'Rechte' },
+      { id: 'twofactor', label: '2FA' },
     ],
   },
   {
@@ -271,7 +273,9 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
       {/* SUB-TAB 5: RECHTEVERWALTUNG & ADMIN-BUTTON FREISCHALTUNG (SiP-STIL) */}
       {section === 'permissions' && <AdminPermissionsTab s={s} />}
 
-      {/* SUB-TAB 6: SICHERHEIT, DATENBANK & 2FA */}
+      {section === 'twofactor' && <AdminTwoFactorTab settings={s.settings} />}
+
+      {/* SUB-TAB 6: SERVER & AUSHANG */}
       {section === 'settings' && <AdminSecurityTab s={s} />}
 
       {/* Scanner/Auswahl-Modal für das Artikelformular im Admin-Bereich */}

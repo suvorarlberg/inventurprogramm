@@ -43,6 +43,32 @@ function checkMemberUpdate(recordId, before, after) {
   return sameExcept(before, after, MEMBER_ITEM_FIELDS) ? null : "Nur Admins dürfen Artikel bearbeiten.";
 }
 
+/** Diese Angaben einer Buchung ändern Mitglieder beim Zurückgeben (offen, teilweise, erledigt) */
+const MEMBER_TX_FIELDS = ["status", "synced", "returnCredits"];
+/** Diese Angaben einer Position ändern Mitglieder beim Zurückgeben */
+const MEMBER_TX_LINE_FIELDS = ["returnedQuantity", "settled"];
+
+/**
+ * Prüft, ob ein Mitglied eine Buchung so ändern darf. Erlaubt ist nur, was beim Zurückgeben zu einer
+ * Entnahme anfällt: Status und wie viel pro Position zurück ist. Alles andere nur Admins.
+ */
+function checkMemberTransactionUpdate(before, after) {
+  const message = "Nur Admins dürfen Buchungen ändern.";
+  if (!before || !after) return message;
+  const linesBefore = Array.isArray(before.items) ? before.items : [];
+  const linesAfter = Array.isArray(after.items) ? after.items : [];
+  if (linesBefore.length !== linesAfter.length) return message;
+  for (let i = 0; i < linesBefore.length; i++) {
+    if (!sameExcept(linesBefore[i], linesAfter[i], MEMBER_TX_LINE_FIELDS)) return message;
+  }
+  const rest = (tx) => {
+    const copy = {};
+    for (const key of Object.keys(tx)) if (key !== "items") copy[key] = tx[key];
+    return copy;
+  };
+  return sameExcept(rest(before), rest(after), MEMBER_TX_FIELDS) ? null : message;
+}
+
 /** Liest das JSON-Feld payload eines Datensatzes, auch wenn es leer oder kaputt ist */
 function parsePayload(raw) {
   if (!raw) return null;
@@ -57,6 +83,9 @@ module.exports = {
   CONFIG_ID,
   MEMBER_ITEM_FIELDS,
   MEMBER_CONFIG_FIELDS,
+  MEMBER_TX_FIELDS,
+  MEMBER_TX_LINE_FIELDS,
   checkMemberUpdate,
+  checkMemberTransactionUpdate,
   parsePayload,
 };

@@ -87,6 +87,7 @@ export function useAdminState(props: AdminViewProps) {
     | 'locations'
     | 'users'
     | 'permissions'
+    | 'twofactor'
     | 'settings'
     | 'csv'
     | 'maintenance'
