@@ -98,6 +98,8 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
       }
       onClearScannedLocationCode?.();
     }
+    // Nur auf einen neuen Scan reagieren
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scannedLocationCode]);
 
   // Warenkorb: itemId -> { itemId, amount, unit }
@@ -218,6 +220,8 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
       }
       return next;
     });
+    // Nur wenn sich Modus oder Bestand ändern, nicht bei jeder neuen Hilfsfunktion
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, openWithdrawnByItem, items]);
 
   // Wenn aus dem Logbuch eine Entnahme zur Rückgabe ausgewählt wurde
@@ -227,6 +231,8 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
       initEventReturn(selectedReturnTxId);
       onClearSelectedReturnTx();
     }
+    // Nur auf eine neue Auswahl im Logbuch reagieren
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedReturnTxId]);
 
   // Offene / frühere Entnahmen für den Event-Rückgabe-Modus finden
@@ -282,6 +288,8 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     if (res.suggestedPerson && !personName) {
       setPersonName(res.suggestedPerson);
     }
+    // Vorschläge nur beim Ändern des Textes, eigene Eingaben bleiben
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [freeText, items]);
 
   async function handleRunAiParser() {

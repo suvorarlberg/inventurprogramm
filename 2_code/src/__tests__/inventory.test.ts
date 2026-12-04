@@ -16,7 +16,6 @@ import {
   getExpiryStatus,
   isItemLowStock,
   normalizeExpiryDate,
-  parseDateOnly,
   SPICE_FILL_CONFIG,
   toPrimaryUnitQuantity,
 } from '../utils/units';

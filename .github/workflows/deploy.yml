@@ -41,6 +41,8 @@ jobs:
         working-directory: 2_code
         run: |
           npm ci
+          npm run lint
+          npm test
           npm run build
           npx cap sync android
 

@@ -42,7 +42,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  clubName,
+  clubName: _clubName,
   activeTab,
   setActiveTab,
   lowStockCount,

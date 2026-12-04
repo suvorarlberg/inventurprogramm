@@ -6,7 +6,6 @@ import {
   Check,
   CheckSquare,
   Copy,
-  FolderPlus,
   MapPin,
   Plus,
   QrCode,
@@ -17,7 +16,6 @@ import {
 import { CategoryId, CategoryInfo, InventoryItem, SpiceFillLevel, UnitProfile } from '../types';
 import {
   formatGermanNumber,
-  formatStockDisplay,
   normalizeExpiryDate,
   roundStock,
   SPICE_FILL_CONFIG,
