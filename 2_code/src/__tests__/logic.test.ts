@@ -156,6 +156,93 @@ describe('Buchen', () => {
     expect(lineReturnInfo(done, done.items[0], state.items[0]).state).toBe('returned');
   });
 
+  it('Stornieren einer Event-Rückgabe öffnet die Entnahme wieder', () => {
+    let state: InventoryState = { items: [item('rollup', 1), bier], transactions: [] };
+    state = book(
+      state,
+      'withdraw',
+      [
+        { itemId: 'rollup', amount: 1, unit: 'Stück' },
+        { itemId: 'bier', amount: 1, unit: 'Kiste' },
+      ],
+      'event',
+    );
+    const afterWithdraw = state;
+    state = book(
+      state,
+      'return',
+      [
+        { itemId: 'rollup', amount: 1, unit: 'Stück' },
+        { itemId: 'bier', amount: 5, unit: 'Flasche' },
+      ],
+      'r',
+      { relatedTransactionId: 'event' },
+    );
+    expect(state.transactions.find((t) => t.id === 'event')!.status).toBe('completed');
+
+    const undone = undoTransaction(state, 'r', NOW)!;
+    const ev = undone.transactions.find((t) => t.id === 'event')!;
+    expect(ev.status).toBe('open_loan');
+    expect(ev.items.map((l) => [l.returnedQuantity, l.settled])).toEqual([
+      [0, undefined],
+      [0, undefined],
+    ]);
+    expect(ev.synced).toBe(false);
+    expect(undone.items.map((i) => i.quantity)).toEqual(afterWithdraw.items.map((i) => i.quantity));
+    expect(openBorrowedByItem(undone.transactions, undone.items)).toEqual({ rollup: 1, bier: 1 });
+  });
+
+  it('Stornieren einer freien Rückgabe nimmt die Anrechnung zurück', () => {
+    let state: InventoryState = { items: [item('tisch', 5)], transactions: [] };
+    state = book(state, 'withdraw', [{ itemId: 'tisch', amount: 3, unit: 'Stück' }], 'ent');
+    state = book(state, 'return', [{ itemId: 'tisch', amount: 1, unit: 'Stück' }], 'r1');
+    state = book(state, 'return', [{ itemId: 'tisch', amount: 2, unit: 'Stück' }], 'r2');
+    expect(state.transactions.find((t) => t.id === 'ent')!.status).toBe('completed');
+    const undone = undoTransaction(state, 'r2', NOW)!;
+    const ent = undone.transactions.find((t) => t.id === 'ent')!;
+    expect(ent.status).toBe('partially_returned');
+    expect(ent.items[0].returnedQuantity).toBe(1);
+  });
+
+  it('Stornieren einer alten Rückgabe ohne gespeicherte Anrechnung', () => {
+    const withdrawal: InventoryTransaction = {
+      id: 'ent',
+      timestamp: '2026-11-01T10:00:00.000Z',
+      type: 'withdraw',
+      status: 'completed',
+      synced: true,
+      items: [
+        {
+          itemId: 'tisch',
+          itemName: 'tisch',
+          quantityChange: -2,
+          enteredAmount: 2,
+          enteredUnit: 'Stück',
+          previousStock: 2,
+          newStock: 0,
+          returnedQuantity: 2,
+        },
+      ],
+    };
+    const ret: InventoryTransaction = {
+      id: 'r',
+      timestamp: '2026-11-02T10:00:00.000Z',
+      type: 'return',
+      status: 'completed',
+      relatedTransactionId: 'ent',
+      synced: true,
+      items: [{ ...withdrawal.items[0], quantityChange: 2, returnedQuantity: undefined }],
+    };
+    const undone = undoTransaction(
+      { items: [item('tisch', 2)], transactions: [ret, withdrawal] },
+      'r',
+      NOW,
+    )!;
+    expect(undone.transactions[0].status).toBe('open_loan');
+    expect(undone.transactions[0].items[0].returnedQuantity).toBe(0);
+    expect(undone.items[0].quantity).toBe(0);
+  });
+
   it('zeigt bei früher zu früh abgeschlossenen Entnahmen die fehlenden Leihgeräte', () => {
     const old: InventoryTransaction = {
       id: 'alt',
