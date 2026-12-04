@@ -7,8 +7,8 @@
 // - Admin-Passwörter lassen sich nicht über einen Link per E-Mail zurücksetzen.
 // Die Antworten tragen den Grund als Schlüssel in `data`, z. B. data.kellerPassword. Die App liest ihn aus.
 
-const MIN_LENGTH = 10; // Muss zu OWN_PASSWORD_MIN_LENGTH in 2_code/src/utils/auth.ts passen
-const MAX_BYTES = 70; // Längere Passwörter kann PocketBase (bcrypt) nicht vollständig prüfen
+// Wichtig: PocketBase führt jeden Handler in einem eigenen Kontext aus. Variablen außerhalb eines
+// Handlers sind darin nicht sichtbar, deshalb stehen die Grenzwerte direkt im Handler.
 
 onRecordBeforeCreateRequest((e) => {
   e.record.set("mustChangePassword", e.record.getString("role") !== "admin");
@@ -46,6 +46,8 @@ onRecordBeforeConfirmPasswordResetRequest((e) => {
 // Eigenes Passwort ändern, ohne Anmeldung, aber nur mit dem bisherigen Passwort. So ersetzt man auch
 // ein vorläufiges Passwort. Danach meldet man sich mit dem neuen an.
 routerAdd("POST", "/api/keller/password", (c) => {
+  const MIN_LENGTH = 10; // Muss zu OWN_PASSWORD_MIN_LENGTH in 2_code/src/utils/auth.ts passen
+  const MAX_BYTES = 70; // Längere Passwörter kann PocketBase (bcrypt) nicht vollständig prüfen
   const data = $apis.requestInfo(c).data || {};
   const oldPassword = String(data.oldPassword || "");
   const newPassword = String(data.newPassword || "");
