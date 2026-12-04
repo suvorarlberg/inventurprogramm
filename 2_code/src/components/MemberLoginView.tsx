@@ -4,6 +4,7 @@ import suLogo from '../assets/su-logo.png';
 import { AppSettings, MemberAccount } from '../types';
 import { OWN_PASSWORD_MIN_LENGTH, signIn } from '../utils/auth';
 import { Copyright } from './ui/Copyright';
+import { APK_DOWNLOAD_URL } from '../utils/pocketbaseSync';
 import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
 import { PasswordChangeForm } from './PasswordChangeForm';
@@ -147,9 +148,10 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
           <p>Zugangsdaten vergessen? Wende dich an die Admins.</p>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Copyright />
-            {!isInsideNativeApk && (
+            {/* Vor der Anmeldung gilt, was zuletzt für Mitglieder eingestellt war */}
+            {!isInsideNativeApk && settings.memberPermissions?.canDownloadApp && (
               <a
-                href="https://erdbeerwaffel311.github.io/inventurprogramm/Vereinskeller.apk"
+                href={APK_DOWNLOAD_URL}
                 download="Vereinskeller.apk"
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 hover:bg-raised hover:text-fg"
               >

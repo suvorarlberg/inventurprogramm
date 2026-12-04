@@ -8,6 +8,7 @@ import {
   describeAccountError,
   downloadText,
   findNamesWithoutAccount,
+  sortAccountsByName,
   generateRandomMemberPassword,
   listAccounts,
   PB_MIN_PASSWORD_LENGTH,
@@ -35,11 +36,6 @@ interface BulkResult {
   error?: string;
 }
 
-function compareByLastName(a: string, b: string): number {
-  const last = (name: string) => name.trim().split(/\s+/).pop() ?? name;
-  return last(a).localeCompare(last(b), 'de') || a.localeCompare(b, 'de');
-}
-
 /** Konten wie in SiP: anlegen, Passwort neu setzen, sperren und löschen. Admins ändert nur der Superuser. */
 export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
   const { settings, onUpdateSettings, currentAccount } = s;
@@ -51,7 +47,10 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
   // Nur in dieser Ansicht neu gesetzte Passwörter, damit man sie einmal weitergeben kann
   const [newPasswords, setNewPasswords] = useState<Record<string, string>>({});
   const [showCreate, setShowCreate] = useState(false);
-  const [bulk, setBulk] = useState<{ title: string; results: BulkResult[] } | null>(null);
+  const [bulk, setBulk] = useState<{
+    title: string;
+    results: BulkResult[];
+  } | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [showBulkPicker, setShowBulkPicker] = useState(false);
 
@@ -84,7 +83,10 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const members = useMemo(() => (accounts ?? []).filter((a) => a.role === 'mitglied'), [accounts]);
+  const members = useMemo(
+    () => sortAccountsByName((accounts ?? []).filter((a) => a.role === 'mitglied')),
+    [accounts],
+  );
   const admins = useMemo(() => (accounts ?? []).filter((a) => a.role === 'admin'), [accounts]);
   const missing = useMemo(
     () => (accounts ? findNamesWithoutAccount(settings.allowedMembers ?? [], accounts) : []),
@@ -93,18 +95,13 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('de');
-    return members
-      .filter((a) => {
-        if (filter === 'active' && (a.isDisabled || a.mustChangePassword)) return false;
-        if (filter === 'pending' && !a.mustChangePassword) return false;
-        if (filter === 'disabled' && !a.isDisabled) return false;
-        return !q || a.name.toLocaleLowerCase('de').includes(q) || a.username.includes(q);
-      })
-      .sort(
-        (a, b) =>
-          Number(Boolean(a.isDisabled)) - Number(Boolean(b.isDisabled)) ||
-          compareByLastName(a.name, b.name),
-      );
+    // Alphabetisch nach Namen, so wie sie angezeigt werden (members ist schon sortiert)
+    return members.filter((a) => {
+      if (filter === 'active' && (a.isDisabled || a.mustChangePassword)) return false;
+      if (filter === 'pending' && !a.mustChangePassword) return false;
+      if (filter === 'disabled' && !a.isDisabled) return false;
+      return !q || a.name.toLocaleLowerCase('de').includes(q) || a.username.includes(q);
+    });
   }, [members, filter, search]);
 
   /** Führt eine Änderung auf dem Server aus und lädt danach die Konten neu. */
@@ -133,7 +130,11 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
       try {
         if (target.id) await setAccountPassword(settings, target.id, password);
         else await createAccount(settings, target, password);
-        results.push({ name: target.name, username: target.username, password });
+        results.push({
+          name: target.name,
+          username: target.username,
+          password,
+        });
       } catch (err) {
         results.push({
           name: target.name,
@@ -273,7 +274,11 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
                     () => setAccountPassword(settings, account.id, password),
                     `Neues Passwort für „${account.name}“ gesetzt.`,
                   );
-                  if (ok) setNewPasswords((prev) => ({ ...prev, [account.username]: password }));
+                  if (ok)
+                    setNewPasswords((prev) => ({
+                      ...prev,
+                      [account.username]: password,
+                    }));
                   return ok;
                 }}
                 onToggleDisabled={async () => {
@@ -288,7 +293,10 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
                   )
                     return;
                   await run(
-                    () => updateAccount(settings, account.id, { isDisabled: disable }),
+                    () =>
+                      updateAccount(settings, account.id, {
+                        isDisabled: disable,
+                      }),
                     disable
                       ? `„${account.name}“ ist gesperrt.`
                       : `„${account.name}“ ist wieder aktiv.`,
@@ -498,7 +506,6 @@ const CreateAccountModal: React.FC<{
   onCreate: (name: string, username: string, password: string) => Promise<void>;
 }> = ({ existing, onClose, onCreate }) => {
   const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
   const [password, setPassword] = useState(generateRandomMemberPassword());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -508,7 +515,8 @@ const CreateAccountModal: React.FC<{
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleanName = name.trim().replace(/\s+/g, ' ');
-    const finalUsername = toServerEmail(username.trim() || suggested);
+    // Der Benutzername ergibt sich immer aus dem Namen, damit niemand raten muss, wie er lautet
+    const finalUsername = toServerEmail(suggested);
     if (!cleanName) return;
     if (
       existing.some((a) => a.name.toLocaleLowerCase('de') === cleanName.toLocaleLowerCase('de'))
@@ -545,23 +553,12 @@ const CreateAccountModal: React.FC<{
             className={fieldClass}
           />
         </Field>
-        <Field
-          label="Benutzername (freiwillig)"
-          hint={
-            suggested
-              ? `Leer lassen für ${suggested}`
-              : 'Leer lassen, um ihn aus dem Namen zu erstellen.'
-          }
-        >
-          <input
-            type="text"
-            autoComplete="off"
-            autoCapitalize="none"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className={fieldClass}
-          />
-        </Field>
+        <div className="flex flex-col gap-1">
+          <span className="text-[15px] text-muted">Benutzername</span>
+          <span className="font-mono text-[15px]">
+            {suggested || 'ergibt sich aus dem Namen (vorname.nachname)'}
+          </span>
+        </div>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1 basis-56">
             <Field
@@ -600,10 +597,7 @@ const BulkPasswordPicker: React.FC<{
   onClose: () => void;
   onConfirm: (targets: MemberAccount[]) => void;
 }> = ({ members, busy, onClose, onConfirm }) => {
-  const sorted = useMemo(
-    () => [...members].sort((a, b) => compareByLastName(a.name, b.name)),
-    [members],
-  );
+  const sorted = useMemo(() => sortAccountsByName(members), [members]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const chosen = sorted.filter((a) => selected.has(a.id));
 
@@ -678,11 +672,11 @@ const BulkPasswordPicker: React.FC<{
   );
 };
 
-const BulkResultModal: React.FC<{ title: string; results: BulkResult[]; onClose: () => void }> = ({
-  title,
-  results,
-  onClose,
-}) => {
+const BulkResultModal: React.FC<{
+  title: string;
+  results: BulkResult[];
+  onClose: () => void;
+}> = ({ title, results, onClose }) => {
   const succeeded = results.filter((r) => r.password);
   const failed = results.filter((r) => r.error);
   const [saved, setSaved] = useState(false);
