@@ -104,14 +104,18 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
   // Bevorzugte Einheit pro Artikel in der Listenansicht (z. B. "Kiste" vs "Flasche")
   const [unitPreference, setUnitPreference] = useState<Record<string, string>>({});
 
-  // Erlaubte Namensliste aus den Einstellungen
-  const allowedMembers = useMemo(
-    () =>
+  // Erlaubte Namensliste aus den Einstellungen. Wer angemeldet ist, darf immer unter eigenem Namen
+  // buchen, auch wenn die Liste auf diesem Gerät noch nicht abgeglichen ist.
+  const allowedMembers = useMemo(() => {
+    const list =
       Array.isArray(settings.allowedMembers) && settings.allowedMembers.length > 0
         ? settings.allowedMembers
-        : DEFAULT_ALLOWED_MEMBERS,
-    [settings.allowedMembers],
-  );
+        : DEFAULT_ALLOWED_MEMBERS;
+    const own = currentUserName?.trim();
+    return own && !list.some((m) => m.trim().toLowerCase() === own.toLowerCase())
+      ? [own, ...list]
+      : list;
+  }, [settings.allowedMembers, currentUserName]);
 
   function findAllowedMember(raw: string): string | null {
     const clean = raw.trim().toLowerCase().replace(/\s+/g, ' ');

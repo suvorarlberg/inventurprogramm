@@ -1,0 +1,277 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyBooking,
+  applyInventoryCount,
+  bulkUpdateLocations,
+  deleteItem,
+  InventoryState,
+  markPushedAsSynced,
+  mergeAfterPull,
+  undoTransaction,
+  upsertItem,
+} from '../logic/inventory';
+import { mergeRemoteConfig } from '../logic/config';
+import { allowedTabs } from '../logic/permissions';
+import { DEFAULT_MEMBER_PERMISSIONS, DEFAULT_SETTINGS } from '../data/defaultData';
+import type { InventoryItem, InventoryTransaction } from '../types';
+import type { CloudConfigPayload } from '../utils/pocketbaseSync';
+
+const NOW = '2026-12-04T12:00:00.000Z';
+
+function item(id: string, quantity: number, extra: Partial<InventoryItem> = {}): InventoryItem {
+  return {
+    id,
+    name: id,
+    category: 'equipment',
+    unit: 'Stück',
+    allowFractions: false,
+    isReturnable: true,
+    quantity,
+    minStock: 0,
+    aliases: [],
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...extra,
+  };
+}
+
+const bier = item('bier', 3, {
+  category: 'drinks_food',
+  unit: 'Kiste',
+  subUnit: 'Flasche',
+  subUnitsPerUnit: 20,
+  allowFractions: true,
+  isReturnable: false,
+});
+
+function book(
+  state: InventoryState,
+  mode: 'withdraw' | 'return' | 'restock',
+  entries: object[],
+  id: string,
+  extra = {},
+) {
+  return applyBooking(state, { mode, entries: entries as never, ...extra }, NOW, id);
+}
+
+describe('Buchen', () => {
+  it('entnimmt nie mehr, als im Keller ist', () => {
+    const next = book(
+      { items: [item('tisch', 2)], transactions: [] },
+      'withdraw',
+      [{ itemId: 'tisch', amount: 5, unit: 'Stück' }],
+      'tx1',
+    );
+    expect(next.items[0].quantity).toBe(0);
+    expect(next.transactions[0].items[0].quantityChange).toBe(-2);
+    expect(next.transactions[0].status).toBe('open_loan');
+  });
+
+  it('rechnet Flaschen in Kisten um', () => {
+    const next = book(
+      { items: [bier], transactions: [] },
+      'withdraw',
+      [{ itemId: 'bier', amount: 10, unit: 'Flasche' }],
+      'tx1',
+    );
+    expect(next.items[0].quantity).toBe(2.5);
+    expect(next.transactions[0].items[0].enteredAmount).toBe(10);
+  });
+
+  it('legt ohne passende Menge keine leere Buchung an', () => {
+    const state = { items: [item('tisch', 0)], transactions: [] };
+    const next = book(state, 'withdraw', [{ itemId: 'tisch', amount: 1, unit: 'Stück' }], 'tx1');
+    expect(next.transactions).toHaveLength(0);
+  });
+
+  it('nimmt nur so viel zurück, wie entnommen wurde, und rechnet die älteste Entnahme zuerst an', () => {
+    let state: InventoryState = { items: [item('tisch', 5)], transactions: [] };
+    state = book(state, 'withdraw', [{ itemId: 'tisch', amount: 2, unit: 'Stück' }], 'alt');
+    state = book(state, 'withdraw', [{ itemId: 'tisch', amount: 2, unit: 'Stück' }], 'neu');
+    state = book(state, 'return', [{ itemId: 'tisch', amount: 9, unit: 'Stück' }], 'rueck');
+
+    expect(state.items[0].quantity).toBe(5);
+    const byId = (id: string) => state.transactions.find((t) => t.id === id)!;
+    expect(byId('rueck').items[0].quantityChange).toBe(4);
+    expect(byId('alt').status).toBe('completed');
+    expect(byId('neu').status).toBe('completed');
+  });
+
+  it('teilweise Rückgabe lässt die Entnahme offen', () => {
+    let state: InventoryState = { items: [item('tisch', 5)], transactions: [] };
+    state = book(state, 'withdraw', [{ itemId: 'tisch', amount: 3, unit: 'Stück' }], 'ent');
+    state = book(state, 'return', [{ itemId: 'tisch', amount: 1, unit: 'Stück' }], 'rueck');
+    const ent = state.transactions.find((t) => t.id === 'ent')!;
+    expect(ent.status).toBe('partially_returned');
+    expect(ent.items[0].returnedQuantity).toBe(1);
+    expect(ent.synced).toBe(false);
+  });
+
+  it('Rückgabe zu einer bestimmten Entnahme schließt genau diese ab', () => {
+    let state: InventoryState = { items: [item('tisch', 5)], transactions: [] };
+    state = book(state, 'withdraw', [{ itemId: 'tisch', amount: 2, unit: 'Stück' }], 'a');
+    state = book(state, 'withdraw', [{ itemId: 'tisch', amount: 2, unit: 'Stück' }], 'b');
+    state = book(state, 'return', [{ itemId: 'tisch', amount: 2, unit: 'Stück' }], 'r', {
+      relatedTransactionId: 'b',
+    });
+    expect(state.transactions.find((t) => t.id === 'b')!.status).toBe('completed');
+    expect(state.transactions.find((t) => t.id === 'a')!.status).toBe('open_loan');
+  });
+
+  it('Befüllen übernimmt das Ablaufdatum', () => {
+    const next = book(
+      { items: [bier], transactions: [] },
+      'restock',
+      [{ itemId: 'bier', amount: 2, unit: 'Kiste', expiryDate: '2027-05-01' }],
+      'tx1',
+    );
+    expect(next.items[0].quantity).toBe(5);
+    expect(next.items[0].expiryDate).toBe('2027-05-01');
+    expect(next.transactions[0].status).toBe('completed');
+  });
+
+  it('Stornieren rechnet den Bestand zurück und entfernt die Buchung', () => {
+    const booked = book(
+      { items: [item('tisch', 5)], transactions: [] },
+      'withdraw',
+      [{ itemId: 'tisch', amount: 2, unit: 'Stück' }],
+      'tx1',
+    );
+    const undone = undoTransaction(booked, 'tx1', NOW)!;
+    expect(undone.items[0].quantity).toBe(5);
+    expect(undone.transactions).toHaveLength(0);
+    expect(undoTransaction(booked, 'gibt-es-nicht', NOW)).toBeNull();
+  });
+});
+
+describe('Bestandszählung', () => {
+  it('bucht nur Unterschiede und ändert sonst nichts', () => {
+    const state = { items: [item('a', 3), item('b', 4)], transactions: [] };
+    const next = applyInventoryCount(state, { a: 5, b: 4 }, undefined, undefined, NOW, 'inv');
+    expect(next.items.map((i) => i.quantity)).toEqual([5, 4]);
+    expect(next.items[1].updatedAt).toBe(state.items[1].updatedAt);
+    expect(next.transactions[0].items).toHaveLength(1);
+    expect(next.transactions[0].items[0].quantityChange).toBe(2);
+  });
+
+  it('ohne Unterschied entsteht keine Buchung', () => {
+    const state = { items: [item('a', 3)], transactions: [] };
+    expect(
+      applyInventoryCount(state, { a: 3 }, undefined, undefined, NOW, 'inv').transactions,
+    ).toHaveLength(0);
+  });
+});
+
+describe('Artikel und Kisten', () => {
+  it('eine Kiste gibt ihren Stellplatz an den Inhalt weiter', () => {
+    const items = [
+      item('kiste', 1, { location: 'A' }),
+      item('kabel', 1, { parentItemId: 'kiste', location: 'A' }),
+    ];
+    const next = upsertItem(items, { ...items[0], location: 'B' }, NOW);
+    expect(next.find((i) => i.id === 'kabel')!.location).toBe('B');
+  });
+
+  it('Stellplatz für einen Inhalt ändert die ganze Kiste', () => {
+    const items = [
+      item('kiste', 1),
+      item('kabel', 1, { parentItemId: 'kiste' }),
+      item('anderes', 1),
+    ];
+    const next = bulkUpdateLocations(items, ['kabel'], '  C  ', NOW);
+    expect(next.map((i) => i.location)).toEqual(['C', 'C', undefined]);
+  });
+
+  it('beim Löschen einer Kiste bleibt der Inhalt erhalten', () => {
+    const items = [item('kiste', 1), item('kabel', 1, { parentItemId: 'kiste' })];
+    const next = deleteItem(items, 'kiste', NOW);
+    expect(next).toHaveLength(1);
+    expect(next[0].parentItemId).toBeUndefined();
+  });
+});
+
+describe('Abgleich mit dem Server', () => {
+  const a = item('a', 1);
+  const b = item('b', 2);
+
+  it('ohne Änderung auf dem Gerät gilt der Server', () => {
+    const snapshot = [a, b];
+    const remote = [item('a', 7)];
+    expect(mergeAfterPull(snapshot, snapshot, remote)).toBe(remote);
+  });
+
+  it('behält, was während des Abgleichs auf dem Gerät geändert, angelegt oder gelöscht wurde', () => {
+    const snapshot = [a, b];
+    const changedA = { ...a, quantity: 0 };
+    const created = item('neu', 1);
+    const latest = [changedA, created]; // b wurde gelöscht
+    const remote = [item('a', 7), item('b', 2), item('c', 3)];
+    const merged = mergeAfterPull(snapshot, latest, remote);
+    expect(merged.map((x) => x.id)).toEqual(['a', 'c', 'neu']);
+    expect(merged[0]).toBe(changedA);
+  });
+
+  it('markiert nur die hochgeladenen Buchungen als abgeglichen', () => {
+    const tx = (id: string): InventoryTransaction => ({
+      id,
+      timestamp: NOW,
+      type: 'withdraw',
+      status: 'open_loan',
+      items: [],
+      synced: false,
+    });
+    const pushed = [tx('alt')];
+    const later = tx('neu');
+    const result = markPushedAsSynced([later, pushed[0]], pushed);
+    expect(result.map((t) => t.synced)).toEqual([false, true]);
+  });
+
+  it('übernimmt die Einstellungen vom Server und ergänzt eigene Kategorien vom Gerät', () => {
+    const remote: CloudConfigPayload = {
+      clubName: 'Keller',
+      categories: DEFAULT_SETTINGS.categories,
+      commonEvents: [],
+      memberPermissions: { ...DEFAULT_MEMBER_PERMISSIONS, canBook: false },
+      updatedAt: NOW,
+    };
+    const ownCategory = {
+      id: 'deko',
+      label: 'Deko',
+      shortLabel: 'Deko',
+      description: '',
+      color: 'violet',
+    };
+    const current = {
+      ...DEFAULT_SETTINGS,
+      categories: [...DEFAULT_SETTINGS.categories, ownCategory],
+    };
+    const merged = mergeRemoteConfig(current as never, remote, []);
+    expect(merged.settings.clubName).toBe('Keller');
+    expect(merged.settings.memberPermissions?.canBook).toBe(false);
+    expect(merged.settings.categories.some((c) => c.id === 'deko')).toBe(true);
+    expect(merged.needsPush).toBe(true);
+  });
+
+  it('lädt hoch, wenn auf dem Server noch alte Passwörter in den Einstellungen stehen', () => {
+    const remote = {
+      clubName: 'Keller',
+      categories: DEFAULT_SETTINGS.categories,
+      commonEvents: [],
+      updatedAt: NOW,
+      adminPassword: 'alt',
+    } as CloudConfigPayload;
+    const merged = mergeRemoteConfig(DEFAULT_SETTINGS, remote, []);
+    expect(merged.needsPush).toBe(true);
+    expect('adminPassword' in merged.settings).toBe(false);
+  });
+});
+
+describe('Bereiche je nach Rechten', () => {
+  it('zeigt Mitgliedern ohne Rechte nur das Erlaubte', () => {
+    const none = Object.fromEntries(
+      Object.keys(DEFAULT_MEMBER_PERMISSIONS).map((k) => [k, false]),
+    ) as unknown as typeof DEFAULT_MEMBER_PERMISSIONS;
+    expect(allowedTabs(none, false)).toEqual([]);
+    expect(allowedTabs({ ...none, canViewHistory: true }, false)).toEqual(['history']);
+    expect(allowedTabs(none, true)).toEqual(['admin']);
+  });
+});
