@@ -22,7 +22,7 @@ const ERROR_TEXT: Record<MaintenanceError, string> = {
 export const MaintenanceAdminPanel: React.FC = () => {
   const maintenance = useMaintenance();
   const [message, setMessage] = useState(maintenance.message);
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('admin@schuelerunion.at');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [needsCode, setNeedsCode] = useState(false);
@@ -114,7 +114,7 @@ export const MaintenanceAdminPanel: React.FC = () => {
           />
         </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Admin-Konto">
+          <Field label="Admin-Konto" hint="ganze Adresse">
             <input
               type="text"
               autoComplete="username"

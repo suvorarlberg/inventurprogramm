@@ -7,6 +7,7 @@ import {
   generateRandomMemberPassword,
   recordToAccount,
   responseField,
+  toLoginEmail,
   toServerEmail,
 } from '../utils/auth';
 import type { MemberAccount } from '../types';
@@ -138,5 +139,14 @@ describe('Verbesserungen nach dem ersten Test', () => {
     );
     expect(other.canBook).toBe(true);
     expect(other.canDoInitialInventory).toBe(false);
+  });
+
+  it('lässt beim Anmelden nur die ganze Adresse gelten', () => {
+    expect(toLoginEmail('Max.Mustermann@SchuelerUnion.at')).toBe('max.mustermann@schuelerunion.at');
+    expect(toLoginEmail(' simon.märker@schuelerunion.at ')).toBe('simon.maerker@schuelerunion.at');
+    expect(toLoginEmail('max.mustermann')).toBeNull();
+    expect(toLoginEmail('Max Mustermann')).toBeNull();
+    expect(toLoginEmail('administrator')).toBeNull();
+    expect(toLoginEmail('max@schuelerunion')).toBeNull();
   });
 });

@@ -75,18 +75,33 @@ export interface LoginResult {
   errorReason?: string;
 }
 
+/** Beispiel, wie der Benutzername aussieht */
+export const LOGIN_EXAMPLE = 'max.mustermann@schuelerunion.at';
+export const LOGIN_ADDRESS_ERROR = `Bitte gib deine ganze Adresse als Benutzernamen ein, z. B. ${LOGIN_EXAMPLE}.`;
+
+/**
+ * Beim Anmelden gilt nur die ganze Adresse, z. B. max.mustermann@schuelerunion.at. Groß- und
+ * Kleinschreibung und Umlaute (ä statt ae) sind egal. Ohne ganze Adresse kommt null zurück.
+ */
+export function toLoginEmail(raw: string): string | null {
+  const value = normalizeUsernameForComparison(raw);
+  return /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(value) ? value : null;
+}
+
 /** Einziger Anmeldeweg. Bei Erfolg liegt das Token im gespeicherten authStore des Clients. */
 export async function signIn(
   settings: AppSettings,
   rawUser: string,
   password: string,
 ): Promise<LoginResult> {
+  const email = toLoginEmail(rawUser);
+  if (!email) return { errorReason: LOGIN_ADDRESS_ERROR };
   const pb = getPocketBaseClient(settings);
   if (!pb) return { errorReason: OFFLINE };
   try {
     const { record } = await pb
       .collection(PB_USERS_COLLECTION)
-      .authWithPassword(toServerEmail(rawUser), password, { requestKey: null });
+      .authWithPassword(email, password, { requestKey: null });
     const account = recordToAccount(record);
     if (account.isDisabled) {
       pb.authStore.clear();
@@ -266,12 +281,14 @@ export async function changeOwnPassword(
   oldPassword: string,
   newPassword: string,
 ): Promise<string | null> {
+  const email = toLoginEmail(rawUser);
+  if (!email) return LOGIN_ADDRESS_ERROR;
   const pb = getPocketBaseClient(settings);
   if (!pb) return OFFLINE;
   try {
     await pb.send('/api/keller/password', {
       method: 'POST',
-      body: { identity: toServerEmail(rawUser), oldPassword, newPassword },
+      body: { identity: email, oldPassword, newPassword },
       requestKey: null,
     });
     return null;
