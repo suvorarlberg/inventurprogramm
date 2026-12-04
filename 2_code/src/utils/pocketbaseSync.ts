@@ -24,6 +24,7 @@ export interface CloudConfigPayload {
   allowedMembers?: string[];
   memberPermissions?: MemberPermissions;
   adminCanDownloadApp?: boolean;
+  memberOverrides?: Record<string, Partial<MemberPermissions>>;
   projectLists?: KellerlisteProject[];
   categories: CategoryInfo[];
   deletedCategoryIds?: string[];
@@ -247,6 +248,7 @@ export async function pushConfigToPocketBase(
     allowedMembers: settings.allowedMembers || [],
     memberPermissions: settings.memberPermissions,
     adminCanDownloadApp: settings.adminCanDownloadApp ?? false,
+    memberOverrides: settings.memberOverrides ?? {},
     projectLists: settings.projectLists || [],
     categories: settings.categories,
     deletedCategoryIds,

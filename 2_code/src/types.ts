@@ -175,6 +175,8 @@ export interface AppSettings {
   memberPermissions?: MemberPermissions;
   /** Ob Admins den Knopf für die Android-App sehen. Sonst dürfen Admins immer alles. */
   adminCanDownloadApp?: boolean;
+  /** Ausnahmen für einzelne Mitglieder, nach Konto-ID. Fehlt ein Recht, gilt die Rolle. */
+  memberOverrides?: Record<string, Partial<MemberPermissions>>;
   /** Namen, die beim Buchen vorgeschlagen werden. Werden aus den Konten übernommen. */
   allowedMembers: string[];
   /** Gespeicherte Kellerlisten / Projekte (ohne Bestandsabzug) */

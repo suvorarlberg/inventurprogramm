@@ -119,4 +119,24 @@ describe('Verbesserungen nach dem ersten Test', () => {
       resolveMemberPermissions({ role: 'mitglied' }, { canDownloadApp: true }).canDownloadApp,
     ).toBe(true);
   });
+
+  it('wendet Ausnahmen für einzelne Personen an', () => {
+    const overrides = { u1: { canBook: false, canDoInitialInventory: true } };
+    const person = resolveMemberPermissions(
+      { role: 'mitglied', id: 'u1' },
+      { canBook: true, canDoInitialInventory: false },
+      false,
+      overrides,
+    );
+    expect(person.canBook).toBe(false);
+    expect(person.canDoInitialInventory).toBe(true);
+    const other = resolveMemberPermissions(
+      { role: 'mitglied', id: 'u2' },
+      { canBook: true, canDoInitialInventory: false },
+      false,
+      overrides,
+    );
+    expect(other.canBook).toBe(true);
+    expect(other.canDoInitialInventory).toBe(false);
+  });
 });
