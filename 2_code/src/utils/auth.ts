@@ -291,10 +291,12 @@ export function findNamesWithoutAccount(
   existing: MemberAccount[],
 ): { name: string; username: string }[] {
   const taken = new Set(existing.map((a) => a.username.toLowerCase()));
+  // Auch über den Namen abgleichen: Admin-Konten haben einen anderen Benutzernamen als ihr Name ergäbe
+  const takenNames = new Set(existing.map((a) => a.name.trim().toLocaleLowerCase('de')));
   const result: { name: string; username: string }[] = [];
   for (const raw of names) {
     const name = raw?.trim();
-    if (!name) continue;
+    if (!name || takenNames.has(name.toLocaleLowerCase('de'))) continue;
     const username = toServerEmail(buildMemberUsername(name));
     if (taken.has(username) || username.startsWith('admin@')) continue;
     taken.add(username);

@@ -55,6 +55,16 @@ describe('Konten in PocketBase', () => {
     ).toEqual([{ name: 'Vorname05 Nachname05', username: 'vorname05.nachname05@schuelerunion.at' }]);
   });
 
+  it('meldet ein Admin-Konto nicht als fehlend, auch wenn der Name einen anderen Benutzernamen ergäbe', () => {
+    const admin: MemberAccount = {
+      id: 'a1',
+      name: 'Vorname08 Nachname08',
+      username: 'admin@schuelerunion.at',
+      role: 'admin',
+    };
+    expect(findNamesWithoutAccount(['Vorname08 Nachname08', 'Vorname08 Nachname08'], [admin])).toEqual([]);
+  });
+
   it('schreibt das Passwort nur in die Zugangsdaten, wenn es bekannt ist', () => {
     const account = { name: 'Max Muster', username: 'max.muster@schuelerunion.at' };
     expect(buildCredentialsText(account, 'SU-aaaa-bbbb-cccc')).toContain(
