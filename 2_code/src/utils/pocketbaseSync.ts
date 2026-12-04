@@ -7,7 +7,7 @@ import {
   KellerlisteProject,
   MemberPermissions,
 } from '../types';
-import { planItemPush, ServerItemRow } from '../logic/syncPlan';
+import { MEMBER_ITEM_FIELDS, planItemPush, ServerItemRow } from '../logic/syncPlan';
 
 export const CONFIG_ROW_ID = '__keller_config__';
 /** Öffentliche Adresse der Web-App (GitHub Pages) */
@@ -315,7 +315,16 @@ export async function pushToPocketBase(
 
   // Welche Artikel mit welchem Bestand hochgehen, rechnet planItemPush aus, bevor die neuen
   // Buchungen auf dem Server sind. Die gemeinsamen Einstellungen schreibt nur pushConfigToPocketBase.
-  const itemsToSync = planItemPush(items, serverRows, transactions, existingTxIds, toPocketBaseId);
+  // Mitglieder ändern nur, was der Server ihnen erlaubt (server/pb_hooks/keller_rights.js)
+  const isAdmin = client.authStore.record?.role === 'admin';
+  const itemsToSync = planItemPush(
+    items,
+    serverRows,
+    transactions,
+    existingTxIds,
+    toPocketBaseId,
+    isAdmin ? undefined : MEMBER_ITEM_FIELDS,
+  );
 
   // 1. Zuerst die Buchungen. Scheitert danach ein Artikel, zählt die Buchung beim nächsten Mal
   //    nicht doppelt.

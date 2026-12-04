@@ -11,7 +11,7 @@ import {
   upsertItem,
 } from '../logic/inventory';
 import { mergeRemoteConfig } from '../logic/config';
-import { planItemPush } from '../logic/syncPlan';
+import { MEMBER_ITEM_FIELDS, planItemPush } from '../logic/syncPlan';
 import { allowedTabs } from '../logic/permissions';
 import { DEFAULT_MEMBER_PERMISSIONS, DEFAULT_SETTINGS } from '../data/defaultData';
 import type { InventoryItem, InventoryTransaction } from '../types';
@@ -381,5 +381,29 @@ describe('Hochladen ohne fremde Buchungen zu überschreiben', () => {
     const plan = planItemPush(local, server, [tx('r', 'restock', 'milch', 3)], new Set(), id);
     expect(plan[0].quantity).toBe(4);
     expect(plan[0].expiryDate).toBe('2027-01-01');
+  });
+});
+
+describe('Hochladen als Mitglied', () => {
+  const id = (x: string) => `pb_${x}`;
+  it('ändert nur erlaubte Felder und legt keine Artikel an', () => {
+    const local = [
+      item('tisch', 4, { name: 'Alter Name', location: 'B2', updatedAt: NOW }),
+      item('neu', 1, { updatedAt: NOW }),
+    ];
+    const server = new Map([
+      [
+        id('tisch'),
+        {
+          quantity: 4,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          payload: item('tisch', 4, { name: 'Neuer Name' }),
+        },
+      ],
+    ]);
+    const plan = planItemPush(local, server, [], new Set(), id, MEMBER_ITEM_FIELDS);
+    expect(plan).toHaveLength(1);
+    expect(plan[0].name).toBe('Neuer Name');
+    expect(plan[0].location).toBe('B2');
   });
 });

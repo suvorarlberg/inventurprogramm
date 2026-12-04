@@ -72,13 +72,15 @@ export function useCloudSync({
         setItems((prev) => mergeAfterPull(currentItems, prev, remoteItems));
         setTransactions((prev) => mergeAfterPull(currentTxs, prev, remoteTxs));
 
+        // Die gemeinsamen Einstellungen schreiben nur Admins (server/pb_hooks/keller_rights.js)
+        const isAdmin = getPocketBaseClient(currentSettings)?.authStore.record?.role === 'admin';
         if (remote.config?.categories?.length) {
           const merged = mergeRemoteConfig(currentSettings, remote.config, remoteItems);
           setSettings(merged.settings);
-          if (merged.needsPush) {
+          if (merged.needsPush && isAdmin) {
             await pushConfigToPocketBase(merged.settings, remote.config.deletedCategoryIds || []);
           }
-        } else {
+        } else if (isAdmin) {
           // Auf dem Server gibt es noch keine gemeinsamen Einstellungen
           await pushConfigToPocketBase(currentSettings);
         }

@@ -1,0 +1,62 @@
+// Regeln, was Mitglieder an Artikeln und Einstellungen ändern dürfen. Wird von keller_rights.pb.js
+// geladen und in der App mit Vitest getestet (2_code/src/__tests__/serverRights.test.ts).
+// Admins (Rolle „admin“) und der Superuser dürfen alles.
+
+/** Datensatz mit den gemeinsamen Einstellungen in keller_items */
+const CONFIG_ID = "kellerconfig000";
+
+/** Diese Felder eines Artikels ändern Mitglieder beim Buchen und im Keller (MHD, Stellplatz, Kiste) */
+const MEMBER_ITEM_FIELDS = ["quantity", "updatedAt", "expiryDate", "location", "parentItemId", "openPackLevel"];
+
+/** Diese Felder der Einstellungen dürfen Mitglieder ändern (Kellerlisten) */
+const MEMBER_CONFIG_FIELDS = ["projectLists", "updatedAt"];
+
+/** JSON mit sortierten Schlüsseln, damit die Reihenfolge keinen Unterschied macht */
+function stable(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value === undefined ? null : value);
+  if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
+  const keys = Object.keys(value)
+    .filter((k) => value[k] !== undefined)
+    .sort();
+  return "{" + keys.map((k) => JSON.stringify(k) + ":" + stable(value[k])).join(",") + "}";
+}
+
+/** Vergleicht zwei Objekte ohne die erlaubten Felder */
+function sameExcept(before, after, allowed) {
+  const strip = (obj) => {
+    const copy = {};
+    for (const key of Object.keys(obj || {})) {
+      if (allowed.indexOf(key) === -1) copy[key] = obj[key];
+    }
+    return copy;
+  };
+  return stable(strip(before)) === stable(strip(after));
+}
+
+/** Gibt eine Fehlermeldung zurück, wenn ein Mitglied diese Änderung nicht machen darf, sonst null */
+function checkMemberUpdate(recordId, before, after) {
+  if (recordId === CONFIG_ID) {
+    return sameExcept(before, after, MEMBER_CONFIG_FIELDS)
+      ? null
+      : "Nur Admins dürfen die Einstellungen ändern.";
+  }
+  return sameExcept(before, after, MEMBER_ITEM_FIELDS) ? null : "Nur Admins dürfen Artikel bearbeiten.";
+}
+
+/** Liest das JSON-Feld payload eines Datensatzes, auch wenn es leer oder kaputt ist */
+function parsePayload(raw) {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (_) {
+    return null;
+  }
+}
+
+module.exports = {
+  CONFIG_ID,
+  MEMBER_ITEM_FIELDS,
+  MEMBER_CONFIG_FIELDS,
+  checkMemberUpdate,
+  parsePayload,
+};
