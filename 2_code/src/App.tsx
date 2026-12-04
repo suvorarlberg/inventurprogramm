@@ -10,6 +10,7 @@ import {
   STORAGE_KEYS,
 } from './state/storage';
 import { allowedTabs } from './logic/permissions';
+import { isWithdrawalOpen } from './logic/inventory';
 import { useInventory } from './hooks/useInventory';
 import { useCloudSync } from './hooks/useCloudSync';
 import { useSession } from './hooks/useSession';
@@ -83,8 +84,8 @@ export const App: React.FC = () => {
 
   const lowStockCount = useMemo(() => items.filter((i) => i.quantity < i.minStock).length, [items]);
   const openLoansCount = useMemo(
-    () => transactions.filter((t) => t.type === 'withdraw' && t.status !== 'completed').length,
-    [transactions],
+    () => transactions.filter((t) => isWithdrawalOpen(t, items)).length,
+    [transactions, items],
   );
   const projectListsCount = (settings.projectLists || []).length;
 
@@ -188,6 +189,7 @@ export const App: React.FC = () => {
         {activeTab === 'history' && (
           <HistoryLogView
             transactions={transactions}
+            items={items}
             onStartReturnFromTx={(txId) => {
               setSelectedReturnTxId(txId);
               setActiveTab('booking');

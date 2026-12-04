@@ -40,20 +40,81 @@ export function cleanTransactions(transactions: InventoryTransaction[]): Invento
   return transactions.filter((t) => !LEGACY_DEMO_TX_IDS.has(t.id));
 }
 
+/**
+ * Wie viel von einer entnommenen Position noch offen ist (in der Haupteinheit).
+ * Bei einer abgeschlossenen Entnahme bleiben nur Leihgeräte offen, die nie zurückgebucht wurden.
+ * Das betrifft Entnahmen, die eine ältere Version beim Rückbuchen zu früh abgeschlossen hat.
+ */
+export function openQuantityOfLine(
+  tx: InventoryTransaction,
+  line: TransactionLineItem,
+  item?: InventoryItem,
+): number {
+  if (line.settled) return 0;
+  if (tx.status === 'completed' && !item?.isReturnable) return 0;
+  return Math.max(0, roundStock(Math.abs(line.quantityChange) - (line.returnedQuantity || 0)));
+}
+
+function itemLookup(items: InventoryItem[]) {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  return (id: string) => byId.get(id);
+}
+
+/** Ist bei dieser Entnahme noch etwas offen? */
+export function isWithdrawalOpen(tx: InventoryTransaction, items: InventoryItem[]): boolean {
+  if (tx.type !== 'withdraw') return false;
+  const find = itemLookup(items);
+  return tx.items.some((line) => openQuantityOfLine(tx, line, find(line.itemId)) > 0.0001);
+}
+
+/** Status einer Entnahme: abgeschlossen erst, wenn keine Position mehr offen ist */
+function withdrawStatus(
+  tx: InventoryTransaction,
+  find: (id: string) => InventoryItem | undefined,
+): 'completed' | 'partially_returned' {
+  const open = tx.items.some((l) => openQuantityOfLine(tx, l, find(l.itemId)) > 0.0001);
+  return open ? 'partially_returned' : 'completed';
+}
+
+export type LineReturnState = 'open' | 'returned' | 'consumed' | 'missing';
+
+/**
+ * Was aus einer entnommenen Position geworden ist, fürs Logbuch. Mengen in der eingegebenen Einheit.
+ * - open: noch ausgeliehen, die Entnahme ist noch offen
+ * - returned: vollständig zurück
+ * - consumed: Verbrauchsmaterial, der Rest wurde verbraucht
+ * - missing: Leihgerät, die Entnahme ist abgeschlossen, aber es wurde nicht alles zurückgebucht
+ */
+export function lineReturnInfo(
+  tx: InventoryTransaction,
+  line: TransactionLineItem,
+  item?: InventoryItem,
+): { state: LineReturnState; returned: number; open: number } {
+  const taken = Math.abs(line.quantityChange);
+  const factor = taken > 0 ? line.enteredAmount / taken : 1;
+  const returnedPrimary = Math.min(taken, line.returnedQuantity || 0);
+  const restPrimary = Math.max(0, roundStock(taken - returnedPrimary));
+  const returned = roundStock(returnedPrimary * factor);
+  const rest = roundStock(restPrimary * factor);
+  if (restPrimary <= 0.0001) return { state: 'returned', returned, open: 0 };
+  if (openQuantityOfLine(tx, line, item) <= 0.0001)
+    return { state: 'consumed', returned, open: rest };
+  return { state: tx.status === 'completed' ? 'missing' : 'open', returned, open: rest };
+}
+
 /** Wie viel pro Artikel noch entnommen und nicht zurückgegeben ist (in der Haupteinheit) */
 export function openBorrowedByItem(
   transactions: InventoryTransaction[],
+  items: InventoryItem[],
   onlyTransactionId?: string,
 ): Record<string, number> {
+  const find = itemLookup(items);
   const result: Record<string, number> = {};
   for (const tx of transactions) {
-    if (tx.type !== 'withdraw' || tx.status === 'completed') continue;
+    if (tx.type !== 'withdraw') continue;
     if (onlyTransactionId && tx.id !== onlyTransactionId) continue;
     for (const line of tx.items) {
-      const rem = Math.max(
-        0,
-        roundStock(Math.abs(line.quantityChange) - (line.returnedQuantity || 0)),
-      );
+      const rem = openQuantityOfLine(tx, line, find(line.itemId));
       if (rem > 0) result[line.itemId] = roundStock((result[line.itemId] || 0) + rem);
     }
   }
@@ -68,7 +129,8 @@ export function applyBooking(
   txId: string,
 ): InventoryState {
   const { items, transactions } = state;
-  const openBorrowed = openBorrowedByItem(transactions, params.relatedTransactionId);
+  const openBorrowed = openBorrowedByItem(transactions, items, params.relatedTransactionId);
+  const find = itemLookup(items);
   const isOutOrBack = params.mode === 'withdraw' || params.mode === 'return';
 
   const lineItems: TransactionLineItem[] = [];
@@ -149,34 +211,36 @@ export function applyBooking(
     .reverse()
     .map((tx) => {
       if (params.relatedTransactionId && tx.id === params.relatedTransactionId) {
+        // Rückgabe zu einem Event: Verbrauchsmaterial ist damit erledigt (der Rest wurde verbraucht).
+        // Leihgeräte bleiben offen, bis sie vollständig zurück sind.
         const updatedLines = tx.items.map((line) => {
           const retEntry = lineItems.find((l) => l.itemId === line.itemId);
-          if (!retEntry) return line;
+          const returnedQuantity = retEntry
+            ? roundStock(
+                Math.min(
+                  Math.abs(line.quantityChange),
+                  (line.returnedQuantity || 0) + Math.abs(retEntry.quantityChange),
+                ),
+              )
+            : line.returnedQuantity;
+          const settled = line.settled || !find(line.itemId)?.isReturnable;
           return {
             ...line,
-            returnedQuantity: roundStock(
-              Math.min(
-                Math.abs(line.quantityChange),
-                (line.returnedQuantity || 0) + Math.abs(retEntry.quantityChange),
-              ),
-            ),
+            ...(returnedQuantity !== undefined ? { returnedQuantity } : {}),
+            ...(settled ? { settled: true } : {}),
           };
         });
-        return { ...tx, items: updatedLines, status: 'completed' as const, synced: false };
+        const updated = { ...tx, items: updatedLines };
+        return { ...updated, status: withdrawStatus(updated, find), synced: false };
       }
 
-      if (
-        params.mode === 'return' &&
-        !params.relatedTransactionId &&
-        tx.type === 'withdraw' &&
-        tx.status !== 'completed'
-      ) {
+      if (params.mode === 'return' && !params.relatedTransactionId && tx.type === 'withdraw') {
         let touched = false;
         const updatedLines = tx.items.map((line) => {
           const toCredit = remainingCredit[line.itemId] || 0;
           if (toCredit <= 0) return line;
           const alreadyRet = line.returnedQuantity || 0;
-          const openQty = Math.max(0, roundStock(Math.abs(line.quantityChange) - alreadyRet));
+          const openQty = openQuantityOfLine(tx, line, find(line.itemId));
           if (openQty <= 0) return line;
           const applied = roundStock(Math.min(openQty, toCredit));
           remainingCredit[line.itemId] = roundStock(toCredit - applied);
@@ -185,17 +249,8 @@ export function applyBooking(
         });
 
         if (touched) {
-          const allReturned = updatedLines.every(
-            (l) => (l.returnedQuantity || 0) >= Math.abs(l.quantityChange) - 0.0001,
-          );
-          return {
-            ...tx,
-            items: updatedLines,
-            status: (allReturned ? 'completed' : 'partially_returned') as
-              | 'completed'
-              | 'partially_returned',
-            synced: false,
-          };
+          const updated = { ...tx, items: updatedLines };
+          return { ...updated, status: withdrawStatus(updated, find), synced: false };
         }
       }
 

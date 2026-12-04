@@ -74,6 +74,11 @@ export interface TransactionLineItem {
   newStock: number;
   /** Wie viel von dieser entnommenen Position bereits später zurückgegeben wurde (in Haupteinheit) */
   returnedQuantity?: number;
+  /**
+   * Der Rest dieser Position ist erledigt, obwohl nicht alles zurückkam. Wird bei der Rückgabe zu
+   * einem Event für Verbrauchsmaterial gesetzt (der Rest wurde verbraucht). Leihgeräte bleiben offen.
+   */
+  settled?: boolean;
 }
 
 export interface InventoryTransaction {

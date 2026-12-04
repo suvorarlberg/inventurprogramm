@@ -11,28 +11,34 @@ import {
   User,
   Calendar,
   Search,
+  AlertTriangle,
 } from 'lucide-react';
-import { InventoryTransaction, TransactionType } from '../types';
+import { InventoryItem, InventoryTransaction, TransactionType } from '../types';
 import { formatEnteredAmount } from '../utils/units';
+import { isWithdrawalOpen, lineReturnInfo } from '../logic/inventory';
 
 interface HistoryLogViewProps {
   transactions: InventoryTransaction[];
+  items: InventoryItem[];
   onStartReturnFromTx: (txId: string) => void;
   onUndoTransaction: (txId: string) => void;
 }
 
 export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
   transactions,
+  items,
   onStartReturnFromTx,
   onUndoTransaction,
 }) => {
+  const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+
   const [filterType, setFilterType] = useState<TransactionType | 'all' | 'open_loans'>('all');
   const [search, setSearch] = useState('');
 
   const filtered = useMemo(() => {
     return transactions.filter((tx) => {
       if (filterType === 'open_loans') {
-        if (tx.type !== 'withdraw' || tx.status === 'completed') return false;
+        if (!isWithdrawalOpen(tx, items)) return false;
       } else if (filterType !== 'all' && tx.type !== filterType) {
         return false;
       }
@@ -46,7 +52,7 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
       }
       return true;
     });
-  }, [transactions, filterType, search]);
+  }, [transactions, filterType, search, items]);
 
   const typeBadge = (type: TransactionType) => {
     switch (type) {
@@ -94,8 +100,8 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
         </div>
 
         {/* Filter-Buttons & Suche */}
-        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-          <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex flex-col gap-2.5 pt-1">
+          <div className="flex min-w-0 gap-1.5 overflow-x-auto pb-1">
             {[
               { id: 'all', label: 'Alle Buchungen' },
               { id: 'open_loans', label: 'Offene Entnahmen / Events' },
@@ -117,7 +123,7 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
             ))}
           </div>
 
-          <div className="relative flex-1">
+          <div className="relative">
             <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -140,6 +146,11 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
           {filtered.map((tx) => {
             const badge = typeBadge(tx.type);
             const BadgeIcon = badge.icon;
+            const lineInfos =
+              tx.type === 'withdraw'
+                ? tx.items.map((line) => lineReturnInfo(tx, line, itemById.get(line.itemId)))
+                : [];
+            const hasMissing = lineInfos.some((info) => info.state === 'missing');
 
             return (
               <div
@@ -176,10 +187,22 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
                       </span>
                     )}
 
-                    {tx.type === 'withdraw' && tx.status === 'completed' && (
+                    {tx.type === 'withdraw' && tx.status === 'completed' && !hasMissing && (
                       <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-accent-500/15 text-ok border border-ok">
                         <CheckCircle2 className="w-3 h-3" />
                         Abgeschlossen / Zurückgegeben
+                      </span>
+                    )}
+                    {tx.type === 'withdraw' && hasMissing && (
+                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-no/15 text-no border border-no">
+                        <AlertTriangle className="w-3 h-3" />
+                        Leihgeräte nicht zurückgebucht
+                      </span>
+                    )}
+                    {tx.type === 'withdraw' && tx.status === 'partially_returned' && (
+                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-warn/15 text-warn border border-warn">
+                        <Clock className="w-3 h-3" />
+                        Teilweise zurückgegeben
                       </span>
                     )}
                   </div>
@@ -197,29 +220,58 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
 
                 {/* Gebuchte Positionen */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                  {tx.items.map((line, i) => (
-                    <div
-                      key={`${tx.id}-${i}`}
-                      className="flex items-center justify-between px-3 py-2 rounded-lg bg-page border border-line text-xs"
-                    >
-                      <span className="text-fg font-medium truncate pr-2">{line.itemName}</span>
-                      <span
-                        className={`font-bold whitespace-nowrap ${
-                          line.quantityChange < 0 ? 'text-no' : 'text-ok'
+                  {tx.items.map((line, i) => {
+                    const info = lineInfos[i];
+                    const showInfo = info && (tx.status !== 'open_loan' || info.returned > 0);
+                    return (
+                      <div
+                        key={`${tx.id}-${i}`}
+                        className={`px-3 py-2 rounded-lg bg-page border text-xs ${
+                          info?.state === 'missing' ? 'border-no' : 'border-line'
                         }`}
                       >
-                        {line.quantityChange < 0 ? '-' : '+'}
-                        {formatEnteredAmount(line.enteredAmount, line.enteredUnit)}
-                      </span>
-                    </div>
-                  ))}
+                        <div className="flex items-center justify-between">
+                          <span className="text-fg font-medium truncate pr-2">{line.itemName}</span>
+                          <span
+                            className={`font-bold whitespace-nowrap ${
+                              line.quantityChange < 0 ? 'text-no' : 'text-ok'
+                            }`}
+                          >
+                            {line.quantityChange < 0 ? '-' : '+'}
+                            {formatEnteredAmount(line.enteredAmount, line.enteredUnit)}
+                          </span>
+                        </div>
+                        {showInfo && (
+                          <p
+                            className={`mt-1 ${
+                              info.state === 'missing'
+                                ? 'text-no font-semibold'
+                                : info.state === 'open'
+                                  ? 'text-warn'
+                                  : 'text-muted'
+                            }`}
+                          >
+                            {info.state === 'returned' && 'Vollständig zurück'}
+                            {info.state === 'consumed' &&
+                              (info.returned > 0
+                                ? `${formatEnteredAmount(info.returned, line.enteredUnit)} zurück, Rest verbraucht`
+                                : 'Verbraucht')}
+                            {info.state === 'open' &&
+                              `${formatEnteredAmount(info.returned, line.enteredUnit)} zurück, ${formatEnteredAmount(info.open, line.enteredUnit)} noch offen`}
+                            {info.state === 'missing' &&
+                              `Nicht zurückgebucht: ${formatEnteredAmount(info.open, line.enteredUnit)}`}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {tx.note && <p className="text-xs text-muted italic">Notiz: {tx.note}</p>}
 
                 {/* Aktionen: Reste zurückgeben oder Buchung stornieren */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
-                  {tx.type === 'withdraw' && tx.status !== 'completed' ? (
+                  {isWithdrawalOpen(tx, items) ? (
                     <button
                       type="button"
                       onClick={() => onStartReturnFromTx(tx.id)}

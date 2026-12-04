@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, RotateCcw, ChevronRight } from 'lucide-react';
 import { formatEnteredAmount, formatGermanNumber, roundStock } from '../utils/units';
 import type { OpenBookingViewState } from './OpenBookingView.state';
+import { openQuantityOfLine } from '../logic/inventory';
 
 /** Teil von OpenBookingView, aus OpenBookingView.tsx herausgelöst. */
 export const BookingReturnSection: React.FC<{ s: OpenBookingViewState }> = ({ s }) => {
@@ -107,9 +108,10 @@ export const BookingReturnSection: React.FC<{ s: OpenBookingViewState }> = ({ s 
                 amount: 0,
                 unit: line.enteredUnit,
               };
-              const takenPrimary = Math.abs(line.quantityChange);
+              // Erledigte Positionen (zurück oder verbraucht) nicht mehr anbieten
+              const openPrimary = openQuantityOfLine(activeReturnTx, line, catalogItem);
+              if (openPrimary <= 0) return null;
               const alreadyRet = line.returnedQuantity || 0;
-              const openPrimary = Math.max(0, roundStock(takenPrimary - alreadyRet));
               const maxInCurrentUnit = catalogItem
                 ? getMaxReturnInUnit(catalogItem, openPrimary, currentReturn.unit)
                 : openPrimary;
