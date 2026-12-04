@@ -136,7 +136,7 @@ export function clearMaintenanceBypass() {
 
 /** Kurzformen wie „admin“ oder „vorname.nachname“ in die E-Mail-Adresse des Kontos umwandeln */
 export { toServerEmail } from './auth';
-import { toServerEmail } from './auth';
+import { LOGIN_ADDRESS_ERROR, toLoginEmail } from './auth';
 
 function responseField(err: unknown, field: string): unknown {
   if (err instanceof ClientResponseError) return (err.response as Record<string, unknown>)?.[field];
@@ -164,15 +164,15 @@ export async function loginServerAdmin(
   password: string,
   code?: string,
 ): Promise<AdminLoginResult> {
+  const email = toLoginEmail(username);
+  if (!email) return { errorReason: LOGIN_ADDRESS_ERROR };
   const client = new PocketBase(getMaintenanceServerUrl(), new BaseAuthStore());
   client.autoCancellation(false);
   try {
-    const { record } = await client
-      .collection('users')
-      .authWithPassword(toServerEmail(username), password, {
-        requestKey: null,
-        headers: code ? { 'X-SiP-2FA': code.trim() } : {},
-      });
+    const { record } = await client.collection('users').authWithPassword(email, password, {
+      requestKey: null,
+      headers: code ? { 'X-SiP-2FA': code.trim() } : {},
+    });
     if (record.role !== 'admin' || record.isDisabled) {
       client.authStore.clear();
       return { errorReason: 'Dafür brauchst du ein Admin-Konto.' };

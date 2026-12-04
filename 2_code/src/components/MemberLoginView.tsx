@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Smartphone } from 'lucide-react';
 import suLogo from '../assets/su-logo.png';
 import { AppSettings, MemberAccount } from '../types';
-import { OWN_PASSWORD_MIN_LENGTH, signIn } from '../utils/auth';
+import { LOGIN_EXAMPLE, OWN_PASSWORD_MIN_LENGTH, signIn } from '../utils/auth';
 import { Copyright } from './ui/Copyright';
 import { APK_DOWNLOAD_URL } from '../utils/pocketbaseSync';
 import { Button } from './ui/Button';
@@ -83,11 +83,13 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
               void submitLogin(passwordInput);
             }}
           >
-            <Field label="Benutzername" hint="z. B. vorname.nachname">
+            <Field label="Benutzername" hint={`ganze Adresse, z. B. ${LOGIN_EXAMPLE}`}>
               <input
                 type="text"
                 required
                 autoComplete="username"
+                inputMode="email"
+                placeholder={LOGIN_EXAMPLE}
                 autoCapitalize="none"
                 autoCorrect="off"
                 value={usernameInput}
