@@ -81,6 +81,16 @@ export interface TransactionLineItem {
   settled?: boolean;
 }
 
+/** Was eine Rückgabe einer Entnahme angerechnet hat, damit sich das beim Stornieren zurückdrehen lässt */
+export interface ReturnCredit {
+  withdrawalId: string;
+  itemId: string;
+  /** Angerechnete Menge in der Haupteinheit */
+  quantity: number;
+  /** Diese Rückgabe hat den Rest der Position als verbraucht markiert */
+  settled?: boolean;
+}
+
 export interface InventoryTransaction {
   id: string;
   timestamp: string;
@@ -92,6 +102,8 @@ export interface InventoryTransaction {
   relatedTransactionId?: string;
   /** Status für Ausleihen / Event-Entnahmen */
   status?: 'open_loan' | 'partially_returned' | 'completed';
+  /** Nur bei Rückgaben: welchen Entnahmen was angerechnet wurde */
+  returnCredits?: ReturnCredit[];
   items: TransactionLineItem[];
   /** Wurde diese Buchung bereits mit der Cloud-Datenbank synchronisiert? */
   synced: boolean;

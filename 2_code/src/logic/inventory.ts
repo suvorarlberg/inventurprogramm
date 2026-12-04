@@ -3,6 +3,7 @@ import {
   CartEntry,
   InventoryItem,
   InventoryTransaction,
+  ReturnCredit,
   TransactionLineItem,
 } from '../types';
 import { LEGACY_DEMO_ITEM_IDS, LEGACY_DEMO_TX_IDS } from '../data/defaultData';
@@ -207,6 +208,7 @@ export function applyBooking(
     for (const li of lineItems) remainingCredit[li.itemId] = Math.abs(li.quantityChange);
   }
 
+  const credits: ReturnCredit[] = [];
   const updatedExistingTxs = [...transactions]
     .reverse()
     .map((tx) => {
@@ -224,6 +226,16 @@ export function applyBooking(
               )
             : line.returnedQuantity;
           const settled = line.settled || !find(line.itemId)?.isReturnable;
+          const credited = roundStock((returnedQuantity || 0) - (line.returnedQuantity || 0));
+          const newlySettled = settled && !line.settled;
+          if (credited > 0 || newlySettled) {
+            credits.push({
+              withdrawalId: tx.id,
+              itemId: line.itemId,
+              quantity: Math.max(0, credited),
+              ...(newlySettled ? { settled: true } : {}),
+            });
+          }
           return {
             ...line,
             ...(returnedQuantity !== undefined ? { returnedQuantity } : {}),
@@ -245,6 +257,7 @@ export function applyBooking(
           const applied = roundStock(Math.min(openQty, toCredit));
           remainingCredit[line.itemId] = roundStock(toCredit - applied);
           touched = true;
+          credits.push({ withdrawalId: tx.id, itemId: line.itemId, quantity: applied });
           return { ...line, returnedQuantity: roundStock(alreadyRet + applied) };
         });
 
@@ -260,7 +273,12 @@ export function applyBooking(
 
   return {
     items: nextItems,
-    transactions: [...(lineItems.length > 0 ? [newTx] : []), ...updatedExistingTxs],
+    transactions: [
+      ...(lineItems.length > 0
+        ? [credits.length ? { ...newTx, returnCredits: credits } : newTx]
+        : []),
+      ...updatedExistingTxs,
+    ],
   };
 }
 
@@ -325,6 +343,32 @@ export function applyInventoryCount(
   return { items: nextItems, transactions: [invTx, ...state.transactions] };
 }
 
+/**
+ * Was eine Rückgabe den Entnahmen angerechnet hat. Ältere Rückgaben haben das nicht gespeichert:
+ * Dann gilt bei einer Rückgabe zu einer Entnahme genau diese, sonst die neuesten Entnahmen, bei
+ * denen dieser Artikel als zurück vermerkt ist.
+ */
+function creditsOfReturn(target: InventoryTransaction, transactions: InventoryTransaction[]) {
+  if (target.returnCredits) return target.returnCredits;
+  const credits: ReturnCredit[] = [];
+  for (const line of target.items) {
+    let rest = Math.abs(line.quantityChange);
+    const candidates = target.relatedTransactionId
+      ? transactions.filter((t) => t.id === target.relatedTransactionId)
+      : transactions.filter((t) => t.type === 'withdraw' && t.timestamp <= target.timestamp);
+    for (const tx of candidates) {
+      if (rest <= 0) break;
+      const wl = tx.items.find((l) => l.itemId === line.itemId);
+      const ret = wl?.returnedQuantity || 0;
+      if (!wl || ret <= 0) continue;
+      const take = roundStock(Math.min(ret, rest));
+      credits.push({ withdrawalId: tx.id, itemId: line.itemId, quantity: take });
+      rest = roundStock(rest - take);
+    }
+  }
+  return credits;
+}
+
 /** Buchung stornieren: Bestand zurückrechnen und Buchung entfernen */
 export function undoTransaction(
   state: InventoryState,
@@ -342,7 +386,38 @@ export function undoTransaction(
       updatedAt: now,
     };
   });
-  return { items, transactions: state.transactions.filter((t) => t.id !== txId) };
+
+  let transactions = state.transactions.filter((t) => t.id !== txId);
+
+  // Eine stornierte Rückgabe öffnet die Entnahmen wieder, denen sie angerechnet wurde
+  if (target.type === 'return') {
+    const credits = creditsOfReturn(target, transactions);
+    const find = itemLookup(state.items);
+    transactions = transactions.map((tx) => {
+      const mine = credits.filter((c) => c.withdrawalId === tx.id);
+      if (tx.type !== 'withdraw' || mine.length === 0) return tx;
+      const lines = tx.items.map((line) => {
+        const own = mine.filter((c) => c.itemId === line.itemId);
+        if (own.length === 0) return line;
+        const back = own.reduce((sum, c) => sum + c.quantity, 0);
+        const next = {
+          ...line,
+          returnedQuantity: roundStock(Math.max(0, (line.returnedQuantity || 0) - back)),
+        };
+        if (own.some((c) => c.settled)) delete next.settled;
+        return next;
+      });
+      const anything = lines.some((l) => (l.returnedQuantity || 0) > 0 || l.settled);
+      const reopened = { ...tx, items: lines, status: 'partially_returned' as const };
+      return {
+        ...reopened,
+        status: anything ? withdrawStatus(reopened, find) : ('open_loan' as const),
+        synced: false,
+      };
+    });
+  }
+
+  return { items, transactions };
 }
 
 /** Artikel anlegen oder ändern. Eine Kiste gibt ihren Stellplatz an ihren Inhalt weiter. */
