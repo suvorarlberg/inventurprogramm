@@ -49,7 +49,8 @@ export class ErrorBoundary extends Component<Props, State> {
             <div>
               <h1 className="text-xl font-bold text-fg">Anzeigefehler aufgetreten</h1>
               <p className="text-xs text-muted mt-2">
-                Die Daten konnten nicht geladen werden. Bitte versuche, die Seite neu zu laden oder den lokalen Speicher zu bereinigen.
+                Die Daten konnten nicht geladen werden. Bitte versuche, die Seite neu zu laden oder
+                den lokalen Speicher zu bereinigen.
               </p>
               {this.state.error?.message && (
                 <div className="mt-3 p-2.5 rounded-lg bg-page border border-line text-[11px] font-mono text-no break-all text-left">

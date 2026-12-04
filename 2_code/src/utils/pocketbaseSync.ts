@@ -202,15 +202,13 @@ async function upsertPocketBaseRecord(
   collectionName: string,
   pbId: string,
   data: Record<string, unknown>,
-  existingIds?: Set<string>
+  existingIds?: Set<string>,
 ): Promise<void> {
   if (existingIds) {
     if (existingIds.has(pbId)) {
       await client.collection(collectionName).update(pbId, data, { requestKey: null });
     } else {
-      await client
-        .collection(collectionName)
-        .create({ id: pbId, ...data }, { requestKey: null });
+      await client.collection(collectionName).create({ id: pbId, ...data }, { requestKey: null });
       existingIds.add(pbId);
     }
     return;
@@ -221,9 +219,7 @@ async function upsertPocketBaseRecord(
   } catch (err: unknown) {
     const status = (err as { status?: number })?.status;
     if (status === 404) {
-      await client
-        .collection(collectionName)
-        .create({ id: pbId, ...data }, { requestKey: null });
+      await client.collection(collectionName).create({ id: pbId, ...data }, { requestKey: null });
     } else {
       throw err;
     }
@@ -232,7 +228,7 @@ async function upsertPocketBaseRecord(
 
 export async function pushConfigToPocketBase(
   settings: AppSettings,
-  deletedCategoryIds: string[] = []
+  deletedCategoryIds: string[] = [],
 ): Promise<boolean> {
   const client = getPocketBaseClient(settings);
   if (!client || !navigator.onLine) return false;
@@ -265,7 +261,7 @@ export async function pushConfigToPocketBase(
 export async function pushToPocketBase(
   settings: AppSettings,
   items: InventoryItem[],
-  transactions: InventoryTransaction[]
+  transactions: InventoryTransaction[],
 ): Promise<boolean> {
   const client = getPocketBaseClient(settings);
   if (!client || !navigator.onLine) return false;
@@ -318,7 +314,7 @@ export async function pushToPocketBase(
       updated_at: now,
       payload: configPayload,
     },
-    existingItemIds
+    existingItemIds,
   );
 
   // 2. Neue oder geänderte Inventar-Artikel synchronisieren
@@ -348,9 +344,9 @@ export async function pushToPocketBase(
           updated_at: item.updatedAt || now,
           payload: item,
         },
-        existingItemIds
+        existingItemIds,
       );
-    })
+    }),
   );
 
   // 3. Ausstehende oder aktualisierte Buchungen synchronisieren
@@ -369,9 +365,9 @@ export async function pushToPocketBase(
           type: tx.type,
           payload: { ...tx, synced: true },
         },
-        existingTxIds
+        existingTxIds,
       );
-    })
+    }),
   );
 
   return true;
@@ -379,14 +375,12 @@ export async function pushToPocketBase(
 
 export async function deleteItemFromPocketBase(
   settings: AppSettings,
-  itemId: string
+  itemId: string,
 ): Promise<void> {
   const client = getPocketBaseClient(settings);
   if (!client || !navigator.onLine) return;
   try {
-    await client
-      .collection('keller_items')
-      .delete(toPocketBaseId(itemId), { requestKey: null });
+    await client.collection('keller_items').delete(toPocketBaseId(itemId), { requestKey: null });
   } catch {
     // Ignorieren, falls der Artikel noch nicht in PocketBase existierte
   }
@@ -394,7 +388,7 @@ export async function deleteItemFromPocketBase(
 
 export async function deleteTransactionFromPocketBase(
   settings: AppSettings,
-  txId: string
+  txId: string,
 ): Promise<void> {
   const client = getPocketBaseClient(settings);
   if (!client || !navigator.onLine) return;

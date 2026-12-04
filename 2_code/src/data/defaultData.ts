@@ -36,7 +36,8 @@ export function resolveMemberPermissions(
   adminCanDownloadApp = false,
 ): MemberPermissions {
   // Die Android-App ist vorerst stillgelegt und lässt sich auch für Admins ausblenden
-  if (account?.role === 'admin') return { ...ADMIN_FULL_PERMISSIONS, canDownloadApp: adminCanDownloadApp };
+  if (account?.role === 'admin')
+    return { ...ADMIN_FULL_PERMISSIONS, canDownloadApp: adminCanDownloadApp };
   return { ...DEFAULT_MEMBER_PERMISSIONS, ...(memberPermissions || {}) };
 }
 
@@ -136,7 +137,12 @@ export function buildMemberUsername(fullName: string): string {
 
   const words = cleaned
     .split(/\s+/)
-    .map((w) => w.replace(/[^a-z0-9-]+/g, '').replace(/-+/g, '-').replace(/^-|-$/g, ''))
+    .map((w) =>
+      w
+        .replace(/[^a-z0-9-]+/g, '')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, ''),
+    )
     .filter(Boolean);
 
   if (words.length === 0) {
@@ -177,7 +183,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
     import.meta.env.VITE_POCKETBASE_URL || 'https://api.keller.schuelerunion-vorarlberg.at',
   aiProvider: 'gemini',
   aiApiKey: '',
-  commonEvents: ['Sommerfest', 'Vereinsabend', 'Arbeitseinsatz', 'Vorstandssitzung', 'Turnier / Spieltag'],
+  commonEvents: [
+    'Sommerfest',
+    'Vereinsabend',
+    'Arbeitseinsatz',
+    'Vorstandssitzung',
+    'Turnier / Spieltag',
+  ],
   categories: CATEGORIES,
 };
 

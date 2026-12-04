@@ -87,12 +87,7 @@ export const App: React.FC = () => {
   const [scannedLocationCode, setScannedLocationCode] = useState<string | null>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      return (
-        params.get('loc') ||
-        params.get('location') ||
-        params.get('stellplatz') ||
-        null
-      );
+      return params.get('loc') || params.get('location') || params.get('stellplatz') || null;
     } catch {
       return null;
     }
@@ -101,12 +96,11 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-      const parsed = saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : { ...DEFAULT_SETTINGS };
+      const parsed = saved
+        ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) }
+        : { ...DEFAULT_SETTINGS };
 
-      if (
-        !parsed.pocketbaseUrl ||
-        String(parsed.pocketbaseUrl).includes('supabase.co')
-      ) {
+      if (!parsed.pocketbaseUrl || String(parsed.pocketbaseUrl).includes('supabase.co')) {
         parsed.pocketbaseUrl = DEFAULT_SETTINGS.pocketbaseUrl;
       }
       if (!Array.isArray(parsed.allowedMembers) || parsed.allowedMembers.length === 0) {
@@ -130,7 +124,13 @@ export const App: React.FC = () => {
       parsed.pocketbaseUrl = normalizePocketBaseUrl(parsed.pocketbaseUrl);
 
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(parsed));
-      if (urlDb || clubParam || params.get('loc') || params.get('location') || params.get('stellplatz')) {
+      if (
+        urlDb ||
+        clubParam ||
+        params.get('loc') ||
+        params.get('location') ||
+        params.get('stellplatz')
+      ) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
 
@@ -156,7 +156,11 @@ export const App: React.FC = () => {
       const saved = localStorage.getItem(STORAGE_KEYS.ITEMS);
       const parsed: InventoryItem[] = saved ? JSON.parse(saved) : DEFAULT_ITEMS;
       return parsed.filter(
-        (i) => i && typeof i.id === 'string' && !i.id.startsWith('__') && !LEGACY_DEMO_ITEM_IDS.has(i.id)
+        (i) =>
+          i &&
+          typeof i.id === 'string' &&
+          !i.id.startsWith('__') &&
+          !LEGACY_DEMO_ITEM_IDS.has(i.id),
       );
     } catch {
       return DEFAULT_ITEMS;
@@ -200,10 +204,7 @@ export const App: React.FC = () => {
 
   const hasCloudConfig = Boolean(settings.pocketbaseUrl?.trim());
 
-  const unsyncedCount = useMemo(
-    () => transactions.filter((t) => !t.synced).length,
-    [transactions]
-  );
+  const unsyncedCount = useMemo(() => transactions.filter((t) => !t.synced).length, [transactions]);
 
   // Cloud-Synchronisation (Push ausstehender Offline-Buchungen + Pull des aktuellen Bestands)
   const syncWithCloud = useCallback(
@@ -228,11 +229,13 @@ export const App: React.FC = () => {
         const remote = await pullFromPocketBase(currentSettings);
         if (remote) {
           const cleanRemoteItems = remote.items.filter(
-            (i) => i && typeof i.id === 'string' && !i.id.startsWith('__') && !LEGACY_DEMO_ITEM_IDS.has(i.id)
+            (i) =>
+              i &&
+              typeof i.id === 'string' &&
+              !i.id.startsWith('__') &&
+              !LEGACY_DEMO_ITEM_IDS.has(i.id),
           );
-          const cleanRemoteTxs = remote.transactions.filter(
-            (t) => !LEGACY_DEMO_TX_IDS.has(t.id)
-          );
+          const cleanRemoteTxs = remote.transactions.filter((t) => !LEGACY_DEMO_TX_IDS.has(t.id));
 
           setItems(cleanRemoteItems);
           setTransactions(cleanRemoteTxs);
@@ -293,20 +296,25 @@ export const App: React.FC = () => {
             }
             for (const lp of localProjects) {
               const existing = mergedProjectsMap.get(lp.id);
-              if (!existing || new Date(lp.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
+              if (
+                !existing ||
+                new Date(lp.updatedAt).getTime() > new Date(existing.updatedAt).getTime()
+              ) {
                 if (!remote.config.projectLists) {
                   mergedProjectsMap.set(lp.id, lp);
                 }
               }
             }
-            const nextProjectLists = remote.config.projectLists !== undefined
-              ? remoteProjects
-              : Array.from(mergedProjectsMap.values());
+            const nextProjectLists =
+              remote.config.projectLists !== undefined
+                ? remoteProjects
+                : Array.from(mergedProjectsMap.values());
 
             const updatedSettings: AppSettings = {
               ...currentSettings,
               clubName: remote.config.clubName || currentSettings.clubName,
-              memberPermissions: remote.config.memberPermissions ?? currentSettings.memberPermissions,
+              memberPermissions:
+                remote.config.memberPermissions ?? currentSettings.memberPermissions,
               adminCanDownloadApp:
                 remote.config.adminCanDownloadApp ?? currentSettings.adminCanDownloadApp,
               allowedMembers: nextAllowedMembers,
@@ -333,7 +341,7 @@ export const App: React.FC = () => {
         setIsSyncing(false);
       }
     },
-    [items, transactions, settings]
+    [items, transactions, settings],
   );
 
   // Online / Offline Listener + automatischer Sync beim Verlassen des Kellers + Live-Sync alle 15s
@@ -393,11 +401,11 @@ export const App: React.FC = () => {
       for (const line of tx.items) {
         const rem = Math.max(
           0,
-          roundStock(Math.abs(line.quantityChange) - (line.returnedQuantity || 0))
+          roundStock(Math.abs(line.quantityChange) - (line.returnedQuantity || 0)),
         );
         if (rem > 0) {
           openBorrowedByItem[line.itemId] = roundStock(
-            (openBorrowedByItem[line.itemId] || 0) + rem
+            (openBorrowedByItem[line.itemId] || 0) + rem,
           );
         }
       }
@@ -436,8 +444,8 @@ export const App: React.FC = () => {
         entry.unit.toLowerCase() === item.subUnit.toLowerCase()
           ? roundStock(deltaPrimary * item.subUnitsPerUnit)
           : params.mode === 'withdraw' || params.mode === 'return'
-          ? deltaPrimary
-          : entry.amount;
+            ? deltaPrimary
+            : entry.amount;
 
       lineItems.push({
         itemId: item.id,
@@ -493,8 +501,8 @@ export const App: React.FC = () => {
               returnedQuantity: roundStock(
                 Math.min(
                   Math.abs(line.quantityChange),
-                  (line.returnedQuantity || 0) + Math.abs(retEntry.quantityChange)
-                )
+                  (line.returnedQuantity || 0) + Math.abs(retEntry.quantityChange),
+                ),
               ),
             };
           });
@@ -532,7 +540,7 @@ export const App: React.FC = () => {
 
           if (touched) {
             const allReturned = updatedLines.every(
-              (l) => (l.returnedQuantity || 0) >= Math.abs(l.quantityChange) - 0.0001
+              (l) => (l.returnedQuantity || 0) >= Math.abs(l.quantityChange) - 0.0001,
             );
             return {
               ...tx,
@@ -549,10 +557,7 @@ export const App: React.FC = () => {
       })
       .reverse();
 
-    const nextTransactions = [
-      ...(lineItems.length > 0 ? [newTx] : []),
-      ...updatedExistingTxs,
-    ];
+    const nextTransactions = [...(lineItems.length > 0 ? [newTx] : []), ...updatedExistingTxs];
 
     setItems(nextItems);
     setTransactions(nextTransactions);
@@ -572,7 +577,7 @@ export const App: React.FC = () => {
   function handleSaveInitialInventory(
     updatedQuantities: Record<string, number>,
     note?: string,
-    updatedExpiries?: Record<string, string | undefined>
+    updatedExpiries?: Record<string, string | undefined>,
   ) {
     const now = new Date().toISOString();
     const changedLines: TransactionLineItem[] = [];
@@ -665,9 +670,7 @@ export const App: React.FC = () => {
 
   function handleUpsertItem(item: InventoryItem) {
     const now = new Date().toISOString();
-    const parentObj = item.parentItemId
-      ? items.find((p) => p.id === item.parentItemId)
-      : undefined;
+    const parentObj = item.parentItemId ? items.find((p) => p.id === item.parentItemId) : undefined;
     const resolvedLocation = parentObj ? parentObj.location || item.location : item.location;
     const finalItem: InventoryItem = {
       ...item,
@@ -687,7 +690,7 @@ export const App: React.FC = () => {
             location: finalItem.location,
             updatedAt: now,
           }
-        : i
+        : i,
     );
 
     setItems(nextItems);
@@ -705,7 +708,7 @@ export const App: React.FC = () => {
             expiryDate: expiryDate ? expiryDate : undefined,
             updatedAt: now,
           }
-        : i
+        : i,
     );
     setItems(nextItems);
     if (hasCloudConfig && navigator.onLine) {
@@ -730,13 +733,15 @@ export const App: React.FC = () => {
 
     // Aktualisiere den Stellplatz sowohl für die ausgewählten Artikel/Kisten als auch für alle Unterartikel in denselben Kisten
     const nextItems = items.map((i) =>
-      targetIds.has(i.id) || rootParentIds.has(i.id) || (i.parentItemId && rootParentIds.has(i.parentItemId))
+      targetIds.has(i.id) ||
+      rootParentIds.has(i.id) ||
+      (i.parentItemId && rootParentIds.has(i.parentItemId))
         ? {
             ...i,
             location: cleanLoc,
             updatedAt: now,
           }
-        : i
+        : i,
     );
     setItems(nextItems);
     if (hasCloudConfig && navigator.onLine) {
@@ -755,7 +760,9 @@ export const App: React.FC = () => {
       const parentObj = rawItem.parentItemId
         ? nextMap.get(rawItem.parentItemId) || items.find((p) => p.id === rawItem.parentItemId)
         : undefined;
-      const resolvedLocation = parentObj ? parentObj.location || rawItem.location : rawItem.location;
+      const resolvedLocation = parentObj
+        ? parentObj.location || rawItem.location
+        : rawItem.location;
       nextMap.set(rawItem.id, {
         ...rawItem,
         location: resolvedLocation,
@@ -809,7 +816,7 @@ export const App: React.FC = () => {
             location: parentItem ? parentItem.location || i.location : i.location,
             updatedAt: now,
           }
-        : i
+        : i,
     );
     setItems(nextItems);
     if (hasCloudConfig && navigator.onLine) {
@@ -822,9 +829,7 @@ export const App: React.FC = () => {
     const nextItems = items
       .filter((i) => i.id !== itemId)
       .map((i) =>
-        i.parentItemId === itemId
-          ? { ...i, parentItemId: undefined, updatedAt: now }
-          : i
+        i.parentItemId === itemId ? { ...i, parentItemId: undefined, updatedAt: now } : i,
       );
     setItems(nextItems);
     if (hasCloudConfig && navigator.onLine) {
@@ -836,7 +841,7 @@ export const App: React.FC = () => {
   function handleBulkImportItems(
     newItems: InventoryItem[],
     newCategories: CategoryInfo[],
-    summaryNote: string
+    summaryNote: string,
   ) {
     const nextSettings = { ...settings, categories: newCategories };
     setItems(newItems);
@@ -870,21 +875,16 @@ export const App: React.FC = () => {
     }
   }
 
-  const lowStockCount = useMemo(
-    () => items.filter((i) => i.quantity < i.minStock).length,
-    [items]
-  );
+  const lowStockCount = useMemo(() => items.filter((i) => i.quantity < i.minStock).length, [items]);
 
   const openLoansCount = useMemo(
-    () =>
-      transactions.filter((t) => t.type === 'withdraw' && t.status !== 'completed')
-        .length,
-    [transactions]
+    () => transactions.filter((t) => t.type === 'withdraw' && t.status !== 'completed').length,
+    [transactions],
   );
 
   const projectListsCount = useMemo(
     () => (settings.projectLists || []).length,
-    [settings.projectLists]
+    [settings.projectLists],
   );
 
   // Rechte kommen aus der Rolle: Admins dürfen alles, Mitglieder das, was in den Einstellungen steht
@@ -895,7 +895,7 @@ export const App: React.FC = () => {
         settings.memberPermissions,
         settings.adminCanDownloadApp,
       ),
-    [loggedInMember, settings.memberPermissions, settings.adminCanDownloadApp]
+    [loggedInMember, settings.memberPermissions, settings.adminCanDownloadApp],
   );
 
   const isCurrentUserAdmin = loggedInMember?.role === 'admin';
@@ -918,12 +918,9 @@ export const App: React.FC = () => {
           return;
         }
         setLoggedInMember((prev) =>
-          prev &&
-          prev.id === account.id &&
-          prev.role === account.role &&
-          prev.name === account.name
+          prev && prev.id === account.id && prev.role === account.role && prev.name === account.name
             ? prev
-            : account
+            : account,
         );
       });
     };
@@ -945,8 +942,8 @@ export const App: React.FC = () => {
       prev.map((it) =>
         it.id === itemId
           ? { ...it, openPackLevel: level, updatedAt: new Date().toISOString() }
-          : it
-      )
+          : it,
+      ),
     );
   }, []);
 
@@ -972,12 +969,7 @@ export const App: React.FC = () => {
     if (allowedTabs.length > 0 && !allowedTabs.includes(activeTab)) {
       setActiveTab(allowedTabs[0]);
     }
-  }, [
-    loggedInMember,
-    currentPermissions,
-    isCurrentUserAdmin,
-    activeTab,
-  ]);
+  }, [loggedInMember, currentPermissions, isCurrentUserAdmin, activeTab]);
 
   // Vor dem Eintritt in das Programm meldet man sich mit seinem Konto aus PocketBase an
   if (!loggedInMember) {
@@ -1118,7 +1110,6 @@ export const App: React.FC = () => {
           />
         </Modal>
       )}
-
     </div>
   );
 };

@@ -77,7 +77,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   const [theme, toggleTheme] = useTheme();
 
-  const tabs: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: React.ReactNode }[] = [];
+  const tabs: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: React.ReactNode }[] =
+    [];
   if (showBookingTab) {
     tabs.push({
       id: 'booking',
@@ -144,13 +145,20 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-30 border-b border-line bg-panel no-print">
       <div className="mx-auto flex max-w-5xl flex-col gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-1">
-          <img src={suLogo} alt="" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-1" />
+          <img
+            src={suLogo}
+            alt=""
+            className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-1"
+          />
           <div className="ml-1.5 flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-base font-semibold leading-tight sm:text-[17px]">Inventurprogramm</span>
+            <span className="truncate text-base font-semibold leading-tight sm:text-[17px]">
+              Inventurprogramm
+            </span>
             <span className="truncate text-[13px] text-muted">
               {currentUserName}
-              {isCurrentUserAdmin && currentUserName.toLowerCase() !== 'admin' ? ' (Admin)' : ''} ·{' '}
-              {statusText}
+              {isCurrentUserAdmin && currentUserName.toLowerCase() !== 'admin'
+                ? ' (Admin)'
+                : ''} · {statusText}
             </span>
           </div>
 
@@ -183,7 +191,10 @@ export const Header: React.FC<HeaderProps> = ({
               title="Mit Cloud-Datenbank verbunden – Klicken zum Synchronisieren"
               aria-label="Jetzt synchronisieren"
             >
-              <RefreshCw className={`h-5 w-5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw
+                className={`h-5 w-5 ${isSyncing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
             </button>
           ) : (
             <button

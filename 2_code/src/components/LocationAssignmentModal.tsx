@@ -53,8 +53,8 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
         itemMatchesLocationSpot(item.location, spot) &&
         (!item.parentItemId ||
           !items.some(
-            (p) => p.id === item.parentItemId && itemMatchesLocationSpot(p.location, spot)
-          ))
+            (p) => p.id === item.parentItemId && itemMatchesLocationSpot(p.location, spot),
+          )),
     );
   }, [items, spot]);
 
@@ -77,7 +77,7 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
 
   function toggleSelectItem(id: string) {
     setSelectedItemIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   }
 
@@ -126,9 +126,7 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
                 <span className="font-mono font-bold text-sm sm:text-base px-2.5 py-0.5 rounded-lg bg-accent-500 text-on-accent">
                   {spot.code}
                 </span>
-                <span className="text-xs font-semibold text-fg">
-                  {spot.levelAndSpotText}
-                </span>
+                <span className="text-xs font-semibold text-fg">{spot.levelAndSpotText}</span>
               </div>
               <h3 className="font-bold text-fg text-sm sm:text-base mt-1">
                 {spot.shelfName} ({spot.shelfId})
@@ -185,7 +183,8 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
 
           {assignedItems.length === 0 ? (
             <div className="p-3.5 rounded-lg bg-page border border-line text-xs text-muted text-center">
-              Diesem Stellplatz ist noch kein Artikel zugewiesen. Tippe unten einfach auf die Artikel, die hier im Regal stehen!
+              Diesem Stellplatz ist noch kein Artikel zugewiesen. Tippe unten einfach auf die
+              Artikel, die hier im Regal stehen!
             </div>
           ) : (
             <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">

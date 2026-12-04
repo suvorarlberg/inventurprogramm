@@ -119,7 +119,7 @@ export function getShelfDefinition(shelfId: string): ShelfDefinition | undefined
 export function createStorageLocationSpot(
   shelf: ShelfDefinition,
   level: number,
-  spot: number
+  spot: number,
 ): StorageLocationSpot {
   const spotPadded = formatSpotNumber(spot);
   const code = buildLocationCode(shelf.id, level, spot);
@@ -153,7 +153,7 @@ export function getAllPreplannedLocations(): StorageLocationSpot[] {
 export const ALL_PREPLANNED_LOCATIONS: StorageLocationSpot[] = getAllPreplannedLocations();
 
 const LOCATION_BY_CODE_MAP = new Map<string, StorageLocationSpot>(
-  ALL_PREPLANNED_LOCATIONS.map((loc) => [loc.code.toUpperCase(), loc])
+  ALL_PREPLANNED_LOCATIONS.map((loc) => [loc.code.toUpperCase(), loc]),
 );
 
 /**
@@ -173,13 +173,19 @@ export function buildDefaultPrintCountsMap(): Record<string, number> {
  * Erkennt einen Stellplatz aus einem gescannten QR-Code-Text, einer URL (?loc=GER-E0-P01)
  * oder einem bestehenden Lagerort-Text (z. B. "GER-E0-P01 • Getränke- und Essensregal...").
  */
-export function parseStorageLocationInput(rawInput: string | undefined | null): StorageLocationSpot | null {
+export function parseStorageLocationInput(
+  rawInput: string | undefined | null,
+): StorageLocationSpot | null {
   if (!rawInput) return null;
   let candidate = rawInput.trim();
   if (!candidate) return null;
 
   // 1. Falls eine URL gescannt wurde, Parameter `loc` oder `location` extrahieren
-  if (candidate.startsWith('http://') || candidate.startsWith('https://') || candidate.includes('?loc=')) {
+  if (
+    candidate.startsWith('http://') ||
+    candidate.startsWith('https://') ||
+    candidate.includes('?loc=')
+  ) {
     try {
       const urlStr = candidate.startsWith('http')
         ? candidate
@@ -206,7 +212,8 @@ export function parseStorageLocationInput(rawInput: string | undefined | null): 
 
   // 3. Flexibles Regex-Matching für Formate wie:
   //    "GER-E0-P01", "GER-E0-P1", "GER-0-01", "GER-0-1", "GER E0 P1"
-  const regex = /\b(GER|TMR|TSR|MR)[\s\-_/:]*(?:E|EBENE\s*)?([0-3])[\s\-_/:]*(?:P|PLATZ\s*)?([0-9]{1,2})\b/i;
+  const regex =
+    /\b(GER|TMR|TSR|MR)[\s\-_/:]*(?:E|EBENE\s*)?([0-3])[\s\-_/:]*(?:P|PLATZ\s*)?([0-9]{1,2})\b/i;
   const match = candidate.match(regex);
   if (match) {
     const shelfId = match[1].toUpperCase() as ShelfId;
@@ -226,7 +233,7 @@ export function parseStorageLocationInput(rawInput: string | undefined | null): 
  */
 export function itemMatchesLocationSpot(
   itemLocation: string | undefined,
-  spot: StorageLocationSpot
+  spot: StorageLocationSpot,
 ): boolean {
   if (!itemLocation) return false;
   const parsed = parseStorageLocationInput(itemLocation);
@@ -245,7 +252,7 @@ export function itemMatchesLocationSpot(
 export function buildLocationQrPayload(
   settings: AppSettings,
   spotCode: string,
-  mode: 'url' | 'short_code' = 'url'
+  mode: 'url' | 'short_code' = 'url',
 ): string {
   if (mode === 'short_code') {
     return spotCode;
@@ -260,8 +267,8 @@ export function buildLocationQrPayload(
   const baseUrl = isNativeOrLocal
     ? PUBLIC_APP_URL
     : typeof window !== 'undefined'
-    ? window.location.origin + window.location.pathname
-    : PUBLIC_APP_URL;
+      ? window.location.origin + window.location.pathname
+      : PUBLIC_APP_URL;
 
   const params = new URLSearchParams();
   params.set('loc', spotCode);

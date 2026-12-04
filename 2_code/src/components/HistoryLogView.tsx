@@ -87,7 +87,8 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
               <span>Buchungs-Logbuch & Offene Event-Entnahmen</span>
             </h2>
             <p className="text-xs text-muted">
-              Alle Entnahmen, Rückgaben und Einkäufe im Überblick. Von hier kannst du direkt Reste nach einem Event zurückbuchen.
+              Alle Entnahmen, Rückgaben und Einkäufe im Überblick. Von hier kannst du direkt Reste
+              nach einem Event zurückbuchen.
             </p>
           </div>
         </div>
@@ -201,9 +202,7 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
                       key={`${tx.id}-${i}`}
                       className="flex items-center justify-between px-3 py-2 rounded-lg bg-page border border-line text-xs"
                     >
-                      <span className="text-fg font-medium truncate pr-2">
-                        {line.itemName}
-                      </span>
+                      <span className="text-fg font-medium truncate pr-2">{line.itemName}</span>
                       <span
                         className={`font-bold whitespace-nowrap ${
                           line.quantityChange < 0 ? 'text-no' : 'text-ok'
@@ -238,7 +237,7 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
                     onClick={() => {
                       if (
                         window.confirm(
-                          'Möchtest du diese Buchung wirklich rückgängig machen? Die Bestände werden entsprechend zurückgerechnet.'
+                          'Möchtest du diese Buchung wirklich rückgängig machen? Die Bestände werden entsprechend zurückgerechnet.',
                         )
                       ) {
                         onUndoTransaction(tx.id);

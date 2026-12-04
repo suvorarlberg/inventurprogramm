@@ -100,7 +100,10 @@ export function formatGermanNumber(num: number): string {
  * Beispiel bei Kiste (20 Flaschen) und quantity = 4.5 -> "4 Kisten + 10 Flaschen"
  * Beispiel bei Rolle und quantity = 1.5 -> "1,5 Rollen"
  */
-export function formatStockDisplay(item: InventoryItem, quantity: number = item?.quantity ?? 0): {
+export function formatStockDisplay(
+  item: InventoryItem,
+  quantity: number = item?.quantity ?? 0,
+): {
   primaryText: string;
   secondaryText?: string;
 } {
@@ -113,9 +116,7 @@ export function formatStockDisplay(item: InventoryItem, quantity: number = item?
     const openStatus = item.openPackLevel ? SPICE_FILL_CONFIG[item.openPackLevel] : null;
     return {
       primaryText: `${fullPacks} ${pluralizeUnit(primaryUnit, fullPacks)} Vorrat`,
-      secondaryText: openStatus
-        ? `Anbruch: ${openStatus.short}`
-        : 'Anbruch: Keine Angabe',
+      secondaryText: openStatus ? `Anbruch: ${openStatus.short}` : 'Anbruch: Keine Angabe',
     };
   }
 
@@ -155,7 +156,7 @@ export function formatStockDisplay(item: InventoryItem, quantity: number = item?
 export function toPrimaryUnitQuantity(
   item: InventoryItem,
   enteredAmount: number,
-  enteredUnit: string
+  enteredUnit: string,
 ): number {
   if (
     item.subUnit &&
@@ -248,7 +249,7 @@ export type ExpiryStatus = 'expired' | 'warning' | 'ok' | null;
 export function getExpiryStatus(
   expiryDate?: string | null,
   thresholdDays: number = 30,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
 ): ExpiryStatus {
   const target = parseDateOnly(expiryDate);
   if (!target) return null;
@@ -267,7 +268,7 @@ export function getExpiryStatus(
  */
 export function getDaysUntilExpiry(
   expiryDate?: string | null,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
 ): number | null {
   const target = parseDateOnly(expiryDate);
   if (!target) return null;
@@ -287,4 +288,3 @@ export function formatExpiryDate(expiryDate?: string | null): string {
   const year = d.getFullYear();
   return `${day}.${month}.${year}`;
 }
-

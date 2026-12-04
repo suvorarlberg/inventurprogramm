@@ -167,10 +167,12 @@ export async function loginServerAdmin(
   const client = new PocketBase(getMaintenanceServerUrl(), new BaseAuthStore());
   client.autoCancellation(false);
   try {
-    const { record } = await client.collection('users').authWithPassword(toServerEmail(username), password, {
-      requestKey: null,
-      headers: code ? { 'X-SiP-2FA': code.trim() } : {},
-    });
+    const { record } = await client
+      .collection('users')
+      .authWithPassword(toServerEmail(username), password, {
+        requestKey: null,
+        headers: code ? { 'X-SiP-2FA': code.trim() } : {},
+      });
     if (record.role !== 'admin' || record.isDisabled) {
       client.authStore.clear();
       return { errorReason: 'Dafür brauchst du ein Admin-Konto.' };
@@ -188,7 +190,9 @@ export async function loginServerAdmin(
     }
     const status = errorStatus(err);
     if (status === 0 || status >= 500) {
-      return { errorReason: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.' };
+      return {
+        errorReason: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      };
     }
     if (status === 429) {
       return { errorReason: 'Zu viele Anmeldeversuche. Bitte warte kurz und versuche es erneut.' };
@@ -215,7 +219,8 @@ export async function saveMaintenance(
     publish(state);
     return { ok: true, state };
   } catch (err) {
-    if (responseField(err, 'kellerMaintenance') === 'password') return { ok: false, error: 'password' };
+    if (responseField(err, 'kellerMaintenance') === 'password')
+      return { ok: false, error: 'password' };
     const status = errorStatus(err);
     if (status === 401 || status === 403) return { ok: false, error: 'forbidden' };
     if (status === 404) return { ok: false, error: 'missing' };

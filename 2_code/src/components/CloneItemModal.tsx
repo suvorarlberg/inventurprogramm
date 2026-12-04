@@ -14,13 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import {
-  CategoryId,
-  CategoryInfo,
-  InventoryItem,
-  SpiceFillLevel,
-  UnitProfile,
-} from '../types';
+import { CategoryId, CategoryInfo, InventoryItem, SpiceFillLevel, UnitProfile } from '../types';
 import {
   formatGermanNumber,
   formatStockDisplay,
@@ -98,7 +92,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
     setExpiryDate(sourceItem.expiryDate || '');
     setMinStock(formatGermanNumber(sourceItem.minStock));
     setTargetStock(
-      sourceItem.targetStock !== undefined ? formatGermanNumber(sourceItem.targetStock) : ''
+      sourceItem.targetStock !== undefined ? formatGermanNumber(sourceItem.targetStock) : '',
     );
     setSubUnit(sourceItem.subUnit || '');
     setSubUnitsPerUnit(sourceItem.subUnitsPerUnit ? String(sourceItem.subUnitsPerUnit) : '');
@@ -119,7 +113,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
         minStock: formatGermanNumber(sub.minStock),
         expiryDate: sub.expiryDate || '',
         included: true, // Standardmäßig aktiviert!
-      }))
+      })),
     );
   }, [sourceItem, items]);
 
@@ -127,15 +121,13 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
 
   // Prüfen, ob der eingegebene Name bereits im Bestand existiert
   const nameAlreadyExists = items.some(
-    (i) => i.name.trim().toLowerCase() === name.trim().toLowerCase()
+    (i) => i.name.trim().toLowerCase() === name.trim().toLowerCase(),
   );
 
   const activeSubCount = subDrafts.filter((s) => s.included).length;
 
   function toggleSubItem(id: string) {
-    setSubDrafts((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, included: !s.included } : s))
-    );
+    setSubDrafts((prev) => prev.map((s) => (s.id === id ? { ...s, included: !s.included } : s)));
   }
 
   function handleSelectAllSubs(selectAll: boolean) {
@@ -145,11 +137,9 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
   function handleUpdateSubField(
     id: string,
     field: keyof ClonedSubItemDraft,
-    val: string | boolean
+    val: string | boolean,
   ) {
-    setSubDrafts((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, [field]: val } : s))
-    );
+    setSubDrafts((prev) => prev.map((s) => (s.id === id ? { ...s, [field]: val } : s)));
   }
 
   function handleAddExtraSub() {
@@ -222,7 +212,8 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
         const subQty = roundStock(Math.max(0, parseFloat(s.quantity.replace(',', '.')) || 0));
         const subMin = roundStock(Math.max(0, parseFloat(s.minStock.replace(',', '.')) || 0));
         const subCat = categories.find((c) => c.id === s.category);
-        const subFirstWord = s.name.trim().toLowerCase().split(/\s+/)[0] || s.name.trim().toLowerCase();
+        const subFirstWord =
+          s.name.trim().toLowerCase().split(/\s+/)[0] || s.name.trim().toLowerCase();
 
         return {
           id: `item-${Date.now()}-sub-${idx}-${Math.random().toString(36).slice(2, 7)}`,
@@ -272,8 +263,8 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                 )}
               </h3>
               <p className="text-xs text-muted">
-                Vorlage: <strong className="text-fg">„{sourceItem.name}“</strong>{' '}
-                • Alle Eigenschaften können vor dem Anlegen beliebig bearbeitet werden.
+                Vorlage: <strong className="text-fg">„{sourceItem.name}“</strong> • Alle
+                Eigenschaften können vor dem Anlegen beliebig bearbeitet werden.
               </p>
             </div>
           </div>
@@ -611,9 +602,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                             <input
                               type="text"
                               value={sub.name}
-                              onChange={(e) =>
-                                handleUpdateSubField(sub.id, 'name', e.target.value)
-                              }
+                              onChange={(e) => handleUpdateSubField(sub.id, 'name', e.target.value)}
                               placeholder="Unterartikel Name"
                               className="w-full px-2.5 py-1.5 rounded-lg bg-page border border-control text-xs text-fg focus:outline-none focus:border-warn"
                             />
@@ -635,9 +624,7 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
                             <input
                               type="text"
                               value={sub.unit}
-                              onChange={(e) =>
-                                handleUpdateSubField(sub.id, 'unit', e.target.value)
-                              }
+                              onChange={(e) => handleUpdateSubField(sub.id, 'unit', e.target.value)}
                               placeholder="Einheit"
                               className="w-full px-2 py-1.5 rounded-lg bg-page border border-control text-xs text-fg"
                             />

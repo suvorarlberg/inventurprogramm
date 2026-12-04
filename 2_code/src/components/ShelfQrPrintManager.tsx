@@ -29,7 +29,11 @@ interface ShelfQrPrintManagerProps {
   settings: AppSettings;
   onOpenSpotModal: (spot: StorageLocationSpot) => void;
   onOpenScannerModal: () => void;
-  onPrintLabels: (spotsToPrint: StorageLocationSpot[], labelSize: LabelSizeOption, qrMode: 'url' | 'short_code') => void;
+  onPrintLabels: (
+    spotsToPrint: StorageLocationSpot[],
+    labelSize: LabelSizeOption,
+    qrMode: 'url' | 'short_code',
+  ) => void;
 }
 
 export type LabelSizeOption = 'compact_4col' | 'standard_3col' | 'medium_3col';
@@ -120,7 +124,11 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
               <span>Stellplatz-QR-Codes zum Ausschneiden & Zuweisen</span>
             </h3>
             <p className="text-xs text-muted mt-1">
-              Alle 4 Regale (<strong>GER</strong>, <strong>TMR</strong>, <strong>TSR</strong>, <strong>MR</strong>) haben die Ebenen <strong>0, 1, 2, 3</strong> und bis zu <strong>20 Stellplätze pro Ebene</strong> auf Vorrat. Drucke dir die kompakten Etiketten daheim aus, bringe sie am Regal an und verknüpfe sie per Scan oder Klick mit deinen Artikeln!
+              Alle 4 Regale (<strong>GER</strong>, <strong>TMR</strong>, <strong>TSR</strong>,{' '}
+              <strong>MR</strong>) haben die Ebenen <strong>0, 1, 2, 3</strong> und bis zu{' '}
+              <strong>20 Stellplätze pro Ebene</strong> auf Vorrat. Drucke dir die kompakten
+              Etiketten daheim aus, bringe sie am Regal an und verknüpfe sie per Scan oder Klick mit
+              deinen Artikeln!
             </p>
           </div>
 
@@ -183,7 +191,7 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
             {SHELF_DEFINITIONS.map((shelf) => {
               const shelfTotal = shelf.levels.reduce(
                 (acc, lvl) => acc + (countsByShelfLevel[`${shelf.id}-E${lvl}`] ?? 0),
-                0
+                0,
               );
               return (
                 <div
@@ -197,9 +205,7 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
                       </span>
                       <span className="font-bold text-sm text-fg">{shelf.name}</span>
                     </div>
-                    <span className="text-xs font-semibold text-muted">
-                      {shelfTotal} Etiketten
-                    </span>
+                    <span className="text-xs font-semibold text-muted">{shelfTotal} Etiketten</span>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -211,9 +217,7 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
                           key={key}
                           className="p-2 rounded-lg bg-panel border border-line flex flex-col items-center gap-1"
                         >
-                          <span className="text-[11px] font-semibold text-fg">
-                            Ebene {lvl}
-                          </span>
+                          <span className="text-[11px] font-semibold text-fg">Ebene {lvl}</span>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
@@ -283,7 +287,9 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
               onChange={(e) => setSelectedShelfFilter(e.target.value)}
               className="w-full px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg"
             >
-              <option value="ALL">Alle 4 Regale gemeinsam ({activeSpotsToPrint.length} Codes)</option>
+              <option value="ALL">
+                Alle 4 Regale gemeinsam ({activeSpotsToPrint.length} Codes)
+              </option>
               {SHELF_DEFINITIONS.map((s) => (
                 <option key={s.id} value={s.id}>
                   Nur {s.name} ({s.id})
@@ -293,17 +299,13 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-fg mb-1">
-              QR-Code Inhalt
-            </label>
+            <label className="block text-xs font-semibold text-fg mb-1">QR-Code Inhalt</label>
             <select
               value={qrMode}
               onChange={(e) => setQrMode(e.target.value as 'url' | 'short_code')}
               className="w-full px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg"
             >
-              <option value="url">
-                Direkt-Link (Handykamera öffnet sofort App + Stellplatz)
-              </option>
+              <option value="url">Direkt-Link (Handykamera öffnet sofort App + Stellplatz)</option>
               <option value="short_code">
                 Kompakt-Code (grobes Muster für winzige Etiketten, In-App-Scan)
               </option>
@@ -318,12 +320,11 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
           <div>
             <h4 className="font-bold text-fg text-sm sm:text-base flex items-center gap-2">
               <Scissors className="w-4 h-4 text-fg" />
-              <span>
-                Vorschau der Ausschneide-Etiketten ({activeSpotsToPrint.length} Stück)
-              </span>
+              <span>Vorschau der Ausschneide-Etiketten ({activeSpotsToPrint.length} Stück)</span>
             </h4>
             <p className="text-xs text-muted">
-              Tipp: Klicke ein Etikett unten direkt an, um diesem Stellplatz sofort Artikel zuzuweisen!
+              Tipp: Klicke ein Etikett unten direkt an, um diesem Stellplatz sofort Artikel
+              zuzuweisen!
             </p>
           </div>
           <button
@@ -339,7 +340,8 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
 
         {activeSpotsToPrint.length === 0 ? (
           <div className="p-8 text-center text-xs text-muted bg-page rounded-lg border border-line">
-            Keine Stellplätze ausgewählt. Erhöhe oben die Anzahl bei Ebene 0–3 oder klicke auf „Standard (~52 QR-Codes)“.
+            Keine Stellplätze ausgewählt. Erhöhe oben die Anzahl bei Ebene 0–3 oder klicke auf
+            „Standard (~52 QR-Codes)“.
           </div>
         ) : (
           <div
@@ -351,7 +353,7 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
           >
             {activeSpotsToPrint.map((spot) => {
               const assignedItems = items.filter((it) =>
-                itemMatchesLocationSpot(it.location, spot)
+                itemMatchesLocationSpot(it.location, spot),
               );
               const qrPayload = buildLocationQrPayload(settings, spot.code, qrMode);
 
@@ -366,7 +368,9 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
                   <div className="shrink-0 bg-white p-0.5">
                     <QRCodeSVG
                       value={qrPayload}
-                      size={labelSize === 'compact_4col' ? 46 : labelSize === 'standard_3col' ? 54 : 64}
+                      size={
+                        labelSize === 'compact_4col' ? 46 : labelSize === 'standard_3col' ? 54 : 64
+                      }
                       level="M"
                     />
                   </div>

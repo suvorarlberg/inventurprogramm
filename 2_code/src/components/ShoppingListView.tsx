@@ -80,7 +80,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
         (s) =>
           `- ${formatGermanNumber(s.orderAmount)} ${pluralizeUnit(s.item.unit, s.orderAmount)} ${
             s.item.name
-          } (Aktuell: ${formatStockDisplay(s.item).primaryText})`
+          } (Aktuell: ${formatStockDisplay(s.item).primaryText})`,
       );
 
     const text = `Einkaufsliste Vereinskeller (${new Date().toLocaleDateString('de-DE')}):\n${lines.join('\n')}`;
@@ -129,7 +129,8 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
               <span>Mindestbestand-Warnung & Automatische Einkaufsliste</span>
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              Zeigt alle Artikel, die unter den Mindestbestand gefallen sind. Du kannst die Liste direkt für WhatsApp kopieren oder nach dem Einkauf mit 1 Klick einbuchen.
+              Zeigt alle Artikel, die unter den Mindestbestand gefallen sind. Du kannst die Liste
+              direkt für WhatsApp kopieren oder nach dem Einkauf mit 1 Klick einbuchen.
             </p>
           </div>
 
@@ -194,9 +195,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
               <div
                 key={item.id}
                 className={`p-4 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                  isCritical
-                    ? 'bg-panel border-warn'
-                    : 'bg-panel border-line'
+                  isCritical ? 'bg-panel border-warn' : 'bg-panel border-line'
                 }`}
               >
                 <div className="space-y-1">
@@ -232,33 +231,35 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
                           : `Unter Mindestbestand (${formatGermanNumber(item.minStock)} ${item.unit})`}
                       </span>
                     )}
-                    {item.expiryDate && (() => {
-                      const status = getExpiryStatus(item.expiryDate);
-                      const formatted = formatExpiryDate(item.expiryDate);
-                      const days = getDaysUntilExpiry(item.expiryDate);
-                      if (status === 'expired') {
+                    {item.expiryDate &&
+                      (() => {
+                        const status = getExpiryStatus(item.expiryDate);
+                        const formatted = formatExpiryDate(item.expiryDate);
+                        const days = getDaysUntilExpiry(item.expiryDate);
+                        if (status === 'expired') {
+                          return (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-no/20 text-no border border-no">
+                              <AlertTriangle className="w-3 h-3 text-no" />
+                              MHD abgelaufen ({formatted})
+                            </span>
+                          );
+                        }
+                        if (status === 'warning') {
+                          return (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
+                              <Clock className="w-3 h-3 text-warn" />
+                              MHD {days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} T.`} (
+                              {formatted})
+                            </span>
+                          );
+                        }
                         return (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-no/20 text-no border border-no">
-                            <AlertTriangle className="w-3 h-3 text-no" />
-                            MHD abgelaufen ({formatted})
+                          <span className="inline-flex items-center gap-1 text-[10px] text-fg px-2 py-0.5 rounded-full bg-panel border border-control">
+                            <Calendar className="w-3 h-3 text-muted" />
+                            MHD: {formatted}
                           </span>
                         );
-                      }
-                      if (status === 'warning') {
-                        return (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
-                            <Clock className="w-3 h-3 text-warn" />
-                            MHD {days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} T.`} ({formatted})
-                          </span>
-                        );
-                      }
-                      return (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-fg px-2 py-0.5 rounded-full bg-panel border border-control">
-                          <Calendar className="w-3 h-3 text-muted" />
-                          MHD: {formatted}
-                        </span>
-                      );
-                    })()}
+                      })()}
                   </div>
                   <p className="text-xs text-muted">
                     Aktuell im Keller: <strong className="text-no">{display.primaryText}</strong>

@@ -77,7 +77,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       setCameraError(null);
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setCameraError(
-          'Kamera-Zugriff wird in diesem Browser nicht unterstützt. Bitte wechsle oben auf „Regal-Auswahl“.'
+          'Kamera-Zugriff wird in diesem Browser nicht unterstützt. Bitte wechsle oben auf „Regal-Auswahl“.',
         );
         return;
       }
@@ -140,7 +140,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       } catch {
         if (!active) return;
         setCameraError(
-          'Kamera konnte nicht gestartet werden (Berechtigung verweigert oder keine Kamera gefunden). Du kannst den Stellplatz direkt über „Regal-Auswahl“ antippen.'
+          'Kamera konnte nicht gestartet werden (Berechtigung verweigert oder keine Kamera gefunden). Du kannst den Stellplatz direkt über „Regal-Auswahl“ antippen.',
         );
       }
     }
@@ -172,9 +172,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     e.preventDefault();
     const parsed = parseStorageLocationInput(manualCodeInput);
     if (!parsed) {
-      setManualError(
-        'Ungültiger Stellplatz-Code. Beispiel: GER-E0-P01, TMR-E2-P05 oder MR-1-3'
-      );
+      setManualError('Ungültiger Stellplatz-Code. Beispiel: GER-E0-P01, TMR-E2-P05 oder MR-1-3');
       return;
     }
     stopCamera();
@@ -222,9 +220,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             type="button"
             onClick={() => setMode('camera')}
             className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              mode === 'camera'
-                ? 'bg-accent-500 text-on-accent'
-                : 'text-fg hover:text-fg'
+              mode === 'camera' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
             }`}
           >
             <Camera className="w-4 h-4" />
@@ -234,9 +230,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             type="button"
             onClick={() => setMode('picker')}
             className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
-              mode === 'picker'
-                ? 'bg-accent-500 text-on-accent'
-                : 'text-fg hover:text-fg'
+              mode === 'picker' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
             }`}
           >
             <Grid className="w-4 h-4" />
@@ -263,12 +257,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               </div>
             ) : (
               <div className="relative rounded-lg overflow-hidden bg-black border border-control aspect-video flex items-center justify-center">
-                <video
-                  ref={videoRef}
-                  className="w-full h-full object-cover"
-                  muted
-                  playsInline
-                />
+                <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
                 <canvas ref={canvasRef} className="hidden" />
                 {/* Zielrahmen */}
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
@@ -368,11 +357,19 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             {/* Schritt 3: Stellplatz 1 bis 20 antippen */}
             <div>
               <label className="block text-xs font-semibold text-fg mb-1.5">
-                3. Stellplatz auf <span className="text-fg">{currentShelfDef.name} ({currentShelfDef.id}) • Ebene {selectedLevel}</span> antippen
+                3. Stellplatz auf{' '}
+                <span className="text-fg">
+                  {currentShelfDef.name} ({currentShelfDef.id}) • Ebene {selectedLevel}
+                </span>{' '}
+                antippen
               </label>
               <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
                 {Array.from({ length: MAX_SPOTS_PER_LEVEL }, (_, i) => i + 1).map((spotNum) => {
-                  const spotObj = createStorageLocationSpot(currentShelfDef, selectedLevel, spotNum);
+                  const spotObj = createStorageLocationSpot(
+                    currentShelfDef,
+                    selectedLevel,
+                    spotNum,
+                  );
                   const assignedCount = items.filter((it) => {
                     const parsed = parseStorageLocationInput(it.location);
                     return parsed?.code === spotObj.code;
@@ -391,16 +388,14 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                         isCurrent
                           ? 'bg-accent-500/25 border-ok text-ok'
                           : assignedCount > 0
-                          ? 'bg-page border-control hover:border-accent-500 text-fg'
-                          : 'bg-page border-line hover:border-control text-fg'
+                            ? 'bg-page border-control hover:border-accent-500 text-fg'
+                            : 'bg-page border-line hover:border-control text-fg'
                       }`}
                     >
                       <span className="font-mono font-bold text-xs text-fg">
                         Platz {formatSpotNumber(spotNum)}
                       </span>
-                      <span className="text-[10px] text-muted font-mono">
-                        {spotObj.code}
-                      </span>
+                      <span className="text-[10px] text-muted font-mono">{spotObj.code}</span>
                       {assignedCount > 0 && (
                         <span className="mt-0.5 text-[9px] px-1.5 py-0.2 rounded-full bg-accent-500/20 text-fg">
                           {assignedCount} Art.

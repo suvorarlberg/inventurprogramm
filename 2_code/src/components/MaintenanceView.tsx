@@ -37,7 +37,11 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
     if (isChecking) return;
     setIsChecking(true);
     setBypassError(null);
-    const result = await loginServerAdmin(bypassUser, bypassKey, needsCode ? bypassCode : undefined);
+    const result = await loginServerAdmin(
+      bypassUser,
+      bypassKey,
+      needsCode ? bypassCode : undefined,
+    );
     setIsChecking(false);
     setBypassCode('');
     if (result.client) {
