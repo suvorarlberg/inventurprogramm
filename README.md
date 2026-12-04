@@ -1,35 +1,47 @@
-# Vereinskeller – Inventur & Bestands-App (PWA)
+# Inventurprogramm (Vereinskeller)
 
-Niederschwelliges Inventur- und Bestandsprogramm für den Vereinskeller – optimiert für Smartphones (iOS & Android als installierbare Web-App) und PC, inklusive Offline-Modus für Keller ohne Empfang und Multi-Geräte-Synchronisation über PocketBase (`https://api.keller.schuelerunion-vorarlberg.at`).
+Inventur- und Bestandsprogramm für den Keller der Schülerunion Vorarlberg. Läuft als Web-App
+(PWA) auf Handy und PC und funktioniert auch im Keller ohne Empfang. Buchungen werden später mit
+dem PocketBase-Server abgeglichen.
 
-## Hauptfunktionen
+- App: https://keller.schuelerunion-vorarlberg.at
+- Server: https://api.keller.schuelerunion-vorarlberg.at (PocketBase 0.22, Dashboard unter `/_/`)
 
-- **Offener Buchungsbereich (ohne Login)**:
-  - **Entnehmen**, **Zurückgeben** (inkl. Event-/Rückgabe-Modus für übrig gebliebene Reste & Leihgeräte) und **Befüllen / Einkauf**.
-  - **Kategorisierte Klick-Liste (+/-)**: Schnelle Auswahl nach Kategorien, Unterstützung für Kisten + Einzelflaschen sowie angebrochene Einheiten (`+½`).
-  - **Intelligente Textblock-Erkennung**: Kopierte WhatsApp-Nachrichten oder Listen einfügen – Mengen, Einheiten und Artikel werden lokal & offline automatisch erkannt (optional zusätzlich per Gemini/OpenAI API).
-- **Logbuch & Automatische Einkaufsliste**:
-  - Transparente Historie aller Buchungen inkl. Storno-Funktion.
-  - Automatische Mindestbestand-Warnung, 1-Klick WhatsApp-Export und direkte Einbuchung erledigter Einkäufe.
-- **Passwortgeschützter Admin-Bereich (Standard-Passwort: `admin`)**:
-  - **Erstinventur-Schnellzählung** aller Artikel auf einer Seite.
-  - **Eigene Kategorien & Artikel verwalten** (Anlegen, Bearbeiten, Löschen).
-  - **CSV / Excel Import & Export** inkl. Mustervorlage (`1_resources/Vereinskeller_Erstinventur_Vorlage.csv`).
-  - **Multi-Geräte Cloud-Sync (PocketBase)** & druckbarer **Kellertür-QR-Code**, über den sich die Handys aller Vereinsmitglieder mit 1 Scan automatisch mit der Vereins-Datenbank verbinden.
+## Ordner
 
----
+| Ordner | Inhalt |
+| --- | --- |
+| `2_code/` | Die App: React 19, TypeScript, Vite, Tailwind. Android-Hülle über Capacitor in `2_code/android`. |
+| `server/` | Migrationen und Hooks für den PocketBase-Server. Anleitung in `server/README.md`. |
+| `1_resources/` | Vorlage für den CSV-Import der Erstinventur. |
+| `4_final/` | `Vereinskeller_Starten.command`: startet die App lokal am Mac per Doppelklick. |
 
-## Auf GitHub hochladen & für alle Geräte online stellen
+## Konten und Rechte
 
-Dieses Repository ist bereits fertig konfiguriert für **GitHub Pages** (`.github/workflows/deploy.yml`), **Vercel** (`vercel.json`) und **Netlify** (`netlify.toml`).
+- Anmelden geht nur mit einem Konto in der PocketBase-Collection `users`. Benutzername ist
+  `vorname.nachname`, intern `vorname.nachname@schuelerunion.at`.
+- Rollen: `admin` und `mitglied`. Admins legen Mitglieder in der App an (Admin → Mitglieder → Konten).
+  Admin-Konten legt nur der Superuser im Dashboard an.
+- Was Mitglieder dürfen, stellt ein Admin unter Admin → Mitglieder → Rechte ein.
+- Ohne Anmeldung gibt der Server keine Daten heraus.
 
-1. Lege auf [GitHub.com](https://github.com/new) ein neues leeres Repository an (z. B. `vereinskeller`).
-2. Verbinde dieses lokale Repository und lade es hoch:
-   ```bash
-   git remote add origin https://github.com/<DEIN-NUTZERNAME>/vereinskeller.git
-   git push -u origin main
-   ```
-3. **Kostenloses Hosting aktivieren**:
-   - **Option A (GitHub Pages)**: Gehe in deinem GitHub-Repository auf *Settings -> Pages* und wähle unter *Build and deployment -> Source* die Option **GitHub Actions**. Nach ca. 1 Minute ist deine App online!
-   - **Option B (Vercel / Netlify)**: Importiere das GitHub-Repository kostenlos auf [vercel.com](https://vercel.com) oder [netlify.com](https://netlify.com) – die Einstellungen aus `vercel.json` bzw. `netlify.toml` werden automatisch erkannt.
-# inventurprogramm
+## Lokal entwickeln
+
+Im Ordner `2_code`:
+
+```
+npm install        # einmalig
+npm run dev        # App unter http://localhost:5173
+npm test           # Tests
+npm run build      # Typprüfung und Produktions-Build nach dist/
+npm run format     # Code einheitlich formatieren
+```
+
+## Veröffentlichen
+
+Jeder Push nach `main` baut über GitHub Actions (`.github/workflows/deploy.yml`) die Web-App und
+die Android-App (`Vereinskeller.apk`) und stellt beides auf GitHub Pages. Den Ordner `dist` baut
+GitHub selbst, er gehört nicht ins Repository.
+
+Änderungen am Server (Ordner `server/`) gehen nicht automatisch online. Sie werden von Hand auf dem
+Server eingespielt, siehe `server/README.md`.
