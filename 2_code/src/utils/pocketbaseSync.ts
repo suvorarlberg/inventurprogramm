@@ -7,6 +7,7 @@ import {
   KellerlisteProject,
   MemberPermissions,
 } from '../types';
+import { planItemPush, ServerItemRow } from '../logic/syncPlan';
 
 export const CONFIG_ROW_ID = '__keller_config__';
 /** Öffentliche Adresse der Web-App (GitHub Pages) */
@@ -226,15 +227,22 @@ async function upsertPocketBaseRecord(
   }
 }
 
+/**
+ * Schreibt die gemeinsamen Einstellungen. Mit `onlyFields` werden nur diese Felder ersetzt und der
+ * Rest bleibt, wie er auf dem Server steht. So überschreibt z. B. ein Mitglied beim Speichern einer
+ * Kellerliste nicht die Rechte, die ein Admin inzwischen geändert hat.
+ */
 export async function pushConfigToPocketBase(
   settings: AppSettings,
   deletedCategoryIds: string[] = [],
+  onlyFields?: (keyof CloudConfigPayload)[],
 ): Promise<boolean> {
   const client = getPocketBaseClient(settings);
   if (!client || !navigator.onLine) return false;
 
   const now = new Date().toISOString();
-  const configPayload: CloudConfigPayload = {
+  const pbId = toPocketBaseId(CONFIG_ROW_ID);
+  const fullPayload: CloudConfigPayload = {
     clubName: settings.clubName,
     allowedMembers: settings.allowedMembers || [],
     memberPermissions: settings.memberPermissions,
@@ -246,7 +254,24 @@ export async function pushConfigToPocketBase(
     updatedAt: now,
   };
 
-  const pbId = toPocketBaseId(CONFIG_ROW_ID);
+  let configPayload = fullPayload;
+  if (onlyFields) {
+    let current: CloudConfigPayload | null = null;
+    try {
+      const row = await client.collection('keller_items').getOne(pbId, { requestKey: null });
+      current = parseJsonPayload<CloudConfigPayload>(row.payload);
+    } catch (err) {
+      // Gibt es noch keine Einstellungen auf dem Server, werden sie vollständig angelegt
+      if ((err as { status?: number })?.status !== 404) throw err;
+    }
+    if (current) {
+      configPayload = { ...current, updatedAt: now };
+      for (const field of onlyFields) {
+        (configPayload as unknown as Record<string, unknown>)[field] = fullPayload[field];
+      }
+    }
+  }
+
   await upsertPocketBaseRecord(client, 'keller_items', pbId, {
     name: CONFIG_ROW_ID,
     category: '__system__',
@@ -267,76 +292,55 @@ export async function pushToPocketBase(
   if (!client || !navigator.onLine) return false;
 
   const now = new Date().toISOString();
-  const configPayload: CloudConfigPayload = {
-    clubName: settings.clubName,
-    allowedMembers: settings.allowedMembers || [],
-    memberPermissions: settings.memberPermissions,
-    adminCanDownloadApp: settings.adminCanDownloadApp ?? false,
-    projectLists: settings.projectLists || [],
-    categories: settings.categories,
-    commonEvents: settings.commonEvents,
-    updatedAt: now,
-  };
 
+  // Ohne aktuellen Stand vom Server wird nichts hochgeladen, sonst könnten Buchungen doppelt zählen
   const [existingItemsRes, existingTxsRes] = await Promise.all([
     client
       .collection('keller_items')
-      .getFullList({ fields: 'id,quantity,updated_at', requestKey: null })
-      .catch(() => []),
-    client
-      .collection('keller_transactions')
-      .getFullList({ fields: 'id', requestKey: null })
-      .catch(() => []),
+      .getFullList({ fields: 'id,quantity,updated_at,payload', requestKey: null }),
+    client.collection('keller_transactions').getFullList({ fields: 'id', requestKey: null }),
   ]);
 
-  const existingItemsMap = new Map<string, { quantity?: number; updated_at?: string }>();
+  const serverRows = new Map<string, ServerItemRow>();
   const existingItemIds = new Set<string>();
   for (const r of existingItemsRes) {
     existingItemIds.add(r.id);
-    existingItemsMap.set(r.id, {
-      quantity: typeof r.quantity === 'number' ? r.quantity : Number(r.quantity),
-      updated_at: typeof r.updated_at === 'string' ? r.updated_at : undefined,
+    serverRows.set(r.id, {
+      quantity: typeof r.quantity === 'number' ? r.quantity : Number(r.quantity) || 0,
+      updatedAt: typeof r.updated_at === 'string' ? r.updated_at : undefined,
+      payload: parseJsonPayload<InventoryItem>(r.payload),
     });
   }
-
   const existingTxIds = new Set<string>(existingTxsRes.map((r) => r.id));
 
-  // 1. Config-Datensatz immer aktualisieren
-  const configPbId = toPocketBaseId(CONFIG_ROW_ID);
-  await upsertPocketBaseRecord(
-    client,
-    'keller_items',
-    configPbId,
-    {
-      name: CONFIG_ROW_ID,
-      category: '__system__',
-      quantity: 0,
-      updated_at: now,
-      payload: configPayload,
-    },
-    existingItemIds,
-  );
+  // Welche Artikel mit welchem Bestand hochgehen, rechnet planItemPush aus, bevor die neuen
+  // Buchungen auf dem Server sind. Die gemeinsamen Einstellungen schreibt nur pushConfigToPocketBase.
+  const itemsToSync = planItemPush(items, serverRows, transactions, existingTxIds, toPocketBaseId);
 
-  // 2. Neue oder geänderte Inventar-Artikel synchronisieren
-  const itemsToSync = items.filter((item) => {
-    const pbId = toPocketBaseId(item.id);
-    const existing = existingItemsMap.get(pbId);
-    if (!existing) return true;
-    const sameQty = existing.quantity === item.quantity;
-    const sameTime =
-      existing.updated_at &&
-      item.updatedAt &&
-      new Date(existing.updated_at).getTime() === new Date(item.updatedAt).getTime();
-    return !(sameQty && sameTime);
-  });
+  // 1. Zuerst die Buchungen. Scheitert danach ein Artikel, zählt die Buchung beim nächsten Mal
+  //    nicht doppelt.
+  const unsyncedTxs = transactions.filter((tx) => !tx.synced);
+  const txsToPush = unsyncedTxs.length > 0 ? unsyncedTxs : transactions.slice(0, 25);
 
   await Promise.all(
-    itemsToSync.map((item) => {
-      const pbId = toPocketBaseId(item.id);
-      return upsertPocketBaseRecord(
+    txsToPush.map((tx) =>
+      upsertPocketBaseRecord(
+        client,
+        'keller_transactions',
+        toPocketBaseId(tx.id),
+        { timestamp: tx.timestamp, type: tx.type, payload: { ...tx, synced: true } },
+        existingTxIds,
+      ),
+    ),
+  );
+
+  // 2. Dann die Artikel
+  await Promise.all(
+    itemsToSync.map((item) =>
+      upsertPocketBaseRecord(
         client,
         'keller_items',
-        pbId,
+        toPocketBaseId(item.id),
         {
           name: item.name,
           category: item.category,
@@ -345,29 +349,8 @@ export async function pushToPocketBase(
           payload: item,
         },
         existingItemIds,
-      );
-    }),
-  );
-
-  // 3. Ausstehende oder aktualisierte Buchungen synchronisieren
-  const unsyncedTxs = transactions.filter((tx) => !tx.synced);
-  const txsToPush = unsyncedTxs.length > 0 ? unsyncedTxs : transactions.slice(0, 25);
-
-  await Promise.all(
-    txsToPush.map((tx) => {
-      const pbId = toPocketBaseId(tx.id);
-      return upsertPocketBaseRecord(
-        client,
-        'keller_transactions',
-        pbId,
-        {
-          timestamp: tx.timestamp,
-          type: tx.type,
-          payload: { ...tx, synced: true },
-        },
-        existingTxIds,
-      );
-    }),
+      ),
+    ),
   );
 
   return true;
