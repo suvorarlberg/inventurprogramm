@@ -143,6 +143,7 @@ export const AdminSecurityTab: React.FC<{ s: AdminState }> = ({ s }) => {
                 allowedMembers: settings.allowedMembers,
                 memberPermissions: settings.memberPermissions,
                 adminCanDownloadApp: settings.adminCanDownloadApp,
+                memberOverrides: settings.memberOverrides,
                 projectLists: settings.projectLists || [],
               };
               onUpdateSettings(safeSettings);

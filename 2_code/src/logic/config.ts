@@ -68,6 +68,7 @@ export function mergeRemoteConfig(
       clubName: remote.clubName || current.clubName,
       memberPermissions: remote.memberPermissions ?? current.memberPermissions,
       adminCanDownloadApp: remote.adminCanDownloadApp ?? current.adminCanDownloadApp,
+      memberOverrides: remote.memberOverrides ?? current.memberOverrides,
       allowedMembers: remote.allowedMembers?.length
         ? remote.allowedMembers
         : current.allowedMembers || DEFAULT_ALLOWED_MEMBERS,

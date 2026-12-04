@@ -95,8 +95,14 @@ export const App: React.FC = () => {
         loggedInMember,
         settings.memberPermissions,
         settings.adminCanDownloadApp,
+        settings.memberOverrides,
       ),
-    [loggedInMember, settings.memberPermissions, settings.adminCanDownloadApp],
+    [
+      loggedInMember,
+      settings.memberPermissions,
+      settings.adminCanDownloadApp,
+      settings.memberOverrides,
+    ],
   );
   const isCurrentUserAdmin = loggedInMember?.role === 'admin';
   const handleLogout = session.logout;

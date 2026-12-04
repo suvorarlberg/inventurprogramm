@@ -31,14 +31,16 @@ export const ADMIN_FULL_PERMISSIONS: MemberPermissions = {
 
 /** Rechte eines Kontos: Admins dürfen alles, Mitglieder das, was der Admin für die Rolle festlegt. */
 export function resolveMemberPermissions(
-  account?: Pick<MemberAccount, 'role'> | null,
+  account?: (Pick<MemberAccount, 'role'> & { id?: string }) | null,
   memberPermissions?: Partial<MemberPermissions>,
   adminCanDownloadApp = false,
+  memberOverrides?: Record<string, Partial<MemberPermissions>>,
 ): MemberPermissions {
   // Die Android-App ist vorerst stillgelegt und lässt sich auch für Admins ausblenden
   if (account?.role === 'admin')
     return { ...ADMIN_FULL_PERMISSIONS, canDownloadApp: adminCanDownloadApp };
-  return { ...DEFAULT_MEMBER_PERMISSIONS, ...(memberPermissions || {}) };
+  const own = account?.id ? memberOverrides?.[account.id] : undefined;
+  return { ...DEFAULT_MEMBER_PERMISSIONS, ...(memberPermissions || {}), ...(own || {}) };
 }
 
 export const CATEGORIES: CategoryInfo[] = [
