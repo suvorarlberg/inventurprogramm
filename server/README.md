@@ -77,7 +77,7 @@ von vor der Umstellung nötig.
 ## Admin-Konto auf dem Server (am 2.12.2026 eingerichtet)
 
 Der Admin in der App („admin“ mit dem App-Passwort) ist kein PocketBase-Konto. Für den Wartungsschalter braucht
-es ein echtes Konto in `users`. Im Dashboard (`https://api.keller.schuelerunion-vorarlberg.at/_/`) eingerichtet:
+es ein echtes Konto in `users`. Im Dashboard eingerichtet:
 
 1. `users` → Zahnrad → Fields: neues Feld `role` (Plain text).
 2. API Rules: an **Create rule** und **Update rule** jeweils `@request.data.role:isset = false` angehängt (bzw.
@@ -124,3 +124,20 @@ mkdir -p /root/pb_test/pb_hooks
   auf diesem Gerät trotzdem benutzen, bis die Wartung endet.
 
 **Notfall:** Wer sich aussperrt, schaltet im PocketBase-Dashboard in `keller_maintenance` das Feld `active` aus.
+
+## Dashboard nur über SSH-Tunnel (seit 5.12.2026)
+
+Caddy sperrt für `api.keller.schuelerunion-vorarlberg.at` die Pfade `/_/` und `/api/admins` (Antwort 403). Die App
+braucht beide nicht. Das Dashboard öffnet man über einen Tunnel:
+
+```
+ssh -L 8091:127.0.0.1:8091 root@91.98.11.247
+```
+
+Fenster offen lassen, im Browser `http://localhost:8091/_/` öffnen. Überall, wo hier vom Dashboard die Rede ist,
+ist dieser Weg gemeint.
+
+- Sicherung der Caddy-Konfiguration vor der Änderung: `/root/Caddyfile.vor-abschotten`.
+- Zurück: `cp /root/Caddyfile.vor-abschotten /etc/caddy/Caddyfile && systemctl reload caddy`.
+- SSH-Login auf den Server geht nur noch mit Schlüssel (`/etc/ssh/sshd_config.d/01-nur-schluessel.conf`). Das
+  root-Passwort gilt nur noch in der Konsole des Server-Anbieters.
