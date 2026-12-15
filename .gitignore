@@ -23,3 +23,7 @@ node_modules/
 # Oberflächen-Tests (Playwright)
 2_code/test-results/
 2_code/playwright-report/
+
+# Android-Schlüssel gehören nie ins Repository (liegen als GitHub-Secret)
+*.keystore
+*.jks
