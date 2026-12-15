@@ -136,7 +136,7 @@ export function buildMemberUsername(fullName: string): string {
 
 /**
  * Normalisiert einen eingegebenen Benutzernamen für den Login-Vergleich
- * (damit z. B. sowohl "vorname27.nachname27@schuelerunion.at" als auch "vorname27.nachname27@schuelerunion.at" akzeptiert wird).
+ * (damit z. B. sowohl "lena.baecker@schuelerunion.at" als auch "lena.bäcker@schuelerunion.at" akzeptiert wird).
  */
 export function normalizeUsernameForComparison(rawUsername: string): string {
   return rawUsername
