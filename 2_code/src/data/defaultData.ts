@@ -89,36 +89,11 @@ export const CATEGORIES: CategoryInfo[] = [
   },
 ];
 
-export const DEFAULT_ALLOWED_MEMBERS: string[] = [
-  'Vorname01 Nachname01',
-  'Vorname02 Nachname02',
-  'Vorname03 Nachname03',
-  'Vorname04 Nachname04',
-  'Vorname05 Nachname05',
-  'Vorname06 Nachname06',
-  'Vorname07 Nachname07',
-  'Vorname08 Nachname08',
-  'Vorname09 Nachname09',
-  'Vorname10 Nachname10',
-  'Vorname11 Nachname11',
-  'Vorname12 Nachname12',
-  'Vorname13 Nachname13',
-  'Vorname14 Nachname14',
-  'Vorname15 Nachname15',
-  'Vorname16 Nachname16',
-  'Vorname17 Nachname17',
-  'Vorname18 Nachname18',
-  'Vorname19 Nachname19',
-  'Vorname20 Nachname20',
-  'Vorname21 Nachname21',
-  'Vorname22 Nachname22',
-  'Vorname23 Nachname23',
-  'Vorname24 Nachname24',
-  'Vorname25 Nachname25',
-  'Vorname26 Nachname26',
-  'Vorname27 Nachname27',
-  'Vorname28 Nachname28',
-];
+/**
+ * Namen für die Auswahl beim Buchen. Die echte Liste pflegen Admins in der App, sie liegt nur auf dem
+ * Server. Hier stehen bewusst keine Namen, weil das Repository öffentlich ist.
+ */
+export const DEFAULT_ALLOWED_MEMBERS: string[] = [];
 
 /**
  * Erzeugt aus einem Vor- und Nachnamen den Benutzernamen nach dem Schema:
