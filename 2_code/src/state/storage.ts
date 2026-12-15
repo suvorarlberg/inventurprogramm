@@ -102,7 +102,7 @@ export function loadSettings(): AppSettings {
       ...(readJson<Partial<AppSettings>>(STORAGE_KEYS.SETTINGS) ?? {}),
     };
 
-    if (!parsed.pocketbaseUrl || String(parsed.pocketbaseUrl).includes('supabase.co')) {
+    if (!parsed.pocketbaseUrl) {
       parsed.pocketbaseUrl = DEFAULT_SETTINGS.pocketbaseUrl;
     }
     if (!Array.isArray(parsed.allowedMembers) || parsed.allowedMembers.length === 0) {

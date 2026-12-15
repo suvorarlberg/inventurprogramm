@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AppSettings } from './types';
 import { resolveMemberPermissions } from './data/defaultData';
 import { pushConfigToPocketBase } from './utils/pocketbaseSync';
@@ -19,10 +19,17 @@ import { OpenBookingView } from './components/OpenBookingView';
 import { KellerlisteView } from './components/KellerlisteView';
 import { HistoryLogView } from './components/HistoryLogView';
 import { ShoppingListView } from './components/ShoppingListView';
-import { AdminView } from './components/AdminView';
 import { MemberLoginView } from './components/MemberLoginView';
 import { PasswordChangeForm } from './components/PasswordChangeForm';
 import { Modal } from './components/ui/Modal';
+
+/**
+ * Den Admin-Bereich lädt die App als eigenes Paket nach. Das hält den Start klein. Damit er auch im
+ * Keller ohne Empfang aufgeht, wird er gleich nach dem Start im Hintergrund geholt (und vom
+ * Service Worker gespeichert).
+ */
+const loadAdminView = () => import('./components/AdminView');
+const AdminView = lazy(() => loadAdminView().then((m) => ({ default: m.AdminView })));
 
 /**
  * Oberste Ebene: verbindet Anmeldung (useSession), Bestand und Buchungen (useInventory) und den
@@ -114,6 +121,16 @@ export const App: React.FC = () => {
     const tabs = allowedTabs(currentPermissions, isCurrentUserAdmin);
     if (tabs.length > 0 && !tabs.includes(activeTab)) setActiveTab(tabs[0]);
   }, [loggedInMember, currentPermissions, isCurrentUserAdmin, activeTab]);
+
+  // Admin-Bereich im Hintergrund vorladen, damit er auch ohne Empfang aufgeht
+  const mayOpenAdmin =
+    Boolean(loggedInMember) &&
+    allowedTabs(currentPermissions, isCurrentUserAdmin).includes('admin');
+  useEffect(() => {
+    if (!mayOpenAdmin) return;
+    const timer = window.setTimeout(() => void loadAdminView().catch(() => {}), 2000);
+    return () => window.clearTimeout(timer);
+  }, [mayOpenAdmin]);
 
   // Vor dem Eintritt in das Programm meldet man sich mit seinem Konto aus PocketBase an
   if (!loggedInMember) {
@@ -211,28 +228,34 @@ export const App: React.FC = () => {
         )}
 
         {activeTab === 'admin' && (
-          <AdminView
-            items={items}
-            transactions={transactions}
-            settings={settings}
-            currentAccount={loggedInMember}
-            isCurrentUserAdmin={isCurrentUserAdmin}
-            canDoInitialInventory={currentPermissions.canDoInitialInventory}
-            onSaveInitialInventory={inventory.saveInitialInventory}
-            onUpsertItem={inventory.upsertItem}
-            onBulkUpsertItems={inventory.bulkUpsertItems}
-            onUpdateItemLocation={inventory.updateItemLocation}
-            onBulkUpdateItemLocations={inventory.bulkUpdateItemLocations}
-            onAddSubItems={inventory.addSubItems}
-            onAssignItemToParent={inventory.assignItemToParent}
-            onBulkAssignItemsToParent={inventory.bulkAssignItemsToParent}
-            onDeleteItem={inventory.deleteItem}
-            onBulkImportItems={handleBulkImportItems}
-            onUpdateSettings={handleUpdateSettings}
-            onManualSync={() => syncWithCloud(undefined, undefined, undefined, true)}
-            isSyncing={sync.isSyncing}
-            onKeepOnlyTransactions={isCurrentUserAdmin ? inventory.keepOnlyTransactions : undefined}
-          />
+          <Suspense
+            fallback={<p className="p-6 text-sm text-muted">Admin-Bereich wird geladen …</p>}
+          >
+            <AdminView
+              items={items}
+              transactions={transactions}
+              settings={settings}
+              currentAccount={loggedInMember}
+              isCurrentUserAdmin={isCurrentUserAdmin}
+              canDoInitialInventory={currentPermissions.canDoInitialInventory}
+              onSaveInitialInventory={inventory.saveInitialInventory}
+              onUpsertItem={inventory.upsertItem}
+              onBulkUpsertItems={inventory.bulkUpsertItems}
+              onUpdateItemLocation={inventory.updateItemLocation}
+              onBulkUpdateItemLocations={inventory.bulkUpdateItemLocations}
+              onAddSubItems={inventory.addSubItems}
+              onAssignItemToParent={inventory.assignItemToParent}
+              onBulkAssignItemsToParent={inventory.bulkAssignItemsToParent}
+              onDeleteItem={inventory.deleteItem}
+              onBulkImportItems={handleBulkImportItems}
+              onUpdateSettings={handleUpdateSettings}
+              onManualSync={() => syncWithCloud(undefined, undefined, undefined, true)}
+              isSyncing={sync.isSyncing}
+              onKeepOnlyTransactions={
+                isCurrentUserAdmin ? inventory.keepOnlyTransactions : undefined
+              }
+            />
+          </Suspense>
         )}
       </main>
 
