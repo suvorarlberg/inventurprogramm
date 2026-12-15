@@ -14,14 +14,11 @@ export const BookingTextInput: React.FC<{ s: OpenBookingViewState }> = ({ s }) =
     applyParsedItemsToCart,
     freeText,
     getMaxAllowedForModeInUnit,
-    handleRunAiParser,
-    isAiLoading,
     items,
     mode,
     parsedPreview,
     setFreeText,
     setParsedPreview,
-    settings,
   } = s;
 
   return (
@@ -66,17 +63,6 @@ export const BookingTextInput: React.FC<{ s: OpenBookingViewState }> = ({ s }) =
         <span className="text-xs text-muted">
           Lokale Offline-Erkennung aktiv (funktioniert auch ohne Internet im Keller).
         </span>
-        {settings.aiApiKey && (
-          <button
-            type="button"
-            onClick={handleRunAiParser}
-            disabled={isAiLoading || !freeText.trim()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-warn/20 hover:bg-warn/30 border border-warn text-warn text-xs font-medium cursor-pointer disabled:opacity-50"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{isAiLoading ? 'KI analysiert...' : 'Zusätzlich mit KI prüfen'}</span>
-          </button>
-        )}
       </div>
 
       {/* Vorschau der erkannten Artikel */}

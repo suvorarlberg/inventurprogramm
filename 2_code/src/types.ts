@@ -203,8 +203,6 @@ export interface AppSettings {
   /** Gespeicherte Kellerlisten / Projekte (ohne Bestandsabzug) */
   projectLists: KellerlisteProject[];
   pocketbaseUrl: string;
-  aiProvider: 'gemini' | 'openai';
-  aiApiKey: string;
   commonEvents: string[];
   categories: CategoryInfo[];
 }

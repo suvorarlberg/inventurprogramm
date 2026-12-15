@@ -158,8 +158,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   projectLists: [],
   pocketbaseUrl:
     import.meta.env.VITE_POCKETBASE_URL || 'https://api.keller.schuelerunion-vorarlberg.at',
-  aiProvider: 'gemini',
-  aiApiKey: '',
   commonEvents: [
     'Sommerfest',
     'Vereinsabend',
