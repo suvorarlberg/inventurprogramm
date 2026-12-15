@@ -22,6 +22,7 @@ import { ShoppingListView } from './components/ShoppingListView';
 import { MemberLoginView } from './components/MemberLoginView';
 import { PasswordChangeForm } from './components/PasswordChangeForm';
 import { Modal } from './components/ui/Modal';
+import { Copyright } from './components/ui/Copyright';
 
 /**
  * Den Admin-Bereich lädt die App als eigenes Paket nach. Das hält den Start klein. Damit er auch im
@@ -258,6 +259,10 @@ export const App: React.FC = () => {
           </Suspense>
         )}
       </main>
+
+      <footer className="mx-auto max-w-5xl px-4 pb-6 text-center text-xs text-muted sm:px-6 no-print">
+        <Copyright />
+      </footer>
 
       {/* Eigenes Passwort ändern. Admin-Passwörter ändert der Superuser im Dashboard (wie in SiP). */}
       {showPasswordChange && (
