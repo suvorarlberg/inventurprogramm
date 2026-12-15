@@ -74,6 +74,29 @@ von vor der Umstellung nötig.
 - Erst einspielen, wenn die App-Version mit „2FA“ im Admin-Bereich online ist.
 - Zurück: die drei Hook-Dateien entfernen, `pocketbase migrate down 1`, Dienst neu starten.
 
+## Sicherung (Backup)
+
+Im Ordner `server/backup/`. Einmal auf dem Server einrichten:
+
+```
+apt install -y sqlite3
+cp server/backup/keller-backup.sh /usr/local/bin/ && chmod 700 /usr/local/bin/keller-backup.sh
+cp server/backup/keller-backup.service server/backup/keller-backup.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now keller-backup.timer
+systemctl start keller-backup.service    # erste Sicherung sofort, Ausgabe: journalctl -u keller-backup
+```
+
+- Jede Nacht um 3:30 Uhr eine Sicherung nach `/var/backups/pb_inventur/keller_<Datum>.tar.gz`
+  (Datenbank, Dateien, Hooks, Migrationen). Die letzten 14 bleiben. Eine beschädigte Kopie zählt nicht.
+- **Zweite Kopie außerhalb des Servers:** Fällt der Server aus, sind auch die Sicherungen dort weg. Am
+  eigenen Rechner zum Beispiel einmal pro Woche:
+  `scp root@91.98.11.247:/var/backups/pb_inventur/keller_*.tar.gz ~/Keller-Sicherungen/`
+- **Wiederherstellung üben (einmal, dann jedes halbe Jahr):** `bash server/backup/restore-test.sh <Sicherung>`
+  startet die Sicherung als zweites PocketBase auf Port 8095, ohne den laufenden Dienst zu berühren, und
+  zeigt die Zahl der Artikel, Buchungen und Konten. Über `ssh -L 8095:127.0.0.1:8095 …` im Browser ansehen.
+- **Ernstfall:** `systemctl stop pocketbase-inventur`, `pb_data` beiseitelegen, `data.db` (und `storage/`)
+  aus der Sicherung nach `/opt/pb_inventur/pb_data/` entpacken, `systemctl start pocketbase-inventur`.
+
 ## Automatischer Test
 
 `server/test/run.sh` startet ein leeres PocketBase 0.22.27 mit allen Migrationen und Hooks aus diesem

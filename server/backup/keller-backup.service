@@ -1,0 +1,6 @@
+[Unit]
+Description=Sicherung der Keller-Datenbank (PocketBase)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/keller-backup.sh
