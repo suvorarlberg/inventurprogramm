@@ -37,6 +37,9 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
+      - name: Server-Regeln gegen PocketBase 0.22 prüfen
+        run: bash server/test/run.sh
+
       - name: Install Dependencies & Build Web App
         working-directory: 2_code
         run: |

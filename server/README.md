@@ -74,6 +74,16 @@ von vor der Umstellung nötig.
 - Erst einspielen, wenn die App-Version mit „2FA“ im Admin-Bereich online ist.
 - Zurück: die drei Hook-Dateien entfernen, `pocketbase migrate down 1`, Dienst neu starten.
 
+## Automatischer Test
+
+`server/test/run.sh` startet ein leeres PocketBase 0.22.27 mit allen Migrationen und Hooks aus diesem
+Ordner und prüft die Regeln gegen den echten Server: vorläufiges Passwort, Sperre, Rechte an Artikeln,
+`created_by` und Löschen von Buchungen, 2FA und das Abholen nur geänderter Buchungen. Läuft bei jedem
+Pull Request und vor jedem Veröffentlichen in GitHub Actions. Lokal: `bash server/test/run.sh`.
+
+`server/test/pb_migrations_base` legt nur für den Test die Collections an, die auf dem echten Server schon
+von Hand angelegt wurden. **Nicht auf den Server kopieren.**
+
 ## Admin-Konto auf dem Server (am 2.12.2026 eingerichtet)
 
 Der Admin in der App („admin“ mit dem App-Passwort) ist kein PocketBase-Konto. Für den Wartungsschalter braucht

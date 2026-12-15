@@ -1,0 +1,39 @@
+name: Prüfen
+
+# Läuft bei jedem Pull Request: Code-Prüfung, Tests, Build und die Server-Regeln gegen ein echtes
+# PocketBase. Veröffentlicht wird erst nach dem Mergen (deploy.yml).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: 2_code/package-lock.json
+      - name: Lint, Tests und Build
+        working-directory: 2_code
+        run: |
+          npm ci
+          npm run lint
+          npm run format:check
+          npm test
+          npm run build
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Server-Regeln gegen PocketBase 0.22 prüfen
+        run: bash server/test/run.sh

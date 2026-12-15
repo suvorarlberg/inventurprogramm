@@ -1,0 +1,303 @@
+// Prüft die Server-Regeln aus server/pb_migrations und server/pb_hooks gegen ein echtes PocketBase.
+// Wird von run.sh gestartet, das den Server vorher aufsetzt.
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const totp = require("../pb_hooks/keller_totp.js");
+
+const URL = process.env.PB_URL;
+let superToken = "";
+
+async function call(method, path, { token, body, headers = {} } = {}) {
+  const res = await fetch(URL + path, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: token } : {}),
+      ...headers,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  return { status: res.status, data: text ? JSON.parse(text) : null };
+}
+
+/** Grund aus der Antwort, oben oder in data (PocketBase 0.22) */
+/**
+ * Ob die Antwort einen Grund trägt. PocketBase 0.22 legt ihn als Schlüssel in `data` ab (den Wert ersetzt
+ * es durch eine Fehlerbeschreibung). Die App prüft deshalb auch nur, ob der Schlüssel da ist.
+ */
+const hasReason = (res, key) =>
+  res.data?.[key] !== undefined || res.data?.data?.[key] !== undefined;
+
+async function createUser(email, password, role) {
+  const res = await call("POST", "/api/collections/users/records", {
+    token: superToken,
+    body: {
+      email,
+      password,
+      passwordConfirm: password,
+      role,
+      name: email,
+      verified: true,
+    },
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  return res.data;
+}
+
+const login = (email, password, code) =>
+  call("POST", "/api/collections/users/auth-with-password", {
+    body: { identity: email, password },
+    headers: code ? { "X-SiP-2FA": code } : {},
+  });
+
+const accounts = {};
+
+before(async () => {
+  const res = await call("POST", "/api/admins/auth-with-password", {
+    body: {
+      identity: process.env.SUPER_EMAIL,
+      password: process.env.SUPER_PASSWORD,
+    },
+  });
+  assert.equal(res.status, 200);
+  superToken = res.data.token;
+
+  await createUser("admin@example.test", "admin-passwort-1", "admin");
+  await createUser("anna@example.test", "vorlaeufig-1", "mitglied");
+  await createUser("ben@example.test", "vorlaeufig-2", "mitglied");
+
+  // Mitglieder setzen ihr eigenes Passwort, erst dann geht die Anmeldung
+  for (const [name, old] of [
+    ["anna", "vorlaeufig-1"],
+    ["ben", "vorlaeufig-2"],
+  ]) {
+    const changed = await call("POST", "/api/keller/password", {
+      body: {
+        identity: `${name}@example.test`,
+        oldPassword: old,
+        newPassword: `${name}-eigenes-pw`,
+      },
+    });
+    assert.equal(changed.status, 200, JSON.stringify(changed.data));
+  }
+  for (const [name, pw] of [
+    ["admin", "admin-passwort-1"],
+    ["anna", "anna-eigenes-pw"],
+    ["ben", "ben-eigenes-pw"],
+  ]) {
+    const res = await login(`${name}@example.test`, pw);
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    accounts[name] = { token: res.data.token, id: res.data.record.id };
+  }
+});
+
+test("ein neues Mitglied muss zuerst sein vorläufiges Passwort ändern", async () => {
+  await createUser("neu@example.test", "vorlaeufig-3", "mitglied");
+  const res = await login("neu@example.test", "vorlaeufig-3");
+  assert.equal(res.status, 400);
+  assert.ok(hasReason(res, "kellerPassword"), JSON.stringify(res.data));
+});
+
+test("ohne Anmeldung gibt der Server keine Artikel und Buchungen heraus", async () => {
+  await call("POST", "/api/collections/keller_items/records", {
+    token: accounts.admin.token,
+    body: {
+      id: "sichtbar0000000",
+      name: "Bier",
+      quantity: 1,
+      payload: { id: "sichtbar0000000" },
+    },
+  });
+  for (const name of ["keller_items", "keller_transactions"]) {
+    const res = await call("GET", `/api/collections/${name}/records`);
+    assert.equal(res.data.totalItems ?? res.data.items?.length ?? 0, 0, name);
+  }
+});
+
+test("nur Admins legen Artikel an und löschen sie", async () => {
+  const item = {
+    id: "artikel00000001",
+    name: "Cola",
+    quantity: 10,
+    payload: { id: "cola", name: "Cola", quantity: 10 },
+  };
+  const asMember = await call("POST", "/api/collections/keller_items/records", {
+    token: accounts.anna.token,
+    body: item,
+  });
+  assert.equal(asMember.status, 403);
+  const asAdmin = await call("POST", "/api/collections/keller_items/records", {
+    token: accounts.admin.token,
+    body: item,
+  });
+  assert.equal(asAdmin.status, 200);
+  const del = await call(
+    "DELETE",
+    "/api/collections/keller_items/records/artikel00000001",
+    { token: accounts.anna.token },
+  );
+  assert.equal(del.status, 403);
+});
+
+test("Mitglieder ändern am Artikel nur den Bestand und Ähnliches", async () => {
+  const path = "/api/collections/keller_items/records/artikel00000001";
+  const stock = await call("PATCH", path, {
+    token: accounts.anna.token,
+    body: { quantity: 8, payload: { id: "cola", name: "Cola", quantity: 8 } },
+  });
+  assert.equal(stock.status, 200, JSON.stringify(stock.data));
+  const rename = await call("PATCH", path, {
+    token: accounts.anna.token,
+    body: { payload: { id: "cola", name: "Pepsi", quantity: 8 } },
+  });
+  assert.equal(rename.status, 403);
+});
+
+test("der Server merkt sich, wer eine Buchung angelegt hat, und Mitglieder löschen nur eigene", async () => {
+  const create = (who, id) =>
+    call("POST", "/api/collections/keller_transactions/records", {
+      token: accounts[who].token,
+      body: {
+        id,
+        type: "withdraw",
+        payload: { id, type: "withdraw", items: [] },
+        created_by: "gefaelscht",
+      },
+    });
+  assert.equal(
+    (await create("anna", "buchunganna0001")).data.created_by,
+    accounts.anna.id,
+  );
+  assert.equal(
+    (await create("ben", "buchungben00001")).data.created_by,
+    accounts.ben.id,
+  );
+
+  const foreign = await call(
+    "DELETE",
+    "/api/collections/keller_transactions/records/buchungben00001",
+    {
+      token: accounts.anna.token,
+    },
+  );
+  assert.equal(foreign.status, 403);
+  const own = await call(
+    "DELETE",
+    "/api/collections/keller_transactions/records/buchunganna0001",
+    {
+      token: accounts.anna.token,
+    },
+  );
+  assert.equal(own.status, 204);
+});
+
+test("Mitglieder können keine Admins anlegen und sich nicht selbst zum Admin machen", async () => {
+  const create = await call("POST", "/api/collections/users/records", {
+    token: accounts.anna.token,
+    body: {
+      email: "boese@example.test",
+      password: "xxxxxxxxxx",
+      passwordConfirm: "xxxxxxxxxx",
+      role: "admin",
+    },
+  });
+  assert.notEqual(create.status, 200);
+  const promote = await call(
+    "PATCH",
+    `/api/collections/users/records/${accounts.anna.id}`,
+    {
+      token: accounts.anna.token,
+      body: { role: "admin" },
+    },
+  );
+  assert.notEqual(promote.status, 200);
+});
+
+test("gesperrte Konten können sich nicht anmelden", async () => {
+  const user = await createUser(
+    "gesperrt@example.test",
+    "vorlaeufig-4",
+    "mitglied",
+  );
+  await call("POST", "/api/keller/password", {
+    body: {
+      identity: "gesperrt@example.test",
+      oldPassword: "vorlaeufig-4",
+      newPassword: "gesperrt-eigenes",
+    },
+  });
+  await call("PATCH", `/api/collections/users/records/${user.id}`, {
+    token: accounts.admin.token,
+    body: { isDisabled: true },
+  });
+  const res = await login("gesperrt@example.test", "gesperrt-eigenes");
+  assert.equal(res.status, 403);
+  assert.ok(hasReason(res, "kellerDisabled"), JSON.stringify(res.data));
+});
+
+test("Admins mit 2FA brauchen beim Anmelden einen Code, der nur einmal gilt", async () => {
+  const setup = await call("POST", "/api/keller/2fa/setup", {
+    token: accounts.admin.token,
+  });
+  assert.equal(setup.status, 200, JSON.stringify(setup.data));
+  const step = Math.floor(Date.now() / 1000 / totp.PERIOD);
+  const enable = await call("POST", "/api/keller/2fa/enable", {
+    token: accounts.admin.token,
+    body: { code: totp.codeForStep(setup.data.secret, step - 1) },
+  });
+  assert.equal(enable.status, 200, JSON.stringify(enable.data));
+
+  const withoutCode = await login("admin@example.test", "admin-passwort-1");
+  assert.ok(
+    hasReason(withoutCode, "kellerCodeRequired"),
+    JSON.stringify(withoutCode.data),
+  );
+  const wrong = await login("admin@example.test", "admin-passwort-1", "000000");
+  assert.ok(hasReason(wrong, "kellerCodeInvalid"), JSON.stringify(wrong.data));
+
+  const code = totp.codeForStep(setup.data.secret, step);
+  assert.equal(
+    (await login("admin@example.test", "admin-passwort-1", code)).status,
+    200,
+  );
+  const again = await login("admin@example.test", "admin-passwort-1", code);
+  assert.ok(hasReason(again, "kellerCodeInvalid"), JSON.stringify(again.data));
+
+  const members = await call("POST", "/api/keller/2fa/setup", {
+    token: accounts.anna.token,
+  });
+  assert.equal(members.status, 403);
+});
+
+test("die App kann nur geänderte Buchungen abholen (Filter auf updated)", async () => {
+  const list = (filter) =>
+    call(
+      "GET",
+      `/api/collections/keller_transactions/records?perPage=500${filter ? `&filter=${encodeURIComponent(filter)}` : ""}`,
+      {
+        token: accounts.ben.token,
+      },
+    );
+  const all = await list();
+  assert.equal(all.status, 200);
+  const newest = all.data.items
+    .map((r) => r.updated)
+    .sort()
+    .at(-1);
+  await call("POST", "/api/collections/keller_transactions/records", {
+    token: accounts.ben.token,
+    body: {
+      id: "buchungben00002",
+      type: "withdraw",
+      payload: { id: "buchungben00002", items: [] },
+    },
+  });
+  const changed = await list(`updated >= "${newest}"`);
+  assert.equal(changed.status, 200);
+  assert.ok(changed.data.items.some((r) => r.id === "buchungben00002"));
+  assert.ok(changed.data.items.every((r) => r.updated >= newest));
+});
