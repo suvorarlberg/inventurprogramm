@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Copy, QrCode, Printer, Database, Sparkles, RefreshCw } from 'lucide-react';
+import { Check, Copy, QrCode, Printer, Database, RefreshCw } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { AppSettings } from '../types';
 import { POCKETBASE_COLLECTIONS_INFO } from '../utils/pocketbaseSync';
@@ -83,40 +83,6 @@ export const AdminSecurityTab: React.FC<{ s: AdminState }> = ({ s }) => {
                   <span>Jetzt mit PocketBase synchronisieren</span>
                 </button>
               )}
-            </div>
-          </div>
-
-          {/* Optionale KI-Erkennung */}
-          <div className="pt-4 border-t border-line space-y-3">
-            <h4 className="font-bold text-fg text-sm flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-warn" />
-              <span>Optionale KI-Unterstützung für Freitext-Erkennung</span>
-            </h4>
-            <p className="text-xs text-muted">
-              Die lokale Texterkennung funktioniert bereits komplett kostenlos und offline. Optional
-              kannst du zusätzlich einen Gemini- oder OpenAI-API-Key hinterlegen.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <select
-                value={settingsForm.aiProvider}
-                onChange={(e) =>
-                  setSettingsForm({
-                    ...settingsForm,
-                    aiProvider: e.target.value as 'gemini' | 'openai',
-                  })
-                }
-                className="px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg"
-              >
-                <option value="gemini">Google Gemini API</option>
-                <option value="openai">OpenAI API</option>
-              </select>
-              <input
-                type="password"
-                value={settingsForm.aiApiKey}
-                onChange={(e) => setSettingsForm({ ...settingsForm, aiApiKey: e.target.value })}
-                placeholder="Optionaler API-Key..."
-                className="sm:col-span-2 px-3.5 py-2 rounded-lg bg-page border border-control text-sm text-fg"
-              />
             </div>
           </div>
 

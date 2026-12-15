@@ -38,6 +38,9 @@ export const LEGACY_SECRET_FIELDS = [
   'totpBackupCodes',
   'adminDashboardUsernames',
   'memberAccounts',
+  // KI-Texterkennung wurde entfernt, ein alter Schlüssel soll nicht auf dem Gerät bleiben
+  'aiProvider',
+  'aiApiKey',
 ];
 
 const TABS: ActiveTab[] = ['booking', 'kellerliste', 'history', 'shopping', 'admin'];
