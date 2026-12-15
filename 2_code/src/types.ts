@@ -156,9 +156,9 @@ export type AccountRole = 'admin' | 'mitglied';
 export interface MemberAccount {
   /** Datensatz-ID in `users` */
   id: string;
-  /** Vor- und Nachname, z. B. "Simon Märker" */
+  /** Vor- und Nachname, z. B. "Lena Bäcker" */
   name: string;
-  /** E-Mail-Adresse in PocketBase, z. B. "simon.maerker@schuelerunion.at" */
+  /** E-Mail-Adresse in PocketBase, z. B. "lena.baecker@schuelerunion.at" */
   username: string;
   role: AccountRole;
   /** Gesperrte Konten können sich nicht anmelden */

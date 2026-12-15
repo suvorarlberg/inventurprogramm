@@ -89,36 +89,11 @@ export const CATEGORIES: CategoryInfo[] = [
   },
 ];
 
-export const DEFAULT_ALLOWED_MEMBERS: string[] = [
-  'Aaron Hammerer',
-  'Amina Amann',
-  'Angelina Fitsch',
-  'Anton Loss',
-  'Celil-Kaan Beler',
-  'Chiara Forcher',
-  'Elias Mantler',
-  'Elias Mathis',
-  'Elisabeth Himmer',
-  'Emil Schmalfuss',
-  'Emma Holzer',
-  'Fabian Stauss',
-  'Hannah Grabher',
-  'Ian Hörburger',
-  'Ismail Öztoprak',
-  'Jeramis Dengel',
-  'Josefine Müller',
-  'Juliana Moosbrugger',
-  'Kaspar Riedmann',
-  'Katharina Nigg',
-  'Leon Schwendinger',
-  'Liljana Walser',
-  'Marian Kolanovic',
-  'Nick Klein',
-  'Paulus Cukrowicz',
-  'Rania Moosbrugger',
-  'Simon Märker',
-  'Sophia-Maria Thoma',
-];
+/**
+ * Namen für die Auswahl beim Buchen. Die echte Liste pflegen Admins in der App, sie liegt nur auf dem
+ * Server. Hier stehen bewusst keine Namen, weil das Repository öffentlich ist.
+ */
+export const DEFAULT_ALLOWED_MEMBERS: string[] = [];
 
 /**
  * Erzeugt aus einem Vor- und Nachnamen den Benutzernamen nach dem Schema:

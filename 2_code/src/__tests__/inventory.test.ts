@@ -238,18 +238,18 @@ describe('CSV / Excel Export & Import für die Erstinventur', () => {
 
 describe('Mitglieder-Login & Benutzernamen-Format (@schuelerunion.at)', () => {
   it('erzeugt vorname.nachname@schuelerunion.at bzw. vorname1-vorname2.nachname@schuelerunion.at bei Doppelnamen', () => {
-    expect(buildMemberUsername('Elias Mantler')).toBe('elias.mantler@schuelerunion.at');
-    expect(buildMemberUsername('Celil-Kaan Beler')).toBe('celil-kaan.beler@schuelerunion.at');
-    expect(buildMemberUsername('Sophia-Maria Thoma')).toBe('sophia-maria.thoma@schuelerunion.at');
-    expect(buildMemberUsername('Simon Märker')).toBe('simon.maerker@schuelerunion.at');
+    expect(buildMemberUsername('Paul Beispiel')).toBe('paul.beispiel@schuelerunion.at');
+    expect(buildMemberUsername('Anna-Lena Berger')).toBe('anna-lena.berger@schuelerunion.at');
+    expect(buildMemberUsername('Eva-Maria Probst')).toBe('eva-maria.probst@schuelerunion.at');
+    expect(buildMemberUsername('Lena Bäcker')).toBe('lena.baecker@schuelerunion.at');
     expect(buildMemberUsername('Max Müller-Lüdenscheidt')).toBe(
       'max.mueller-luedenscheidt@schuelerunion.at',
     );
   });
 
   it('normalisiert Umlaute beim Login-Vergleich flexibel', () => {
-    expect(normalizeUsernameForComparison('simon.märker@schuelerunion.at')).toBe(
-      'simon.maerker@schuelerunion.at',
+    expect(normalizeUsernameForComparison('lena.bäcker@schuelerunion.at')).toBe(
+      'lena.baecker@schuelerunion.at',
     );
   });
 });
