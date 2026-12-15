@@ -109,6 +109,8 @@ export interface InventoryTransaction {
   items: TransactionLineItem[];
   /** Wurde diese Buchung bereits mit der Cloud-Datenbank synchronisiert? */
   synced: boolean;
+  /** Warum der Server die Buchung zuletzt abgelehnt hat. Nur auf dem Gerät, wird nie hochgeladen. */
+  syncError?: string;
 }
 
 export interface CartEntry {

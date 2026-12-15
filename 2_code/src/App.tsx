@@ -144,8 +144,10 @@ export const App: React.FC = () => {
         isOnline={sync.isOnline}
         hasCloudConfig={sync.hasCloudConfig}
         unsyncedCount={sync.unsyncedCount}
+        rejectedCount={sync.rejectedCount}
+        syncProblem={sync.syncProblem}
         isSyncing={sync.isSyncing}
-        onManualSync={() => syncWithCloud()}
+        onManualSync={() => syncWithCloud(undefined, undefined, undefined, true)}
         currentUserName={currentUserName}
         isCurrentUserAdmin={isCurrentUserAdmin}
         userPermissions={currentPermissions}
@@ -227,7 +229,7 @@ export const App: React.FC = () => {
             onDeleteItem={inventory.deleteItem}
             onBulkImportItems={handleBulkImportItems}
             onUpdateSettings={handleUpdateSettings}
-            onManualSync={() => syncWithCloud()}
+            onManualSync={() => syncWithCloud(undefined, undefined, undefined, true)}
             isSyncing={sync.isSyncing}
             onKeepOnlyTransactions={isCurrentUserAdmin ? inventory.keepOnlyTransactions : undefined}
           />
