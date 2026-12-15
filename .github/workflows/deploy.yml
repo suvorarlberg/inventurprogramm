@@ -46,6 +46,8 @@ jobs:
           npm ci
           npm run lint
           npm test
+          npx playwright install --with-deps chromium
+          npm run e2e
           npm run build
           npx cap sync android
 

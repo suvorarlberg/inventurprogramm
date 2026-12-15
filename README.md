@@ -31,7 +31,8 @@ Im Ordner `2_code`:
 ```
 npm install        # einmalig
 npm run dev        # App unter http://localhost:5173
-npm test           # Tests
+npm test           # Tests der Rechenlogik
+npm run e2e        # Oberflächen-Tests im Browser gegen ein Test-PocketBase (einmalig: npx playwright install chromium)
 npm run build      # Typprüfung und Produktions-Build nach dist/
 npm run format     # Code einheitlich formatieren
 npm run lint       # Code automatisch auf typische Fehler prüfen (ESLint)
