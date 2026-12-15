@@ -46,3 +46,29 @@ GitHub selbst, er gehört nicht ins Repository.
 
 Änderungen am Server (Ordner `server/`) gehen nicht automatisch online. Sie werden von Hand auf dem
 Server eingespielt, siehe `server/README.md`.
+
+## Android-Schlüssel
+
+Die Android-App wird mit einem eigenen Schlüssel signiert. Er liegt **nicht** im Repository, sondern
+als zwei Secrets unter GitHub → Settings → Secrets and variables → Actions:
+
+| Secret | Inhalt |
+| --- | --- |
+| `KELLER_KEYSTORE_BASE64` | Die Schlüsseldatei (`.keystore`), Base64-kodiert |
+| `KELLER_KEYSTORE_PASSWORD` | Das Passwort dazu |
+
+Ohne diese Secrets bricht das Veröffentlichen ab. Eine Sicherungskopie von Datei und Passwort gehört an
+einen sicheren Ort außerhalb von GitHub: Geht der Schlüssel verloren, lässt sich die installierte App
+nicht mehr aktualisieren, sondern nur neu installieren.
+
+Neuen Schlüssel erzeugen (z. B. wenn er bekannt geworden ist):
+
+```
+keytool -genkeypair -storetype PKCS12 -keystore vereinskeller.keystore -alias vereinskeller \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Vereinskeller"
+base64 -w0 vereinskeller.keystore   # Ausgabe als KELLER_KEYSTORE_BASE64 eintragen
+```
+
+Nach einem Schlüsselwechsel muss die Android-App auf jedem Handy einmal deinstalliert und neu
+installiert werden. Vorher in der App einmal abgleichen, damit keine Buchung verloren geht.
+
