@@ -1,11 +1,10 @@
-import { AppSettings, InventoryItem, ParsedTextItem } from '../types';
+import { InventoryItem, ParsedTextItem } from '../types';
 import { roundStock, toPrimaryUnitQuantity } from './units';
 
 export interface ParseBlockResult {
   items: ParsedTextItem[];
   suggestedEvent?: string;
   suggestedPerson?: string;
-  usedAI: boolean;
 }
 
 const NUMBER_WORDS: Record<string, number> = {
@@ -275,7 +274,7 @@ function parseSingleSegment(rawSegment: string, catalog: InventoryItem[]): Parse
  */
 export function parseFreeTextBlock(text: string, catalog: InventoryItem[]): ParseBlockResult {
   if (!text || !text.trim()) {
-    return { items: [], usedAI: false };
+    return { items: [] };
   }
 
   let suggestedEvent: string | undefined;
@@ -356,122 +355,5 @@ export function parseFreeTextBlock(text: string, catalog: InventoryItem[]): Pars
     items: parsedItems,
     suggestedEvent,
     suggestedPerson,
-    usedAI: false,
   };
-}
-
-/**
- * Optionale KI-gestützte Texterkennung über Gemini oder OpenAI API (falls im Admin-Bereich konfiguriert)
- */
-export async function parseTextWithAI(
-  text: string,
-  catalog: InventoryItem[],
-  settings: AppSettings,
-): Promise<ParseBlockResult> {
-  if (!settings.aiApiKey || !navigator.onLine) {
-    return parseFreeTextBlock(text, catalog);
-  }
-
-  const catalogDescription = catalog.map((item) => ({
-    id: item.id,
-    name: item.name,
-    unit: item.unit,
-    subUnit: item.subUnit || null,
-    subUnitsPerUnit: item.subUnitsPerUnit || null,
-    aliases: item.aliases,
-  }));
-
-  const systemPrompt = `Du bist ein Assistent für ein Vereinskeller-Inventurprogramm.
-Analysiere den folgenden Freitext und ordne alle genannten Artikel dem Katalog zu.
-Katalog: ${JSON.stringify(catalogDescription)}
-Antworte ausschließlich als valides JSON-Objekt im Format:
-{
-  "suggestedEvent": "Optionaler Eventname oder null",
-  "suggestedPerson": "Optionaler Personenname oder null",
-  "items": [
-    {
-      "rawSegment": "Originaltext der Position",
-      "itemId": "ID aus dem Katalog oder null",
-      "amount": 2,
-      "unit": "Gewählte Einheit (unit oder subUnit des Artikels)"
-    }
-  ]
-}`;
-
-  try {
-    let jsonText = '';
-
-    if (settings.aiProvider === 'gemini') {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
-          settings.aiApiKey,
-        )}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `${systemPrompt}\n\nFreitext:\n${text}` }] }],
-            generationConfig: { responseMimeType: 'application/json' },
-          }),
-        },
-      );
-      if (!response.ok) throw new Error('Gemini API Fehler');
-      const data = await response.json();
-      jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    } else {
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${settings.aiApiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: text },
-          ],
-        }),
-      });
-      if (!response.ok) throw new Error('OpenAI API Fehler');
-      const data = await response.json();
-      jsonText = data.choices?.[0]?.message?.content || '';
-    }
-
-    const parsedJson = JSON.parse(jsonText);
-    const items: ParsedTextItem[] = (parsedJson.items || []).map(
-      (entry: { rawSegment?: string; itemId?: string; amount?: number; unit?: string }) => {
-        const matchedItem = catalog.find((c) => c.id === entry.itemId);
-        const amount = typeof entry.amount === 'number' && entry.amount > 0 ? entry.amount : 1;
-        const unit = matchedItem
-          ? entry.unit &&
-            matchedItem.subUnit &&
-            entry.unit.toLowerCase() === matchedItem.subUnit.toLowerCase()
-            ? matchedItem.subUnit
-            : matchedItem.unit
-          : entry.unit || 'Stück';
-
-        return {
-          rawSegment: entry.rawSegment || '',
-          matchedItem,
-          amount: roundStock(amount),
-          unit,
-          normalizedQuantity: matchedItem
-            ? toPrimaryUnitQuantity(matchedItem, amount, unit)
-            : amount,
-          confidence: matchedItem ? 'high' : 'low',
-        };
-      },
-    );
-
-    return {
-      items,
-      suggestedEvent: parsedJson.suggestedEvent || undefined,
-      suggestedPerson: parsedJson.suggestedPerson || undefined,
-      usedAI: true,
-    };
-  } catch {
-    return parseFreeTextBlock(text, catalog);
-  }
 }

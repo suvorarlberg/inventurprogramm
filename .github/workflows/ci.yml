@@ -1,0 +1,78 @@
+name: Prüfen
+
+# Läuft bei jedem Pull Request: Code-Prüfung, Tests, Build und die Server-Regeln gegen ein echtes
+# PocketBase. Veröffentlicht wird erst nach dem Mergen (deploy.yml).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: 2_code/package-lock.json
+      - name: Lint, Tests und Build
+        working-directory: 2_code
+        run: |
+          npm ci
+          npm run lint
+          npm run format:check
+          npm test
+          npm run build
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Server-Regeln gegen PocketBase 0.22 prüfen
+        run: bash server/test/run.sh
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: 2_code/package-lock.json
+      - name: Oberflächen-Tests (Anmelden, Buchen, Rückgabe, Offline)
+        working-directory: 2_code
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: 2_code/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+      - name: Android-App bauen (Debug, ohne Schlüssel)
+        working-directory: 2_code
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug

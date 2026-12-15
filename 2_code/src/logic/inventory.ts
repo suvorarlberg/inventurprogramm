@@ -578,7 +578,16 @@ export function mergeAfterPull<T extends { id: string }>(
   snapshot: T[],
   latest: T[],
   remote: T[],
+  /** Was auf dem Gerät noch nicht hochgeladen ist, bleibt immer (z. B. abgelehnte Buchungen) */
+  keepLocal?: (x: T) => boolean,
 ): T[] {
+  if (keepLocal) {
+    // Ausstehendes vom Gerät ersetzt die Server-Fassung oder kommt dazu
+    const pending = new Map(latest.filter(keepLocal).map((x) => [x.id, x]));
+    const merged = mergeAfterPull(snapshot, latest, remote).map((x) => pending.get(x.id) ?? x);
+    const mergedIds = new Set(merged.map((x) => x.id));
+    return merged.concat([...pending.values()].filter((x) => !mergedIds.has(x.id)));
+  }
   if (snapshot === latest) return remote;
   const before = new Map(snapshot.map((x) => [x.id, x]));
   const now = new Map(latest.map((x) => [x.id, x]));
@@ -602,6 +611,36 @@ export function mergeAfterPull<T extends { id: string }>(
  * Nach dem Hochladen gelten nur genau die hochgeladenen Buchungen als abgeglichen. Wurde eine Buchung
  * währenddessen geändert oder neu angelegt, bleibt sie offen und geht beim nächsten Mal mit.
  */
+/**
+ * Übernimmt das Ergebnis eines Hochladens: Angekommene Buchungen gelten als abgeglichen, abgelehnte
+ * behalten ihren Grund, bis sie doch ankommen.
+ */
+export function applyPushResult(
+  current: InventoryTransaction[],
+  pushed: InventoryTransaction[],
+  rejected: Map<string, string>,
+): InventoryTransaction[] {
+  const pushedSet = new Set(pushed);
+  return current.map((t) => {
+    if (pushedSet.has(t) && !t.synced) {
+      const next: InventoryTransaction = { ...t, synced: true };
+      delete next.syncError;
+      return next;
+    }
+    const reason = rejected.get(t.id);
+    if (reason !== undefined && !t.synced && t.syncError !== reason)
+      return { ...t, syncError: reason };
+    return t;
+  });
+}
+
+/** Buchungen, neueste zuerst */
+export function sortByNewest(transactions: InventoryTransaction[]): InventoryTransaction[] {
+  return [...transactions].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
+}
+
 export function markPushedAsSynced(
   current: InventoryTransaction[],
   pushed: InventoryTransaction[],

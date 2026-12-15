@@ -5,7 +5,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_TRANSACTIONS,
 } from '../data/defaultData';
-import { normalizePocketBaseUrl } from '../utils/pocketbaseSync';
+import { normalizePocketBaseUrl, TxPullCursor } from '../utils/pocketbaseSync';
 import { cleanItems, cleanTransactions } from '../logic/inventory';
 import type { ActiveTab } from '../components/Header';
 
@@ -16,6 +16,7 @@ export const STORAGE_KEYS = {
   SETTINGS: 'vk_app_settings_v1',
   ACTIVE_TAB: 'vk_active_tab_v1',
   LAST_PERSON_NAME: 'vk_last_person_name',
+  TX_PULL_CURSOR: 'vk_tx_pull_cursor_v1',
 };
 
 /** Frühere Versionen haben Anmeldung und Admin-Entsperrung lokal gespeichert. Das gilt nicht mehr. */
@@ -37,6 +38,9 @@ export const LEGACY_SECRET_FIELDS = [
   'totpBackupCodes',
   'adminDashboardUsernames',
   'memberAccounts',
+  // KI-Texterkennung wurde entfernt, ein alter Schlüssel soll nicht auf dem Gerät bleiben
+  'aiProvider',
+  'aiApiKey',
 ];
 
 const TABS: ActiveTab[] = ['booking', 'kellerliste', 'history', 'shopping', 'admin'];
@@ -98,7 +102,7 @@ export function loadSettings(): AppSettings {
       ...(readJson<Partial<AppSettings>>(STORAGE_KEYS.SETTINGS) ?? {}),
     };
 
-    if (!parsed.pocketbaseUrl || String(parsed.pocketbaseUrl).includes('supabase.co')) {
+    if (!parsed.pocketbaseUrl) {
       parsed.pocketbaseUrl = DEFAULT_SETTINGS.pocketbaseUrl;
     }
     if (!Array.isArray(parsed.allowedMembers) || parsed.allowedMembers.length === 0) {
@@ -137,5 +141,24 @@ export function loadTransactions(): InventoryTransaction[] {
     );
   } catch {
     return DEFAULT_TRANSACTIONS;
+  }
+}
+
+/** Stand des letzten Abholens der Buchungen (siehe pullFromPocketBase) */
+export function loadTxPullCursor(): TxPullCursor | null {
+  try {
+    const cursor = readJson<TxPullCursor>(STORAGE_KEYS.TX_PULL_CURSOR);
+    return cursor && typeof cursor.updated === 'string' ? cursor : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveTxPullCursor(cursor: TxPullCursor | null): void {
+  try {
+    if (cursor) saveToStorage(STORAGE_KEYS.TX_PULL_CURSOR, cursor);
+    else localStorage.removeItem(STORAGE_KEYS.TX_PULL_CURSOR);
+  } catch {
+    // Ignorieren: dann holt die App beim nächsten Mal alles
   }
 }
