@@ -37,3 +37,19 @@ jobs:
           node-version: 22
       - name: Server-Regeln gegen PocketBase 0.22 prüfen
         run: bash server/test/run.sh
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: 2_code/package-lock.json
+      - name: Oberflächen-Tests (Anmelden, Buchen, Rückgabe, Offline)
+        working-directory: 2_code
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
