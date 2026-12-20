@@ -56,7 +56,9 @@ describe('Konten in PocketBase', () => {
         ['Vorname27 Nachname27', 'Vorname05 Nachname05', ' ', 'Vorname05 Nachname05'],
         existing,
       ),
-    ).toEqual([{ name: 'Vorname05 Nachname05', username: 'vorname05.nachname05@schuelerunion.at' }]);
+    ).toEqual([
+      { name: 'Vorname05 Nachname05', username: 'vorname05.nachname05@schuelerunion.at' },
+    ]);
   });
 
   it('meldet ein Admin-Konto nicht als fehlend, auch wenn der Name einen anderen Benutzernamen ergäbe', () => {
@@ -66,7 +68,9 @@ describe('Konten in PocketBase', () => {
       username: 'admin@schuelerunion.at',
       role: 'admin',
     };
-    expect(findNamesWithoutAccount(['Vorname08 Nachname08', 'Vorname08 Nachname08'], [admin])).toEqual([]);
+    expect(
+      findNamesWithoutAccount(['Vorname08 Nachname08', 'Vorname08 Nachname08'], [admin]),
+    ).toEqual([]);
   });
 
   it('schreibt das Passwort nur in die Zugangsdaten, wenn es bekannt ist', () => {
@@ -143,7 +147,9 @@ describe('Verbesserungen nach dem ersten Test', () => {
 
   it('lässt beim Anmelden nur die ganze Adresse gelten', () => {
     expect(toLoginEmail('Max.Mustermann@SchuelerUnion.at')).toBe('max.mustermann@schuelerunion.at');
-    expect(toLoginEmail(' vorname27.nachname27@schuelerunion.at ')).toBe('vorname27.nachname27@schuelerunion.at');
+    expect(toLoginEmail(' vorname27.nachname27@schuelerunion.at ')).toBe(
+      'vorname27.nachname27@schuelerunion.at',
+    );
     expect(toLoginEmail('max.mustermann')).toBeNull();
     expect(toLoginEmail('Max Mustermann')).toBeNull();
     expect(toLoginEmail('administrator')).toBeNull();

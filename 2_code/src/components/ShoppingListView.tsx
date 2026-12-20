@@ -9,21 +9,23 @@ import {
   Calendar,
   Clock,
 } from 'lucide-react';
-import { BookingMode, CartEntry, InventoryItem } from '../types';
+import { BookingMode, CartEntry, InventoryItem, InventoryTransaction } from '../types';
+import { computeShoppingLines, drinkGroupLiters, formatLiters } from '../logic/stock';
+import { openBorrowedByItem } from '../logic/inventory';
 import {
   formatExpiryDate,
   formatGermanNumber,
   formatStockDisplay,
   getDaysUntilExpiry,
   getExpiryStatus,
-  isItemLowStock,
   pluralizeUnit,
-  roundStock,
   SPICE_FILL_CONFIG,
 } from '../utils/units';
 
 interface ShoppingListViewProps {
   items: InventoryItem[];
+  /** Für Leihgeräte: was gerade verliehen ist, fehlt nicht */
+  transactions?: InventoryTransaction[];
   onExecuteBooking: (params: {
     mode: BookingMode;
     entries: CartEntry[];
@@ -36,40 +38,26 @@ interface ShoppingListViewProps {
 
 export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
   items,
+  transactions = [],
   onExecuteBooking,
   canRestock = true,
 }) => {
-  const [includeTargetRefill, setIncludeTargetRefill] = useState(false);
   const [customOrderAmounts, setCustomOrderAmounts] = useState<Record<string, number>>({});
   const [copied, setCopied] = useState(false);
   const [bookedBanner, setBookedBanner] = useState<string | null>(null);
 
-  const shoppingItems = useMemo(() => {
-    return items
-      .filter((item) => {
-        if (isItemLowStock(item)) return true;
-        if (includeTargetRefill && item.targetStock && item.quantity < item.targetStock) {
-          return true;
-        }
-        return false;
-      })
-      .map((item) => {
-        const target =
-          item.targetStock && item.targetStock > item.minStock
-            ? item.targetStock
-            : Math.max(1, item.minStock);
-        const suggested = Math.max(1, Math.ceil(roundStock(target - item.quantity)));
-        const orderAmount =
-          customOrderAmounts[item.id] !== undefined ? customOrderAmounts[item.id] : suggested;
+  const openOnLoan = useMemo(() => openBorrowedByItem(transactions, items), [transactions, items]);
 
-        return {
-          item,
-          isCritical: isItemLowStock(item),
-          suggestedAmount: suggested,
-          orderAmount,
-        };
-      });
-  }, [items, includeTargetRefill, customOrderAmounts]);
+  const shoppingItems = useMemo(() => {
+    return computeShoppingLines(items, openOnLoan).map(({ item, suggested, missingLiters }) => ({
+      item,
+      isCritical: true,
+      suggestedAmount: suggested,
+      missingLiters,
+      orderAmount:
+        customOrderAmounts[item.id] !== undefined ? customOrderAmounts[item.id] : suggested,
+    }));
+  }, [items, openOnLoan, customOrderAmounts]);
 
   function handleCopyShoppingList() {
     if (shoppingItems.length === 0) return;
@@ -132,16 +120,6 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
               direkt für WhatsApp kopieren oder nach dem Einkauf mit 1 Klick einbuchen.
             </p>
           </div>
-
-          <label className="flex items-center gap-2 text-xs text-fg bg-page px-3 py-2 rounded-lg border border-line cursor-pointer self-start sm:self-auto">
-            <input
-              type="checkbox"
-              checked={includeTargetRefill}
-              onChange={(e) => setIncludeTargetRefill(e.target.checked)}
-              className="rounded accent-accent-500"
-            />
-            <span>Auch Artikel unter Soll-Bestand anzeigen</span>
-          </label>
         </div>
 
         {shoppingItems.length > 0 && (
@@ -188,7 +166,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
         </div>
       ) : (
         <div className="space-y-2.5">
-          {shoppingItems.map(({ item, isCritical, orderAmount }) => {
+          {shoppingItems.map(({ item, isCritical, orderAmount, missingLiters }) => {
             const display = formatStockDisplay(item);
             return (
               <div
@@ -227,7 +205,11 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
                         <AlertTriangle className="w-3 h-3" />
                         {item.unitProfile === 'spice_bulk'
                           ? 'Nachkauf empfohlen'
-                          : `Unter Mindestbestand (${formatGermanNumber(item.minStock)} ${item.unit})`}
+                          : missingLiters !== undefined && item.drinkGroupId
+                            ? `${item.drinkGroupName || 'Getränk'}: ${formatLiters(
+                                drinkGroupLiters(items, item.drinkGroupId),
+                              )} von mindestens ${formatLiters(item.drinkGroupMinLiters || 0)}`
+                            : `Unter Mindestbestand (${formatGermanNumber(item.minStock)} ${item.unit})`}
                       </span>
                     )}
                     {item.expiryDate &&
@@ -262,7 +244,6 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
                   </div>
                   <p className="text-xs text-muted">
                     Aktuell im Keller: <strong className="text-no">{display.primaryText}</strong>
-                    {item.targetStock ? ` • Zielbestand: ${item.targetStock} ${item.unit}` : ''}
                   </p>
                 </div>
 

@@ -7,6 +7,7 @@ import {
 } from '../data/defaultData';
 import { normalizePocketBaseUrl } from '../utils/pocketbaseSync';
 import { cleanItems, cleanTransactions } from '../logic/inventory';
+import { upgradeCategories } from '../logic/categories';
 import type { ActiveTab } from '../components/Header';
 
 /** Alles, was die App auf dem Gerät speichert (Offline-First im Keller) */
@@ -106,6 +107,9 @@ export function loadSettings(): AppSettings {
     }
     for (const field of LEGACY_SECRET_FIELDS) delete parsed[field];
     if (!Array.isArray(parsed.projectLists)) parsed.projectLists = [];
+    if (Array.isArray(parsed.categories)) {
+      parsed.categories = upgradeCategories(parsed.categories).categories;
+    }
 
     // Aus einem Einladungslink wird nur der Vereinsname übernommen. Eine Server-Adresse (?dbUrl=)
     // bewusst nicht: Sonst könnte ein fremder Link die Anmeldung auf einen anderen Server umleiten.

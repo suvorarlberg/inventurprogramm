@@ -2,6 +2,7 @@ import { AppSettings, CategoryInfo, InventoryItem, KellerlisteProject } from '..
 import { DEFAULT_ALLOWED_MEMBERS, DEFAULT_SETTINGS } from '../data/defaultData';
 import type { CloudConfigPayload } from '../utils/pocketbaseSync';
 import { LEGACY_SECRET_FIELDS } from '../state/storage';
+import { upgradeCategories } from './categories';
 
 const DEFAULT_CATEGORY_IDS = new Set(['drinks_food', 'consumables', 'equipment']);
 
@@ -62,6 +63,8 @@ export function mergeRemoteConfig(
   // Ältere Versionen haben Passwörter in die Konfiguration geschrieben. Die werden entfernt.
   const remoteHasSecrets = LEGACY_SECRET_FIELDS.some((field) => field in remote);
 
+  const upgraded = upgradeCategories(categories);
+
   return {
     settings: {
       ...current,
@@ -74,8 +77,8 @@ export function mergeRemoteConfig(
         : current.allowedMembers || DEFAULT_ALLOWED_MEMBERS,
       projectLists,
       commonEvents: remote.commonEvents?.length ? remote.commonEvents : current.commonEvents,
-      categories,
+      categories: upgraded.categories,
     },
-    needsPush: addedCategories || remoteHasSecrets,
+    needsPush: addedCategories || remoteHasSecrets || upgraded.changed,
   };
 }

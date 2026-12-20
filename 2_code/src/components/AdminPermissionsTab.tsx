@@ -34,8 +34,12 @@ const AREAS: {
   },
   { label: 'Logbuch', rights: [{ key: 'canViewHistory', label: 'sehen' }] },
   {
-    label: 'Bestand zählen',
-    rights: [{ key: 'canDoInitialInventory', label: 'erlaubt' }],
+    label: 'Inventur',
+    rights: [{ key: 'canDoInitialInventory', label: 'sehen und zählen' }],
+  },
+  {
+    label: 'Artikel',
+    rights: [{ key: 'canCreateItems', label: 'neue anlegen' }],
   },
   {
     label: 'Android-App',

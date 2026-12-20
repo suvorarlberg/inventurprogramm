@@ -1,3 +1,4 @@
+import { isLow } from '../logic/stock';
 import { scoreItem } from '../logic/search';
 import React from 'react';
 import {
@@ -143,7 +144,7 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
           const selectedUnit = getSelectedUnit(item);
           const inCartAmount = cart[item.id]?.amount || 0;
           const stockDisplay = formatStockDisplay(item);
-          const isLowStock = item.quantity < item.minStock;
+          const isLowStock = isLow(item, items, openWithdrawnByItem);
           const isSubUnitActive =
             item.subUnit && selectedUnit.toLowerCase() === item.subUnit.toLowerCase();
           const openPrimary = openWithdrawnByItem[item.id] || 0;

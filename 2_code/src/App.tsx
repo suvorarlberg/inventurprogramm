@@ -203,6 +203,7 @@ export const App: React.FC = () => {
         {activeTab === 'shopping' && (
           <ShoppingListView
             items={items}
+            transactions={transactions}
             onExecuteBooking={inventory.executeBooking}
             canRestock={currentPermissions.canRestock}
           />

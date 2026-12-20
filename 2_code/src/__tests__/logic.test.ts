@@ -332,12 +332,22 @@ describe('Buchen', () => {
 
 describe('Bestandszählung', () => {
   it('bucht nur Unterschiede und ändert sonst nichts', () => {
-    const state = { items: [item('a', 3), item('b', 4)], transactions: [] };
+    const state = {
+      items: [item('a', 3, { isReturnable: false }), item('b', 4, { isReturnable: false })],
+      transactions: [],
+    };
     const next = applyInventoryCount(state, { a: 5, b: 4 }, undefined, undefined, NOW, 'inv');
     expect(next.items.map((i) => i.quantity)).toEqual([5, 4]);
     expect(next.items[1].updatedAt).toBe(state.items[1].updatedAt);
     expect(next.transactions[0].items).toHaveLength(1);
     expect(next.transactions[0].items[0].quantityChange).toBe(2);
+  });
+
+  it('Leihgeräte: Mindestbestand wird der gezählte Bestand', () => {
+    const state = { items: [item('tisch', 3, { minStock: 1 })], transactions: [] };
+    const next = applyInventoryCount(state, { tisch: 6 }, undefined, undefined, NOW, 'inv', 'Eva');
+    expect(next.items[0].minStock).toBe(6);
+    expect(next.transactions[0].personName).toBe('Eva');
   });
 
   it('ohne Unterschied entsteht keine Buchung', () => {
