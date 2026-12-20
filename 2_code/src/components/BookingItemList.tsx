@@ -1,6 +1,12 @@
-import { formatLiters, isLow, litersOfItem } from '../logic/stock';
+import {
+  drinkGroupLiters,
+  drinkGroupMembers,
+  formatLiters,
+  isLow,
+  litersOfItem,
+} from '../logic/stock';
 import { scoreItem } from '../logic/search';
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Search,
   Plus,
@@ -15,7 +21,7 @@ import {
   QrCode,
   Box,
 } from 'lucide-react';
-import { SpiceFillLevel } from '../types';
+import type { InventoryItem, SpiceFillLevel } from '../types';
 import { CATEGORIES } from '../data/defaultData';
 import {
   formatEnteredAmount,
@@ -61,6 +67,30 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
     settings,
     subItemsByParentId,
   } = s;
+
+  // Getränke mit mehreren Flaschengrößen sind eine Karte mit einer Zeile je Größe.
+  const bookingCards = useMemo(() => {
+    const seen = new Set<string>();
+    const cards: { key: string; members: InventoryItem[]; groupName?: string }[] = [];
+    for (const item of filteredItems) {
+      const groupId = item.drinkGroupId;
+      if (groupId) {
+        if (seen.has(groupId)) continue;
+        seen.add(groupId);
+        const members = drinkGroupMembers(items, groupId).filter((m) => !m.parentItemId);
+        if (members.length > 1) {
+          cards.push({
+            key: `group:${groupId}`,
+            members,
+            groupName: item.drinkGroupName || item.name,
+          });
+          continue;
+        }
+      }
+      cards.push({ key: item.id, members: [item] });
+    }
+    return cards;
+  }, [filteredItems, items]);
 
   return (
     <div className="space-y-3">
@@ -158,7 +188,9 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
         </div>
       ) : null}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {filteredItems.map((item) => {
+        {bookingCards.map(({ key, members, groupName }) => {
+          const item = members[0];
+          const isDrinkGroup = members.length > 1;
           const selectedUnit = getSelectedUnit(item);
           const inCartAmount = cart[item.id]?.amount || 0;
           const stockDisplay = formatStockDisplay(item);
@@ -173,9 +205,9 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
 
           return (
             <div
-              key={item.id}
+              key={key}
               className={`p-3.5 sm:p-4 rounded-lg border transition flex flex-col justify-between gap-3 ${
-                inCartAmount > 0
+                members.some((m) => (cart[m.id]?.amount || 0) > 0)
                   ? 'bg-panel border-control'
                   : 'bg-panel border-line hover:border-control'
               }`}
@@ -185,7 +217,7 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <h3 className="font-bold text-fg text-sm sm:text-base leading-snug">
-                      {item.name}
+                      {groupName || item.name}
                     </h3>
                     {item.isReturnable && (
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent-500/15 text-fg border border-control">
@@ -370,25 +402,127 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                 {/* Bestands-Anzeige rechts */}
                 <div className="text-right shrink-0 bg-page px-2.5 py-1.5 rounded-lg border border-line">
                   <div className="text-[10px] uppercase tracking-wider text-muted">Im Keller</div>
-                  <div
-                    className={`font-bold text-xs sm:text-sm ${
-                      item.quantity <= 0 ? 'text-no' : isLowStock ? 'text-warn' : 'text-ok'
-                    }`}
-                  >
-                    {stockDisplay.primaryText}
-                  </div>
-                  {item.litersPerBottle ? (
-                    <div className="text-[11px] text-muted">{formatLiters(litersOfItem(item))}</div>
+                  {isDrinkGroup && item.drinkGroupId ? (
+                    <div
+                      className={`font-bold text-xs sm:text-sm ${isLowStock ? 'text-warn' : 'text-ok'}`}
+                    >
+                      {formatLiters(drinkGroupLiters(items, item.drinkGroupId))}
+                    </div>
                   ) : (
-                    stockDisplay.secondaryText && (
-                      <div className="text-[10px] text-muted">{stockDisplay.secondaryText}</div>
-                    )
+                    <>
+                      <div
+                        className={`font-bold text-xs sm:text-sm ${
+                          item.quantity <= 0 ? 'text-no' : isLowStock ? 'text-warn' : 'text-ok'
+                        }`}
+                      >
+                        {stockDisplay.primaryText}
+                      </div>
+                      {item.litersPerBottle ? (
+                        <div className="text-[11px] text-muted">
+                          {formatLiters(litersOfItem(item))}
+                        </div>
+                      ) : (
+                        stockDisplay.secondaryText && (
+                          <div className="text-[10px] text-muted">{stockDisplay.secondaryText}</div>
+                        )
+                      )}
+                    </>
                   )}
                 </div>
               </div>
 
               {/* Unterer Teil: Einheiten-Umschalter (z. B. Kiste vs Flasche) + Touch +/- Buttons */}
               <div className="flex flex-col gap-2 pt-2 border-t border-line">
+                {isDrinkGroup && (
+                  <div className="flex flex-col divide-y divide-line" aria-label="Flaschengrößen">
+                    {members.map((m) => {
+                      const mUnit = getSelectedUnit(m);
+                      const mAmount = cart[m.id]?.amount || 0;
+                      const mSub = m.subUnit && mUnit.toLowerCase() === m.subUnit.toLowerCase();
+                      const mMax = getMaxAllowedForModeInUnit(m, mode, mUnit);
+                      const mMaxReached =
+                        (mode === 'withdraw' || mode === 'return') && mAmount >= mMax;
+                      const sizeLabel = m.litersPerBottle
+                        ? formatLiters(m.litersPerBottle)
+                        : m.name.replace(m.drinkGroupName || '', '').trim() || m.name;
+                      return (
+                        <div
+                          key={m.id}
+                          className="flex flex-wrap items-center gap-x-2 gap-y-1.5 py-2 first:pt-0 last:pb-0"
+                        >
+                          <div className="min-w-[3.5rem]">
+                            <div className="font-bold text-sm text-fg">{sizeLabel}</div>
+                            <div
+                              className={`text-[11px] ${m.quantity <= 0 ? 'text-no' : 'text-muted'}`}
+                            >
+                              {formatStockDisplay(m).primaryText}
+                            </div>
+                          </div>
+                          {m.subUnit && m.subUnitsPerUnit ? (
+                            <div className="flex items-center bg-page p-0.5 rounded-lg border border-line text-[11px]">
+                              <button
+                                type="button"
+                                onClick={() => handleUnitSwitch(m, m.unit)}
+                                className={`px-2 py-1 rounded-md font-medium transition cursor-pointer ${
+                                  !mSub
+                                    ? 'bg-accent-500 text-on-accent font-semibold'
+                                    : 'text-muted hover:text-fg'
+                                }`}
+                              >
+                                {m.unit}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleUnitSwitch(m, m.subUnit!)}
+                                className={`px-2 py-1 rounded-md font-medium transition cursor-pointer ${
+                                  mSub
+                                    ? 'bg-accent-500 text-on-accent font-semibold'
+                                    : 'text-muted hover:text-fg'
+                                }`}
+                              >
+                                {m.subUnit}
+                              </button>
+                            </div>
+                          ) : null}
+                          <div className="flex items-center gap-1.5 ml-auto">
+                            <button
+                              type="button"
+                              onClick={() => adjustCartAmount(m, -1)}
+                              disabled={mAmount <= 0}
+                              className="w-9 h-9 rounded-lg bg-raised disabled:opacity-30 flex items-center justify-center text-fg font-bold transition cursor-pointer"
+                              aria-label={`${sizeLabel} weniger`}
+                            >
+                              <Minus className="w-4 h-4" />
+                            </button>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={mAmount > 0 ? formatGermanNumber(mAmount) : ''}
+                              placeholder="0"
+                              aria-label={`Anzahl ${sizeLabel}`}
+                              disabled={(mode === 'withdraw' || mode === 'return') && mMax <= 0}
+                              onChange={(e) => setExactCartAmount(m, e.target.value)}
+                              className={`w-12 h-9 text-center rounded-lg border font-bold text-sm focus:outline-none disabled:opacity-40 ${
+                                mAmount > 0
+                                  ? 'bg-accent-500/15 border-accent-500 text-fg'
+                                  : 'bg-page border-line text-muted'
+                              }`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => adjustCartAmount(m, 1)}
+                              disabled={mMaxReached}
+                              className="w-9 h-9 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-30 text-on-accent flex items-center justify-center font-bold transition cursor-pointer"
+                              aria-label={`${sizeLabel} mehr`}
+                            >
+                              <Plus className="w-4 h-4 stroke-[2.5]" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
                 {/* Interaktive Füllstands-Ampel für Gewürze & Schüttgut */}
                 {item.unitProfile === 'spice_bulk' && (
                   <div className="w-full bg-page p-2.5 rounded-lg border border-line space-y-1.5">
@@ -436,107 +570,111 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  {/* Einheiten-Wahl falls Gebinde vorhanden */}
-                  {item.unitProfile === 'spice_bulk' ? (
-                    <span className="text-xs text-muted">
-                      Vorrat:{' '}
-                      <strong className="text-fg">Ganze {pluralizeUnit(item.unit, 2)}</strong>
-                    </span>
-                  ) : item.subUnit && item.subUnitsPerUnit ? (
-                    <div className="flex items-center bg-page p-0.5 rounded-lg border border-line text-xs">
+                {!isDrinkGroup && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {/* Einheiten-Wahl falls Gebinde vorhanden */}
+                    {item.unitProfile === 'spice_bulk' ? (
+                      <span className="text-xs text-muted">
+                        Vorrat:{' '}
+                        <strong className="text-fg">Ganze {pluralizeUnit(item.unit, 2)}</strong>
+                      </span>
+                    ) : item.subUnit && item.subUnitsPerUnit ? (
+                      <div className="flex items-center bg-page p-0.5 rounded-lg border border-line text-xs">
+                        <button
+                          type="button"
+                          onClick={() => handleUnitSwitch(item, item.unit)}
+                          className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
+                            !isSubUnitActive
+                              ? 'bg-accent-500 text-on-accent font-semibold'
+                              : 'text-muted hover:text-fg'
+                          }`}
+                        >
+                          {item.unit} ({item.subUnitsPerUnit})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleUnitSwitch(item, item.subUnit!)}
+                          className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
+                            isSubUnitActive
+                              ? 'bg-accent-500 text-on-accent font-semibold'
+                              : 'text-muted hover:text-fg'
+                          }`}
+                        >
+                          Einzel-{item.subUnit}
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted">
+                        Einheit: <strong className="text-fg">{item.unit}</strong>
+                        {item.allowFractions ? ' (auch ½ möglich)' : ''}
+                      </span>
+                    )}
+
+                    {/* Große +/- Bedienelemente */}
+                    <div className="flex items-center gap-1.5 ml-auto">
                       <button
                         type="button"
-                        onClick={() => handleUnitSwitch(item, item.unit)}
-                        className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
-                          !isSubUnitActive
-                            ? 'bg-accent-500 text-on-accent font-semibold'
-                            : 'text-muted hover:text-fg'
-                        }`}
+                        onClick={() => adjustCartAmount(item, -1)}
+                        disabled={inCartAmount <= 0}
+                        className="w-9 h-9 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 flex items-center justify-center text-fg font-bold transition cursor-pointer"
+                        title="-1"
                       >
-                        {item.unit} ({item.subUnitsPerUnit})
+                        <Minus className="w-4 h-4" />
                       </button>
+
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={inCartAmount > 0 ? formatGermanNumber(inCartAmount) : ''}
+                        placeholder="0"
+                        disabled={
+                          (mode === 'withdraw' || mode === 'return') && maxAllowedInUnit <= 0
+                        }
+                        onChange={(e) => setExactCartAmount(item, e.target.value)}
+                        className={`w-14 h-9 text-center rounded-lg border font-bold text-sm focus:outline-none disabled:opacity-40 ${
+                          inCartAmount > 0
+                            ? 'bg-accent-500/15 border-accent-500 text-fg'
+                            : 'bg-page border-line text-muted'
+                        }`}
+                      />
+
+                      {/* +½ Button für angebrochene Rollen / Packungen / Kisten */}
+                      {item.allowFractions && !isSubUnitActive && (
+                        <button
+                          type="button"
+                          onClick={() => adjustCartAmount(item, 0.5)}
+                          disabled={isMaxReached}
+                          className="h-9 px-2.5 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 text-fg font-semibold text-xs transition cursor-pointer"
+                          title="Halbe Einheit hinzufügen (+0,5)"
+                        >
+                          +½
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => handleUnitSwitch(item, item.subUnit!)}
-                        className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
-                          isSubUnitActive
-                            ? 'bg-accent-500 text-on-accent font-semibold'
-                            : 'text-muted hover:text-fg'
-                        }`}
+                        onClick={() => adjustCartAmount(item, 1)}
+                        disabled={isMaxReached}
+                        className="w-9 h-9 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-30 text-on-accent flex items-center justify-center font-bold transition cursor-pointer"
+                        title="+1"
                       >
-                        Einzel-{item.subUnit}
+                        <Plus className="w-4 h-4 stroke-[2.5]" />
                       </button>
+
+                      {isSubUnitActive && (
+                        <button
+                          type="button"
+                          onClick={() => adjustCartAmount(item, 5)}
+                          disabled={isMaxReached}
+                          className="h-9 px-2.5 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 text-fg font-semibold text-xs transition cursor-pointer"
+                          title="+5"
+                        >
+                          +5
+                        </button>
+                      )}
                     </div>
-                  ) : (
-                    <span className="text-xs text-muted">
-                      Einheit: <strong className="text-fg">{item.unit}</strong>
-                      {item.allowFractions ? ' (auch ½ möglich)' : ''}
-                    </span>
-                  )}
-
-                  {/* Große +/- Bedienelemente */}
-                  <div className="flex items-center gap-1.5 ml-auto">
-                    <button
-                      type="button"
-                      onClick={() => adjustCartAmount(item, -1)}
-                      disabled={inCartAmount <= 0}
-                      className="w-9 h-9 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 flex items-center justify-center text-fg font-bold transition cursor-pointer"
-                      title="-1"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={inCartAmount > 0 ? formatGermanNumber(inCartAmount) : ''}
-                      placeholder="0"
-                      disabled={(mode === 'withdraw' || mode === 'return') && maxAllowedInUnit <= 0}
-                      onChange={(e) => setExactCartAmount(item, e.target.value)}
-                      className={`w-14 h-9 text-center rounded-lg border font-bold text-sm focus:outline-none disabled:opacity-40 ${
-                        inCartAmount > 0
-                          ? 'bg-accent-500/15 border-accent-500 text-fg'
-                          : 'bg-page border-line text-muted'
-                      }`}
-                    />
-
-                    {/* +½ Button für angebrochene Rollen / Packungen / Kisten */}
-                    {item.allowFractions && !isSubUnitActive && (
-                      <button
-                        type="button"
-                        onClick={() => adjustCartAmount(item, 0.5)}
-                        disabled={isMaxReached}
-                        className="h-9 px-2.5 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 text-fg font-semibold text-xs transition cursor-pointer"
-                        title="Halbe Einheit hinzufügen (+0,5)"
-                      >
-                        +½
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => adjustCartAmount(item, 1)}
-                      disabled={isMaxReached}
-                      className="w-9 h-9 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-30 text-on-accent flex items-center justify-center font-bold transition cursor-pointer"
-                      title="+1"
-                    >
-                      <Plus className="w-4 h-4 stroke-[2.5]" />
-                    </button>
-
-                    {isSubUnitActive && (
-                      <button
-                        type="button"
-                        onClick={() => adjustCartAmount(item, 5)}
-                        disabled={isMaxReached}
-                        className="h-9 px-2.5 rounded-lg bg-raised hover:bg-raised disabled:opacity-30 text-fg font-semibold text-xs transition cursor-pointer"
-                        title="+5"
-                      >
-                        +5
-                      </button>
-                    )}
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Aufklappbarer Kisten-Inhalt (Unterartikel auf demselben Stellplatz) */}
