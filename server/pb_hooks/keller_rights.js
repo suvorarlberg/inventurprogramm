@@ -5,7 +5,7 @@
 /** Datensatz mit den gemeinsamen Einstellungen in keller_items */
 const CONFIG_ID = "kellerconfig000";
 
-/** Diese Felder eines Artikels ändern Mitglieder beim Buchen und im Keller (MHD, Stellplatz, Kiste) */
+/** Diese Felder eines Artikels ändern Mitglieder beim Buchen, in der Inventur und im Keller (MHD, Stellplatz, Kiste) */
 const MEMBER_ITEM_FIELDS = ["quantity", "updatedAt", "expiryDate", "location", "parentItemId", "openPackLevel"];
 
 /** Diese Felder der Einstellungen dürfen Mitglieder ändern (Kellerlisten) */
@@ -40,7 +40,22 @@ function checkMemberUpdate(recordId, before, after) {
       ? null
       : "Nur Admins dürfen die Einstellungen ändern.";
   }
-  return sameExcept(before, after, MEMBER_ITEM_FIELDS) ? null : "Nur Admins dürfen Artikel bearbeiten.";
+  // Inventur: Bei Leihgeräten ist der Mindestbestand der gezählte Bestand
+  const allowed = MEMBER_ITEM_FIELDS.slice();
+  if (after && after.isReturnable && after.minStock === after.quantity) allowed.push("minStock");
+  return sameExcept(before, after, allowed) ? null : "Nur Admins dürfen Artikel bearbeiten.";
+}
+
+/**
+ * Darf ein Mitglied neue Artikel anlegen? Steht in den gemeinsamen Einstellungen: Recht der Rolle
+ * „Mitglied“ (memberPermissions.canCreateItems) oder eine Ausnahme für das Konto (memberOverrides).
+ */
+function memberMayCreateItems(config, userId, recordId) {
+  if (recordId === CONFIG_ID) return false;
+  if (!config) return false;
+  const own = config.memberOverrides && userId ? config.memberOverrides[userId] : null;
+  if (own && typeof own.canCreateItems === "boolean") return own.canCreateItems;
+  return Boolean(config.memberPermissions && config.memberPermissions.canCreateItems);
 }
 
 /** Diese Angaben einer Buchung ändern Mitglieder beim Zurückgeben (offen, teilweise, erledigt) */
@@ -86,6 +101,7 @@ module.exports = {
   MEMBER_TX_FIELDS,
   MEMBER_TX_LINE_FIELDS,
   checkMemberUpdate,
+  memberMayCreateItems,
   checkMemberTransactionUpdate,
   parsePayload,
 };

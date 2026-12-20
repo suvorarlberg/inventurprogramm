@@ -1,4 +1,4 @@
-import { isLow } from '../logic/stock';
+import { formatLiters, isLow, litersOfItem } from '../logic/stock';
 import { scoreItem } from '../logic/search';
 import React from 'react';
 import {
@@ -53,6 +53,9 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
     setMhdDateDraft,
     setMhdEditingItem,
     setSearchQuery,
+    setSearchFocused,
+    canCreateItems,
+    setNewItemOpen,
     setSelectedCategory,
     setSubItemsManagingParent,
     settings,
@@ -99,6 +102,9 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              aria-label="Artikel oder Stellplatz suchen"
               placeholder="Artikel oder Stellplatz suchen (z. B. Bier, GER-E0-P01)..."
               className="w-full pl-9 pr-8 py-2 rounded-lg bg-panel border border-line focus:border-fg focus:outline-none text-sm text-fg placeholder:text-muted"
             />
@@ -116,11 +122,23 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
             type="button"
             onClick={() => setGlobalScannerOpen(true)}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent-500/15 hover:bg-accent-500/25 border border-control text-fg text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 transition"
+            aria-label="Stellplatz-QR scannen"
             title="Stellplatz-QR-Code scannen oder Regal auswählen, um Artikel zu filtern oder nachträglich zuzuweisen"
           >
-            <QrCode className="w-4 h-4 text-fg" />
-            <span>Stellplatz-QR</span>
+            <QrCode className="w-4 h-4 text-fg" aria-hidden="true" />
+            <span className="hidden sm:inline">Stellplatz-QR</span>
           </button>
+          {canCreateItems && (
+            <button
+              type="button"
+              onClick={() => setNewItemOpen(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-control text-fg text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 hover:bg-raised"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Neuer Artikel</span>
+              <span className="sm:hidden">Neu</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -314,6 +332,8 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                         );
                       }
 
+                      // Unterartikel gibt es nur in Kisten. Leere Kiste: direkt öffnen.
+                      if (!item.isContainer) return null;
                       return (
                         <button
                           type="button"
@@ -321,11 +341,11 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                             e.stopPropagation();
                             setSubItemsManagingParent(item);
                           }}
-                          className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-raised hover:bg-raised text-muted hover:text-warn border border-control transition cursor-pointer"
-                          title="Unterartikel für diese Kiste / diesen Artikel anlegen (z. B. 15 Artikel in einer Kiste auf einem Stellplatz)"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-warn/20 hover:bg-warn/30 text-warn border border-warn transition cursor-pointer"
+                          title="Kiste öffnen und Inhalt verwalten"
                         >
                           <Box className="w-3 h-3 text-warn shrink-0" />
-                          <span>+ Unterartikel</span>
+                          <span>Kiste öffnen (leer)</span>
                         </button>
                       );
                     })()}
@@ -357,8 +377,12 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                   >
                     {stockDisplay.primaryText}
                   </div>
-                  {stockDisplay.secondaryText && (
-                    <div className="text-[10px] text-muted">{stockDisplay.secondaryText}</div>
+                  {item.litersPerBottle ? (
+                    <div className="text-[11px] text-muted">{formatLiters(litersOfItem(item))}</div>
+                  ) : (
+                    stockDisplay.secondaryText && (
+                      <div className="text-[10px] text-muted">{stockDisplay.secondaryText}</div>
+                    )
                   )}
                 </div>
               </div>

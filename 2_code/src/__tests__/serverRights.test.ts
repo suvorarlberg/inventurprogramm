@@ -8,6 +8,7 @@ const rights = require('../../../server/pb_hooks/keller_rights.js') as {
   CONFIG_ID: string;
   MEMBER_ITEM_FIELDS: string[];
   checkMemberUpdate: (id: string, before: unknown, after: unknown) => string | null;
+  memberMayCreateItems: (config: unknown, userId: string, recordId: string) => boolean;
   checkMemberTransactionUpdate: (before: unknown, after: unknown) => string | null;
   parsePayload: (raw: string) => unknown;
 };
@@ -82,5 +83,23 @@ describe('Rechte auf dem Server', () => {
     );
     expect(rights.checkMemberTransactionUpdate(tx, { ...tx, items: [] })).toMatch(/Admins/);
     expect(rights.checkMemberTransactionUpdate(null, tx)).toMatch(/Admins/);
+  });
+
+  it('Inventur: Leihgeräte bekommen den gezählten Bestand als Mindestbestand', () => {
+    const leih = { ...tisch, isReturnable: true };
+    expect(rights.checkMemberUpdate('abc', leih, { ...leih, quantity: 6, minStock: 6 })).toBeNull();
+    expect(rights.checkMemberUpdate('abc', leih, { ...leih, minStock: 9 })).toMatch(/Admins/);
+  });
+
+  it('Neue Artikel: nur mit dem Recht, Ausnahmen pro Konto zählen', () => {
+    const config = {
+      memberPermissions: { canCreateItems: true },
+      memberOverrides: { u2: { canCreateItems: false } },
+    };
+    expect(rights.memberMayCreateItems(config, 'u1', 'neu')).toBe(true);
+    expect(rights.memberMayCreateItems(config, 'u2', 'neu')).toBe(false);
+    expect(rights.memberMayCreateItems({ memberPermissions: {} }, 'u1', 'neu')).toBe(false);
+    expect(rights.memberMayCreateItems(config, 'u1', rights.CONFIG_ID)).toBe(false);
+    expect(rights.memberMayCreateItems(null, 'u1', 'neu')).toBe(false);
   });
 });

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Package,
   ClipboardList,
+  ClipboardCheck,
   ClipboardPen,
   ShoppingCart,
   ShieldCheck,
@@ -20,7 +21,7 @@ import { useTheme } from '../utils/theme';
 import { MemberPermissions } from '../types';
 import { APK_DOWNLOAD_URL } from '../utils/pocketbaseSync';
 
-export type ActiveTab = 'booking' | 'kellerliste' | 'history' | 'shopping' | 'admin';
+export type ActiveTab = 'booking' | 'inventory' | 'kellerliste' | 'history' | 'shopping' | 'admin';
 
 interface HeaderProps {
   clubName: string;
@@ -72,8 +73,9 @@ export const Header: React.FC<HeaderProps> = ({
   const showShoppingTab =
     !userPermissions || userPermissions.canViewShoppingList || userPermissions.canRestock;
 
-  // Der Admin-Bereich ist nur für Konten mit der Rolle Admin. Mitglieder sehen höchstens die Zählung.
-  const showAdminTab = isCurrentUserAdmin || Boolean(userPermissions?.canDoInitialInventory);
+  // Inventur: eigener Bereich, sichtbar mit dem Recht „Inventur“. Admin-Bereich nur für Admins.
+  const showInventoryTab = isCurrentUserAdmin || Boolean(userPermissions?.canDoInitialInventory);
+  const showAdminTab = isCurrentUserAdmin;
 
   const [theme, toggleTheme] = useTheme();
 
@@ -87,6 +89,13 @@ export const Header: React.FC<HeaderProps> = ({
           ? 'Bestand'
           : 'Buchen',
       icon: <Package className="h-4 w-4" aria-hidden="true" />,
+    });
+  }
+  if (showInventoryTab) {
+    tabs.push({
+      id: 'inventory',
+      label: 'Inventur',
+      icon: <ClipboardCheck className="h-4 w-4" aria-hidden="true" />,
     });
   }
   if (showKellerlisteTab) {
@@ -122,8 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
   if (showAdminTab) {
     tabs.push({
       id: 'admin',
-      label:
-        userPermissions?.canDoInitialInventory && !isCurrentUserAdmin ? 'Erstinventur' : 'Admin',
+      label: 'Admin',
       icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" />,
     });
   }
@@ -143,7 +151,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-panel no-print">
-      <div className="mx-auto flex max-w-5xl flex-col gap-2.5 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-1">
           <img
             src={suLogo}

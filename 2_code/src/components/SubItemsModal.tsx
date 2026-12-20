@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
-  Check,
   Copy,
   ListPlus,
   MapPin,
@@ -11,17 +10,32 @@ import {
   Search,
   Trash2,
   Unlink,
-  X,
 } from 'lucide-react';
-import { InventoryItem } from '../types';
+import { CategoryInfo, InventoryItem } from '../types';
 import { formatStockDisplay, roundStock } from '../utils/units';
+import { rankItems } from '../logic/search';
+import {
+  buildItemsFromDraft,
+  checkDraft,
+  draftFromItem,
+  emptyDraft,
+  ItemDraft,
+} from '../logic/itemDraft';
+import { ItemFormFields, newItemId } from './ItemEditor';
+import { Modal } from './ui/Modal';
+import { Button } from './ui/Button';
 
 interface SubItemsModalProps {
   parentItem: InventoryItem | null;
   items: InventoryItem[];
+  categories: CategoryInfo[];
   onClose: () => void;
-  /** Fehlt bei Mitgliedern: Neue Artikel legen nur Admins an */
-  onAddSubItems?: (parentItem: InventoryItem, newSubItems: InventoryItem[]) => void;
+  /** Neue Unterartikel anlegen (Recht „Neue Artikel anlegen“) */
+  canCreate: boolean;
+  /** Unterartikel bearbeiten (nur Admins) */
+  canEdit: boolean;
+  /** Artikel speichern, entfernte Flaschengrößen löschen */
+  onSaveItems: (upserts: InventoryItem[], deleteIds: string[]) => void;
   onAssignExistingItemToParent: (itemId: string, parentItem: InventoryItem | null) => void;
   onDeleteSubItem?: (itemId: string) => void;
   onChangeParentLocationRequest?: (parentItem: InventoryItem) => void;
@@ -97,7 +111,6 @@ export function parseBulkSubItemLine(
     isReturnable: parentItem.isReturnable,
     quantity,
     minStock: 1,
-    targetStock: Math.max(1, quantity),
     location: parentItem.location,
     parentItemId: parentItem.id,
     aliases: [name.toLowerCase().split(/\s+/)[0], parentItem.name.toLowerCase()].filter(Boolean),
@@ -105,421 +118,460 @@ export function parseBulkSubItemLine(
   };
 }
 
+type AddMode = 'single' | 'bulk' | 'existing';
+
+/**
+ * Kiste mit ihren Unterartikeln. Links das Formular (wie „Neuer Artikel“), rechts der Inhalt.
+ * Ein Klick auf einen Unterartikel öffnet ihn links zum Bearbeiten. Am Handy zwei Reiter.
+ */
 export const SubItemsModal: React.FC<SubItemsModalProps> = ({
   parentItem,
   items,
+  categories,
   onClose,
-  onAddSubItems,
+  canCreate,
+  canEdit,
+  onSaveItems,
   onAssignExistingItemToParent,
   onDeleteSubItem,
   onChangeParentLocationRequest,
   onCloneParentItem,
 }) => {
-  const canCreate = Boolean(onAddSubItems);
-  const [addTab, setAddTab] = useState<'single' | 'bulk' | 'existing'>(
-    canCreate ? 'single' : 'existing',
-  );
-  const [subName, setSubName] = useState('');
-  const [subQty, setSubQty] = useState('1');
-  const [subUnit, setSubUnit] = useState('Stück');
+  const [mobileTab, setMobileTab] = useState<'list' | 'form'>('list');
+  const [mode, setMode] = useState<AddMode>(canCreate ? 'single' : 'existing');
+  const [editingSub, setEditingSub] = useState<InventoryItem | null>(null);
+  const [draft, setDraft] = useState<ItemDraft>(() => emptyDraft(categories[0]));
+  const [message, setMessage] = useState<{ tone: 'ok' | 'no'; text: string } | null>(null);
   const [bulkText, setBulkText] = useState('');
   const [existingSearch, setExistingSearch] = useState('');
 
+  const parentId = parentItem?.id;
+  const defaultCategory = useMemo(
+    () =>
+      categories.find(
+        (c) => c.id === parentItem?.category && c.defaultUnitProfile !== 'beverage',
+      ) ||
+      categories.find((c) => c.defaultUnitProfile !== 'beverage') ||
+      categories[0],
+    [categories, parentItem?.category],
+  );
+
+  function startNew() {
+    setEditingSub(null);
+    setDraft(emptyDraft(defaultCategory, parentItem));
+    setMessage(null);
+  }
+
+  // Beim Öffnen einer anderen Kiste alles zurücksetzen
+  useEffect(() => {
+    if (!parentId) return;
+    setMobileTab('list');
+    setMode(canCreate ? 'single' : 'existing');
+    setBulkText('');
+    setExistingSearch('');
+    startNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parentId]);
+
   const currentSubItems = useMemo(() => {
-    if (!parentItem) return [];
-    return items.filter((i) => i.parentItemId === parentItem.id);
-  }, [items, parentItem]);
+    if (!parentId) return [];
+    return items
+      .filter((i) => i.parentItemId === parentId)
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  }, [items, parentId]);
 
   const availableExistingItems = useMemo(() => {
     if (!parentItem) return [];
-    const q = existingSearch.trim().toLowerCase();
-    return items.filter((i) => {
-      if (i.id === parentItem.id) return false;
-      if (i.parentItemId === parentItem.id) return false;
-      // Verhindere Zirkelbezug (falls i selbst bereits Überartikel von parentItem wäre)
-      if (parentItem.parentItemId === i.id) return false;
-      if (!q) return true;
-      return (
-        i.name.toLowerCase().includes(q) ||
-        (i.location || '').toLowerCase().includes(q) ||
-        i.aliases.some((a) => a.toLowerCase().includes(q))
-      );
-    });
+    const candidates = items.filter(
+      (i) =>
+        i.id !== parentItem.id &&
+        i.parentItemId !== parentItem.id &&
+        parentItem.parentItemId !== i.id &&
+        !i.isContainer &&
+        !items.some((c) => c.parentItemId === i.id),
+    );
+    return existingSearch.trim() ? rankItems(candidates, existingSearch) : candidates;
   }, [items, parentItem, existingSearch]);
 
   if (!parentItem) return null;
 
-  function handleAddSingleSubItem(e: React.FormEvent) {
-    e.preventDefault();
-    if (!parentItem || !subName.trim()) return;
-    const qty = roundStock(Math.max(0, parseFloat(subQty.replace(',', '.')) || 0));
-    const unit = subUnit.trim() || 'Stück';
-    const cleanName = subName.trim();
-    const now = new Date().toISOString();
-
-    const newSub: InventoryItem = {
-      id: `item-sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name: cleanName,
-      category: parentItem.category,
-      categoryLabel: parentItem.categoryLabel,
-      unit,
-      allowFractions: true,
-      isReturnable: parentItem.isReturnable,
-      quantity: qty,
-      minStock: 1,
-      targetStock: Math.max(1, qty),
-      location: parentItem.location,
-      parentItemId: parentItem.id,
-      aliases: [cleanName.toLowerCase().split(/\s+/)[0], parentItem.name.toLowerCase()].filter(
-        Boolean,
-      ),
-      updatedAt: now,
-    };
-
-    onAddSubItems?.(parentItem, [newSub]);
-    setSubName('');
-    setSubQty('1');
+  function openSub(sub: InventoryItem) {
+    if (!canEdit) return;
+    setEditingSub(sub);
+    setDraft(draftFromItem(sub, items, categories));
+    setMode('single');
+    setMessage(null);
+    setMobileTab('form');
   }
 
-  function handleAddBulkSubItems(e: React.FormEvent) {
+  function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!parentItem || !bulkText.trim()) return;
-    const lines = bulkText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-
-    const created: InventoryItem[] = [];
-    lines.forEach((line, idx) => {
-      const parsed = parseBulkSubItemLine(line, parentItem, idx);
-      if (parsed) {
-        created.push(parsed);
-      }
-    });
-
-    if (created.length > 0) {
-      onAddSubItems?.(parentItem, created);
-      setBulkText('');
+    if (!parentItem) return;
+    const check = checkDraft(draft);
+    if (!check.ok) {
+      setMessage({ tone: 'no', text: check.message || 'Bitte die Angaben prüfen.' });
+      return;
+    }
+    const result = buildItemsFromDraft(
+      { ...draft, parentItemId: parentItem.id },
+      {
+        original: editingSub,
+        items,
+        categories,
+        now: new Date().toISOString(),
+        newId: newItemId,
+      },
+    );
+    onSaveItems(result.upserts, result.deleteIds);
+    const name = draft.name.trim();
+    if (editingSub) {
+      setMessage({ tone: 'ok', text: `„${name}“ wurde gespeichert.` });
+      setEditingSub(result.upserts[0] || null);
+    } else {
+      setMessage({ tone: 'ok', text: `„${name}“ liegt jetzt in „${parentItem.name}“.` });
+      const keepCategory = categories.find((c) => c.id === draft.category);
+      setDraft(emptyDraft(keepCategory, parentItem));
     }
   }
 
-  return (
-    <div
-      className="fixed inset-0 z-50 bg-page backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
-      onClick={onClose}
+  function handleAddBulk(e: React.FormEvent) {
+    e.preventDefault();
+    if (!parentItem || !bulkText.trim()) return;
+    const created = bulkText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((line, idx) => parseBulkSubItemLine(line, parentItem, idx))
+      .filter((x): x is InventoryItem => Boolean(x));
+    if (created.length > 0) {
+      onSaveItems(created, []);
+      setBulkText('');
+      setMessage({ tone: 'ok', text: `${created.length} Unterartikel angelegt.` });
+    }
+  }
+
+  const modeButton = (id: AddMode, label: string, icon: React.ReactNode) => (
+    <button
+      type="button"
+      aria-pressed={mode === id}
+      onClick={() => {
+        setMode(id);
+        setMessage(null);
+        if (id === 'single' && editingSub) startNew();
+      }}
+      className={`flex-1 min-h-10 flex items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold cursor-pointer ${
+        mode === id ? 'bg-raised text-fg' : 'text-muted hover:text-fg'
+      }`}
     >
-      <div
-        className="w-full max-w-2xl bg-panel border border-control rounded-lg p-4 sm:p-5 space-y-4 max-h-[92vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header: Überartikel / Kiste + gemeinsamer Stellplatz */}
-        <div className="flex items-start justify-between gap-3 border-b border-line pb-3.5">
-          <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-lg bg-warn/15 border border-warn flex items-center justify-center shrink-0">
-              <Box className="w-5 h-5 text-warn" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-warn/20 text-warn border border-warn">
-                  Überartikel / Kiste
-                </span>
-                <span className="text-xs font-semibold text-fg">
-                  {currentSubItems.length} Unterartikel enthalten
-                </span>
+      {icon}
+      {label}
+    </button>
+  );
+
+  const formPanel = (
+    <div className="space-y-4 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="font-bold text-fg text-base">
+          {editingSub ? `„${editingSub.name}“ bearbeiten` : 'Unterartikel hinzufügen'}
+        </h4>
+        {editingSub && canCreate && (
+          <Button onClick={startNew} className="!min-h-9 text-sm">
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            Neuer Unterartikel
+          </Button>
+        )}
+      </div>
+
+      {!editingSub && (
+        <div className="flex gap-1 rounded-lg border border-line bg-page p-1">
+          {canCreate &&
+            modeButton('single', 'Einzeln', <Plus className="w-3.5 h-3.5" aria-hidden="true" />)}
+          {canCreate &&
+            modeButton(
+              'bulk',
+              'Schnellliste',
+              <ListPlus className="w-3.5 h-3.5" aria-hidden="true" />,
+            )}
+          {modeButton(
+            'existing',
+            'Vorhandene reinlegen',
+            <PackagePlus className="w-3.5 h-3.5" aria-hidden="true" />,
+          )}
+        </div>
+      )}
+
+      {message && (
+        <div
+          role={message.tone === 'no' ? 'alert' : 'status'}
+          className={`rounded-lg border px-3 py-2.5 text-sm ${message.tone === 'no' ? 'border-no text-no' : 'border-ok text-ok'}`}
+        >
+          {message.text}
+        </div>
+      )}
+
+      {mode === 'single' && (canCreate || editingSub) && (
+        <form onSubmit={handleSave} className="space-y-4">
+          <ItemFormFields
+            draft={draft}
+            setDraft={setDraft}
+            categories={categories}
+            items={items}
+            canRemoveExistingRows={canEdit}
+            twoColumns={false}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {editingSub ? (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  onClick={() => {
+                    onAssignExistingItemToParent(editingSub.id, null);
+                    startNew();
+                  }}
+                >
+                  <Unlink className="w-4 h-4" aria-hidden="true" />
+                  Aus Kiste nehmen
+                </Button>
+                {onDeleteSubItem && (
+                  <Button
+                    variant="no"
+                    onClick={() => {
+                      if (
+                        window.confirm(`„${editingSub.name}“ komplett aus dem Bestand löschen?`)
+                      ) {
+                        onDeleteSubItem(editingSub.id);
+                        startNew();
+                      }
+                    }}
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    Löschen
+                  </Button>
+                )}
               </div>
-              <h3 className="font-bold text-fg text-base sm:text-lg mt-0.5">{parentItem.name}</h3>
-              <div className="flex flex-wrap items-center gap-2 mt-1">
-                <span className="inline-flex items-center gap-1 text-xs text-fg">
-                  <MapPin className="w-3.5 h-3.5 text-fg shrink-0" />
-                  <span>
-                    Gemeinsamer Stellplatz:{' '}
-                    <strong className="text-fg">
-                      {parentItem.location || 'Noch kein Stellplatz zugewiesen'}
-                    </strong>
+            ) : (
+              <span />
+            )}
+            <Button type="submit" variant="primary">
+              {editingSub ? 'Speichern' : `In „${parentItem.name}“ anlegen`}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {mode === 'bulk' && canCreate && !editingSub && (
+        <form onSubmit={handleAddBulk} className="space-y-2.5">
+          <p className="text-sm text-muted">
+            Ein Unterartikel pro Zeile. Menge und Einheit am Zeilenanfang werden erkannt.
+          </p>
+          <textarea
+            rows={7}
+            value={bulkText}
+            onChange={(e) => setBulkText(e.target.value)}
+            aria-label="Unterartikel, einer pro Zeile"
+            placeholder={'10 Stück Edding schwarz\n3 Packung Moderationskarten\n2 Rolle Kreppband'}
+            className="w-full p-3 rounded-lg bg-page border border-control text-base text-fg font-mono focus:outline-none focus:border-fg"
+          />
+          <Button type="submit" variant="primary" fullWidth disabled={!bulkText.trim()}>
+            <ListPlus className="w-4 h-4" aria-hidden="true" />
+            Alle Zeilen anlegen
+          </Button>
+        </form>
+      )}
+
+      {mode === 'existing' && !editingSub && (
+        <div className="space-y-2">
+          <label className="relative block">
+            <Search
+              className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={existingSearch}
+              onChange={(e) => setExistingSearch(e.target.value)}
+              aria-label="Vorhandenen Artikel suchen"
+              placeholder="Vorhandenen Artikel suchen"
+              className="w-full min-h-11 pl-9 pr-3 rounded-lg bg-page border border-control text-base text-fg focus:outline-none focus:border-fg"
+            />
+          </label>
+          <div className="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+            {availableExistingItems.length === 0 ? (
+              <p className="text-sm text-muted text-center py-3">
+                Keine passenden Artikel gefunden.
+              </p>
+            ) : (
+              availableExistingItems.slice(0, 60).map((candidate) => {
+                const otherParent = candidate.parentItemId
+                  ? items.find((p) => p.id === candidate.parentItemId)
+                  : undefined;
+                return (
+                  <div
+                    key={candidate.id}
+                    className="p-2.5 rounded-lg bg-page border border-line flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-fg truncate">{candidate.name}</div>
+                      <div className="text-xs text-muted truncate">
+                        {formatStockDisplay(candidate).primaryText}
+                        {otherParent ? ` · jetzt in ${otherParent.name}` : ''}
+                      </div>
+                    </div>
+                    <Button
+                      className="!min-h-9 shrink-0 text-sm"
+                      onClick={() => onAssignExistingItemToParent(candidate.id, parentItem)}
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      Reinlegen
+                    </Button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const listPanel = (
+    <div className="min-w-0 flex flex-col">
+      <div className="flex items-center justify-between gap-2 pb-2">
+        <h4 className="font-bold text-fg text-base">In dieser Kiste ({currentSubItems.length})</h4>
+        {canEdit && currentSubItems.length > 0 && (
+          <span className="text-xs text-muted">Antippen zum Bearbeiten</span>
+        )}
+      </div>
+      {currentSubItems.length === 0 ? (
+        <p className="rounded-lg border border-line bg-page p-4 text-sm text-muted text-center">
+          Noch leer.
+        </p>
+      ) : (
+        <ul className="rounded-lg border border-line overflow-hidden">
+          {currentSubItems.map((sub) => {
+            const selected = editingSub?.id === sub.id;
+            const content = (
+              <>
+                <span className="min-w-0">
+                  <span className="block font-semibold text-sm text-fg truncate">{sub.name}</span>
+                  <span className="block text-xs text-muted truncate">
+                    {categories.find((c) => c.id === sub.category)?.shortLabel || ''}
                   </span>
                 </span>
-                {onChangeParentLocationRequest && (
+                <strong className="text-sm text-fg shrink-0">
+                  {formatStockDisplay(sub).primaryText}
+                </strong>
+              </>
+            );
+            return (
+              <li key={sub.id} className="border-b border-line last:border-b-0">
+                {canEdit ? (
                   <button
                     type="button"
-                    onClick={() => onChangeParentLocationRequest(parentItem)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-raised hover:bg-raised text-fg border border-control cursor-pointer"
+                    onClick={() => openSub(sub)}
+                    aria-current={selected ? 'true' : undefined}
+                    className={`w-full min-h-14 flex items-center justify-between gap-3 px-3 text-left cursor-pointer border-l-4 ${
+                      selected
+                        ? 'border-accent-500 bg-accent-500/15'
+                        : 'border-transparent hover:bg-raised'
+                    }`}
                   >
-                    <QrCode className="w-3 h-3" />
-                    <span>Stellplatz wählen</span>
+                    {content}
                   </button>
-                )}
-                {onCloneParentItem && (
-                  <button
-                    type="button"
-                    onClick={() => onCloneParentItem(parentItem)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-raised hover:bg-raised text-warn border border-control cursor-pointer"
-                    title="Diese Kiste inkl. aller Unterartikel klonen"
-                  >
-                    <Copy className="w-3 h-3" />
-                    <span>Kiste inkl. Inhalt klonen</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg bg-raised hover:bg-raised text-fg cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* 1. Liste der aktuellen Unterartikel in dieser Kiste */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-warn">
-              Inhalt von „{parentItem.name}“ ({currentSubItems.length} Unterartikel)
-            </h4>
-            <span className="text-[11px] text-muted">
-              Alle Unterartikel teilen automatisch den Stellplatz der Kiste
-            </span>
-          </div>
-
-          {currentSubItems.length === 0 ? (
-            <div className="p-4 rounded-lg bg-page border border-line text-xs text-muted text-center">
-              In dieser Kiste sind noch keine Unterartikel hinterlegt. Lege unten einzelne oder
-              gleich 15 Unterartikel auf einmal an!
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
-              {currentSubItems.map((sub) => (
-                <div
-                  key={sub.id}
-                  className="p-2.5 rounded-lg bg-page border border-line flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold text-xs sm:text-sm text-fg truncate">
-                      {sub.name}
-                    </div>
-                    <div className="text-[11px] text-ok font-medium">
-                      In Kiste: {formatStockDisplay(sub).primaryText}
-                    </div>
+                ) : (
+                  <div className="min-h-14 flex items-center justify-between gap-3 px-3">
+                    {content}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onAssignExistingItemToParent(sub.id, null)}
-                      className="p-1.5 rounded-lg bg-panel hover:bg-raised text-muted hover:text-warn border border-line cursor-pointer"
-                      title="Aus Kiste herausnehmen (bleibt als eigener Artikel erhalten)"
-                    >
-                      <Unlink className="w-3.5 h-3.5" />
-                    </button>
-                    {onDeleteSubItem && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Unterartikel „${sub.name}“ komplett aus dem Bestand löschen?`,
-                            )
-                          ) {
-                            onDeleteSubItem(sub.id);
-                          }
-                        }}
-                        className="p-1.5 rounded-lg bg-panel hover:bg-no/20 text-muted hover:text-no border border-line cursor-pointer"
-                        title="Unterartikel löschen"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 
-        {/* 2. Unterartikel hinzufügen (Einzeln, 15er-Schnellliste oder Bestehende zuordnen) */}
-        <div className="space-y-3 pt-2 border-t border-line">
-          <div
-            className={`grid ${canCreate ? 'grid-cols-3' : 'grid-cols-1'} gap-1.5 bg-page p-1 rounded-lg border border-line`}
-          >
-            {canCreate && (
-              <button
-                type="button"
-                onClick={() => setAddTab('single')}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  addTab === 'single' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
-                }`}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Einzeln anlegen</span>
-              </button>
-            )}
-            {canCreate && (
-              <button
-                type="button"
-                onClick={() => setAddTab('bulk')}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  addTab === 'bulk' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
-                }`}
-              >
-                <ListPlus className="w-3.5 h-3.5" />
-                <span>Schnell-Liste (z.B. 15 Stk.)</span>
-              </button>
-            )}
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      maxWidth="6xl"
+      icon={<Box className="w-5 h-5 text-warn" aria-hidden="true" />}
+      title={parentItem.name}
+      subtitle={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+            {parentItem.location || 'Noch kein Stellplatz'} · alle Unterartikel liegen hier
+          </span>
+          {onChangeParentLocationRequest && (
             <button
               type="button"
-              onClick={() => setAddTab('existing')}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                addTab === 'existing' ? 'bg-accent-500 text-on-accent' : 'text-fg hover:text-fg'
-              }`}
+              onClick={() => onChangeParentLocationRequest(parentItem)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-fg hover:underline cursor-pointer"
             >
-              <PackagePlus className="w-3.5 h-3.5" />
-              <span>Vorhandene reinlegen</span>
+              <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+              Stellplatz ändern
             </button>
-          </div>
-
-          {/* TAB A: Einzelnen Unterartikel in der Kiste anlegen */}
-          {addTab === 'single' && (
-            <form onSubmit={handleAddSingleSubItem} className="space-y-2.5">
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <div className="sm:col-span-6">
-                  <label className="block text-[11px] text-muted mb-1">
-                    Name des Unterartikels in „{parentItem.name}“
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={subName}
-                    onChange={(e) => setSubName(e.target.value)}
-                    placeholder="z. B. Edding schwarz, HDMI-Kabel, Schere..."
-                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
-                  />
-                </div>
-                <div className="sm:col-span-3">
-                  <label className="block text-[11px] text-muted mb-1">Anzahl</label>
-                  <input
-                    type="text"
-                    value={subQty}
-                    onChange={(e) => setSubQty(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
-                  />
-                </div>
-                <div className="sm:col-span-3">
-                  <label className="block text-[11px] text-muted mb-1">Einheit</label>
-                  <input
-                    type="text"
-                    value={subUnit}
-                    onChange={(e) => setSubUnit(e.target.value)}
-                    placeholder="Stück, Rolle, Packung..."
-                    className="w-full px-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={!subName.trim()}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-40"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Unterartikel in „{parentItem.name}“ anlegen</span>
-              </button>
-            </form>
           )}
-
-          {/* TAB B: 15 Unterartikel auf einmal per Zeilenliste in die Kiste legen */}
-          {addTab === 'bulk' && (
-            <form onSubmit={handleAddBulkSubItems} className="space-y-2.5">
-              <p className="text-xs text-muted">
-                Schreibe einfach <strong>einen Unterartikel pro Zeile</strong> (z. B. 15 Artikel,
-                die in dieser Kiste liegen). Mengen & Einheiten am Zeilenanfang werden automatisch
-                erkannt:
-              </p>
-              <textarea
-                rows={6}
-                value={bulkText}
-                onChange={(e) => setBulkText(e.target.value)}
-                placeholder={
-                  '10 Stück Edding schwarz\n5 Stück Edding rot\n3 Packung Moderationskarten\n2 Rolle Kreppband\n4 Stück Schere\n1 Dose Pinnnadeln'
-                }
-                className="w-full p-3 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg font-mono focus:outline-none focus:border-fg"
-              />
-              <button
-                type="submit"
-                disabled={!bulkText.trim()}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-40"
-              >
-                <ListPlus className="w-4 h-4" />
-                <span>Alle Zeilen als Unterartikel in „{parentItem.name}“ anlegen</span>
-              </button>
-            </form>
+          {onCloneParentItem && (
+            <button
+              type="button"
+              onClick={() => onCloneParentItem(parentItem)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-fg hover:underline cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+              Kiste mit Inhalt klonen
+            </button>
           )}
-
-          {/* TAB C: Bestehende Artikel nachträglich in diese Kiste legen */}
-          {addTab === 'existing' && (
-            <div className="space-y-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={existingSearch}
-                  onChange={(e) => setExistingSearch(e.target.value)}
-                  placeholder="Vorhandenen Artikel suchen, um ihn in diese Kiste zu legen..."
-                  className="w-full pl-8 pr-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
-                />
-              </div>
-
-              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                {availableExistingItems.length === 0 ? (
-                  <p className="text-xs text-muted text-center py-3">
-                    Keine passenden weiteren Artikel gefunden.
-                  </p>
-                ) : (
-                  availableExistingItems.map((candidate) => {
-                    const otherParent = candidate.parentItemId
-                      ? items.find((p) => p.id === candidate.parentItemId)
-                      : undefined;
-                    return (
-                      <div
-                        key={candidate.id}
-                        className="p-2 rounded-lg bg-page border border-line flex items-center justify-between gap-2"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-semibold text-xs text-fg truncate">
-                            {candidate.name}
-                          </div>
-                          <div className="text-[10px] text-muted truncate">
-                            Bestand: {formatStockDisplay(candidate).primaryText}
-                            {otherParent ? ` • Aktuell in: ${otherParent.name}` : ''}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => onAssignExistingItemToParent(candidate.id, parentItem)}
-                          className="px-2.5 py-1.5 rounded-lg bg-accent-500/20 hover:bg-accent-500 text-fg hover:text-on-accent font-bold text-xs border border-control transition flex items-center gap-1 cursor-pointer shrink-0"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>In Kiste legen</span>
-                        </button>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+        </span>
+      }
+      footer={
+        <Button variant="primary" onClick={onClose}>
+          Fertig
+        </Button>
+      }
+    >
+      <div className="lg:hidden grid grid-cols-2 gap-1 rounded-lg border border-line bg-page p-1 mb-4">
+        <button
+          type="button"
+          aria-pressed={mobileTab === 'list'}
+          onClick={() => setMobileTab('list')}
+          className={`min-h-10 rounded-lg text-sm font-semibold cursor-pointer ${mobileTab === 'list' ? 'bg-raised text-fg' : 'text-muted'}`}
+        >
+          Inhalt ({currentSubItems.length})
+        </button>
+        <button
+          type="button"
+          aria-pressed={mobileTab === 'form'}
+          onClick={() => setMobileTab('form')}
+          className={`min-h-10 rounded-lg text-sm font-semibold cursor-pointer ${mobileTab === 'form' ? 'bg-raised text-fg' : 'text-muted'}`}
+        >
+          {editingSub ? 'Bearbeiten' : 'Hinzufügen'}
+        </button>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6">
+        <div className={mobileTab === 'form' ? '' : 'hidden lg:block'}>{formPanel}</div>
+        <div
+          className={`lg:border-l lg:border-line lg:pl-6 ${mobileTab === 'list' ? '' : 'hidden lg:block'}`}
+        >
+          {listPanel}
+          {mobileTab === 'list' && (
+            <div className="lg:hidden pt-3">
+              <Button
+                variant="primary"
+                fullWidth
+                onClick={() => {
+                  startNew();
+                  setMobileTab('form');
+                }}
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                {canCreate ? 'Unterartikel hinzufügen' : 'Vorhandenen reinlegen'}
+              </Button>
             </div>
           )}
         </div>
-
-        <div className="flex justify-end pt-2 border-t border-line">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer"
-          >
-            <Check className="w-4 h-4 stroke-[2.5]" />
-            <span>Fertig</span>
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 };

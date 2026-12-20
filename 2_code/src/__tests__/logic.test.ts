@@ -469,7 +469,8 @@ describe('Bereiche je nach Rechten', () => {
     ) as unknown as typeof DEFAULT_MEMBER_PERMISSIONS;
     expect(allowedTabs(none, false)).toEqual([]);
     expect(allowedTabs({ ...none, canViewHistory: true }, false)).toEqual(['history']);
-    expect(allowedTabs(none, true)).toEqual(['admin']);
+    expect(allowedTabs(none, true)).toEqual(['inventory', 'admin']);
+    expect(allowedTabs({ ...none, canDoInitialInventory: true }, false)).toEqual(['inventory']);
   });
 });
 

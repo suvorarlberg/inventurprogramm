@@ -1,3 +1,4 @@
+import { resolveMemberPermissions } from '../data/defaultData';
 import PocketBase from 'pocketbase';
 import {
   AppSettings,
@@ -330,6 +331,13 @@ export async function pushToPocketBase(
     existingTxIds,
     toPocketBaseId,
     isAdmin ? undefined : MEMBER_ITEM_FIELDS,
+    !isAdmin &&
+      resolveMemberPermissions(
+        { role: 'mitglied', id: client.authStore.record?.id },
+        settings.memberPermissions,
+        false,
+        settings.memberOverrides,
+      ).canCreateItems,
   );
 
   // 1. Zuerst die Buchungen. Scheitert danach ein Artikel, zählt die Buchung beim nächsten Mal

@@ -20,6 +20,7 @@ import { KellerlisteView } from './components/KellerlisteView';
 import { HistoryLogView } from './components/HistoryLogView';
 import { ShoppingListView } from './components/ShoppingListView';
 import { AdminView } from './components/AdminView';
+import { InventoryView } from './components/InventoryView';
 import { MemberLoginView } from './components/MemberLoginView';
 import { PasswordChangeForm } from './components/PasswordChangeForm';
 import { Modal } from './components/ui/Modal';
@@ -153,7 +154,11 @@ export const App: React.FC = () => {
         onChangePassword={isCurrentUserAdmin ? undefined : () => setShowPasswordChange(true)}
       />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5">
+      <main
+        className={`flex-1 w-full mx-auto px-3 sm:px-6 py-5 ${
+          activeTab === 'booking' || activeTab === 'inventory' ? 'max-w-7xl' : 'max-w-5xl'
+        }`}
+      >
         {activeTab === 'booking' && (
           <OpenBookingView
             items={items}
@@ -167,12 +172,31 @@ export const App: React.FC = () => {
             onUpdateItemExpiry={inventory.updateItemExpiry}
             onUpdateItemLocation={inventory.updateItemLocation}
             onBulkUpdateItemLocations={inventory.bulkUpdateItemLocations}
-            onAddSubItems={isCurrentUserAdmin ? inventory.addSubItems : undefined}
+            onSaveItems={
+              isCurrentUserAdmin || currentPermissions.canCreateItems
+                ? inventory.saveItems
+                : undefined
+            }
+            isAdmin={isCurrentUserAdmin}
             onAssignItemToParent={inventory.assignItemToParent}
             onDeleteItem={isCurrentUserAdmin ? inventory.deleteItem : undefined}
             onUpdateItemSpiceLevel={inventory.updateItemSpiceLevel}
             scannedLocationCode={scannedLocationCode}
             onClearScannedLocationCode={() => setScannedLocationCode(null)}
+          />
+        )}
+
+        {activeTab === 'inventory' && (
+          <InventoryView
+            items={items}
+            categories={settings.categories}
+            currentUserName={currentUserName}
+            isAdmin={isCurrentUserAdmin}
+            canCreateItems={isCurrentUserAdmin || currentPermissions.canCreateItems}
+            onSaveCounts={(quantities, personName) =>
+              inventory.saveInitialInventory(quantities, undefined, undefined, personName)
+            }
+            onSaveItems={inventory.saveItems}
           />
         )}
 

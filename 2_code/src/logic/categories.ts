@@ -57,7 +57,7 @@ export function categoryPreset(cat: CategoryInfo | undefined): CategoryPreset {
 export function describePreset(cat: CategoryInfo): string {
   const p = categoryPreset(cat);
   const parts: string[] = [];
-  parts.push(p.unitProfile === 'beverage' ? 'Flaschen mit Liter' : p.unit);
+  parts.push(p.unitProfile === 'beverage' ? 'Flaschen/Kisten' : p.unit);
   if (p.requiresExpiryDate) parts.push('MHD');
   if (p.allowFractions && p.unitProfile !== 'beverage') parts.push('Teilmengen');
   if (p.isReturnable) parts.push('Leihgerät');

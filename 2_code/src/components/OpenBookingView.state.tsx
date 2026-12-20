@@ -36,7 +36,10 @@ export interface OpenBookingViewProps {
   onUpdateItemExpiry?: (itemId: string, expiryDate?: string) => void;
   onUpdateItemLocation?: (itemId: string, location?: string) => void;
   onBulkUpdateItemLocations?: (itemIds: string[], location?: string) => void;
-  onAddSubItems?: (parentItem: InventoryItem, newSubItems: InventoryItem[]) => void;
+  /** Neue Artikel und Unterartikel speichern (Recht „Neue Artikel anlegen“) */
+  onSaveItems?: (upserts: InventoryItem[], deleteIds: string[]) => void;
+  /** Admins dürfen Unterartikel bearbeiten */
+  isAdmin?: boolean;
   onAssignItemToParent?: (itemId: string, parentItem: InventoryItem | null) => void;
   onDeleteItem?: (itemId: string) => void;
   onUpdateItemSpiceLevel?: (itemId: string, level: SpiceFillLevel) => void;
@@ -58,13 +61,20 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     onUpdateItemExpiry,
     onUpdateItemLocation,
     onBulkUpdateItemLocations,
-    onAddSubItems,
+    onSaveItems,
+    isAdmin = false,
     onAssignItemToParent,
     onDeleteItem,
     onUpdateItemSpiceLevel,
     scannedLocationCode,
     onClearScannedLocationCode,
   } = props;
+  const canCreateItems =
+    Boolean(onSaveItems) && (isAdmin || Boolean(userPermissions?.canCreateItems));
+  // Am Handy: zweiter Schritt (Name und Zweck) offen, Suchfeld hat den Fokus, Fenster „Neuer Artikel“
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [newItemOpen, setNewItemOpen] = useState(false);
 
   const canBook = !userPermissions || userPermissions.canBook;
   const canRestock = !userPermissions || userPermissions.canRestock;
@@ -695,7 +705,15 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     onUpdateItemExpiry,
     onUpdateItemLocation,
     onBulkUpdateItemLocations,
-    onAddSubItems,
+    onSaveItems,
+    isAdmin,
+    canCreateItems,
+    checkoutOpen,
+    setCheckoutOpen,
+    searchFocused,
+    setSearchFocused,
+    newItemOpen,
+    setNewItemOpen,
     onAssignItemToParent,
     onDeleteItem,
     onUpdateItemSpiceLevel,

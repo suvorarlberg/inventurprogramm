@@ -91,7 +91,7 @@ export function useAdminState(props: AdminViewProps) {
     | 'settings'
     | 'csv'
     | 'maintenance'
-  >('inventory');
+  >('items');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   // State für Stellplatz-QR-Code-Druck & Scanner im Admin-Bereich
   const [printMode, setPrintMode] = useState<'door_qr' | 'shelf_labels'>('door_qr');
