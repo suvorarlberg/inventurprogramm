@@ -6,6 +6,7 @@ const OLD_KITCHEN_LABEL = 'Küche, Gewürze & Zutaten';
 /**
  * Bringt gespeicherte Kategorien auf den aktuellen Stand. Bisher nur: „Küche, Gewürze & Zutaten“
  * heißt jetzt „Lebensmittel“ und zählt in Stück. Wurde die Kategorie schon umbenannt, bleibt sie.
+ * Eine alte Getränke-Kategorie ohne Einheiten-Vorgabe wird zur Flaschen/Liter-Kategorie.
  */
 export function upgradeCategories(categories: CategoryInfo[]): {
   categories: CategoryInfo[];
@@ -23,6 +24,20 @@ export function upgradeCategories(categories: CategoryInfo[]): {
         defaultUnit: 'Stück',
         defaultUnitProfile: 'piece' as UnitProfile,
         defaultAllowFractions: false,
+        requiresExpiryDate: true,
+      };
+    }
+    // Ältere Fassungen der Getränke-Kategorie („Getränke & Lebensmittel“) kennen noch keine
+    // Einheiten-Vorgabe. Ohne sie fehlen Flaschen und Liter überall, also nachtragen.
+    if (cat.id === 'drinks_food' && !cat.defaultUnitProfile) {
+      changed = true;
+      return {
+        ...cat,
+        label: cat.label === 'Getränke & Lebensmittel' ? 'Getränke & Flaschen' : cat.label,
+        shortLabel: cat.shortLabel === 'Getränke & Essen' ? 'Getränke' : cat.shortLabel,
+        defaultUnit: 'Flasche',
+        defaultUnitProfile: 'beverage' as UnitProfile,
+        defaultAllowFractions: true,
         requiresExpiryDate: true,
       };
     }

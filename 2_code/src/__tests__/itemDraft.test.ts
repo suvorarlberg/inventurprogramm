@@ -6,7 +6,7 @@ import {
   draftFromItem,
   emptyDraft,
 } from '../logic/itemDraft';
-import { upgradeCategories } from '../logic/categories';
+import { isBeverageCategory, upgradeCategories } from '../logic/categories';
 import { CATEGORIES } from '../data/defaultData';
 import type { CategoryInfo } from '../types';
 
@@ -92,6 +92,24 @@ describe('Kategorien', () => {
     const res = upgradeCategories([old]);
     expect(res.changed).toBe(true);
     expect(res.categories[0]).toMatchObject({ label: 'Lebensmittel', defaultUnit: 'Stück' });
+    expect(upgradeCategories(res.categories).changed).toBe(false);
+  });
+
+  it('macht aus einer alten Getränke-Kategorie ohne Vorgabe eine Flaschen/Liter-Kategorie', () => {
+    const old: CategoryInfo = {
+      id: 'drinks_food',
+      label: 'Getränke & Lebensmittel',
+      shortLabel: 'Getränke & Essen',
+      description: 'Kisten, Einzelflaschen, Kaffee, Snacks',
+      color: 'amber',
+    };
+    const res = upgradeCategories([old]);
+    expect(res.changed).toBe(true);
+    expect(isBeverageCategory(res.categories[0])).toBe(true);
+    expect(res.categories[0]).toMatchObject({
+      label: 'Getränke & Flaschen',
+      defaultUnit: 'Flasche',
+    });
     expect(upgradeCategories(res.categories).changed).toBe(false);
   });
 });
