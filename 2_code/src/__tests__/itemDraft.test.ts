@@ -112,4 +112,15 @@ describe('Kategorien', () => {
     });
     expect(upgradeCategories(res.categories).changed).toBe(false);
   });
+
+  it('erkennt auch eine selbst angelegte Getränke-Kategorie', () => {
+    const own: CategoryInfo = {
+      id: 'cat_123',
+      label: 'Getränke',
+      shortLabel: 'Getränke',
+      description: '',
+      color: 'amber',
+    };
+    expect(isBeverageCategory(upgradeCategories([own]).categories[0])).toBe(true);
+  });
 });

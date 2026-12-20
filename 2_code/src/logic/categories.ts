@@ -28,8 +28,11 @@ export function upgradeCategories(categories: CategoryInfo[]): {
       };
     }
     // Ältere Fassungen der Getränke-Kategorie („Getränke & Lebensmittel“) kennen noch keine
-    // Einheiten-Vorgabe. Ohne sie fehlen Flaschen und Liter überall, also nachtragen.
-    if (cat.id === 'drinks_food' && !cat.defaultUnitProfile) {
+    // Einheiten-Vorgabe, ebenso selbst angelegte Getränke-Kategorien. Ohne sie fehlen Flaschen
+    // und Liter überall, also nachtragen.
+    const looksLikeDrinks =
+      cat.id === 'drinks_food' || /getränk/i.test(`${cat.label} ${cat.shortLabel || ''}`);
+    if (looksLikeDrinks && !cat.defaultUnitProfile) {
       changed = true;
       return {
         ...cat,
