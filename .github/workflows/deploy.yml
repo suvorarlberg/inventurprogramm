@@ -37,8 +37,10 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Server-Regeln gegen PocketBase 0.22 prüfen
-        run: bash server/test/run.sh
+      - name: Server-Regeln prüfen (neue PocketBase-Version und Rückweg 0.22)
+        run: |
+          bash server/test/run.sh
+          PB_MODE=legacy bash server/test/run.sh
 
       - name: Install Dependencies & Build Web App
         working-directory: 2_code

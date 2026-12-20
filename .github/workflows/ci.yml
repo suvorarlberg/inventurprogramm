@@ -35,8 +35,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Server-Regeln gegen PocketBase 0.22 prüfen
+      - name: Server-Regeln nach dem Update auf die neue PocketBase-Version prüfen
         run: bash server/test/run.sh
+      - name: Server-Regeln mit dem alten PocketBase 0.22 prüfen (Rückweg)
+        run: PB_MODE=legacy bash server/test/run.sh
 
   e2e:
     runs-on: ubuntu-latest
@@ -53,6 +55,7 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npm run e2e
+          PB_MODE=legacy npm run e2e
 
   android:
     runs-on: ubuntu-latest

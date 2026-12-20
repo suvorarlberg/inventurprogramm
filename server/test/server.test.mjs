@@ -57,13 +57,17 @@ const login = (email, password, code) =>
 const accounts = {};
 
 before(async () => {
-  const res = await call("POST", "/api/admins/auth-with-password", {
+  const res = await call("POST", process.env.SUPER_AUTH_PATH, {
     body: {
       identity: process.env.SUPER_EMAIL,
       password: process.env.SUPER_PASSWORD,
     },
   });
-  assert.equal(res.status, 200);
+  assert.equal(
+    res.status,
+    200,
+    `${process.env.SUPER_AUTH_PATH}: ${JSON.stringify(res.data)}`,
+  );
   superToken = res.data.token;
 
   await createUser("admin@example.test", "admin-passwort-1", "admin");
@@ -300,4 +304,90 @@ test("die App kann nur geänderte Buchungen abholen (Filter auf updated)", async
   assert.equal(changed.status, 200);
   assert.ok(changed.data.items.some((r) => r.id === "buchungben00002"));
   assert.ok(changed.data.items.every((r) => r.updated >= newest));
+});
+
+test(
+  "nach dem Update sind Konten, Artikel und Buchungen von vorher noch da",
+  { skip: process.env.PB_MODE === "legacy" },
+  async () => {
+    const res = await login("alt@example.test", "alt-eigenes-pw");
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    const token = res.data.token;
+    const items = await call(
+      "GET",
+      "/api/collections/keller_items/records?perPage=500",
+      { token },
+    );
+    assert.ok(items.data.items.some((i) => i.name === "Alter Artikel"));
+    assert.ok(items.data.items.some((i) => i.id === "kellerconfig000"));
+    const txs = await call(
+      "GET",
+      "/api/collections/keller_transactions/records?perPage=500",
+      { token },
+    );
+    const old = txs.data.items.find((t) => t.id === "altebuchung0001");
+    assert.ok(old, "alte Buchung fehlt");
+    assert.equal(old.created_by, res.data.record.id);
+    assert.ok(
+      old.updated,
+      "Feld updated fehlt (braucht die App für den Abgleich)",
+    );
+    // Die eigene alte Buchung darf das Mitglied weiterhin löschen
+    const del = await call(
+      "DELETE",
+      "/api/collections/keller_transactions/records/altebuchung0001",
+      { token },
+    );
+    assert.equal(del.status, 204);
+  },
+);
+
+test("Admins legen Mitglieder an, aber keine Admins", async () => {
+  const body = (email, role) => ({
+    email,
+    password: "vorlaeufig-99",
+    passwordConfirm: "vorlaeufig-99",
+    role,
+    name: email,
+  });
+  const member = await call("POST", "/api/collections/users/records", {
+    token: accounts.admin.token,
+    body: body("vom-admin@example.test", "mitglied"),
+  });
+  assert.equal(member.status, 200, JSON.stringify(member.data));
+  assert.equal(member.data.mustChangePassword, true);
+  const admin = await call("POST", "/api/collections/users/records", {
+    token: accounts.admin.token,
+    body: body("zweiter-admin@example.test", "admin"),
+  });
+  assert.notEqual(admin.status, 200);
+});
+
+test("Admins schalten den Wartungsmodus mit ihrem Passwort", async () => {
+  const path = "/api/keller/maintenance";
+  const member = await call("POST", path, {
+    token: accounts.anna.token,
+    body: { password: "anna-eigenes-pw", active: true },
+  });
+  assert.equal(member.status, 403);
+  const wrong = await call("POST", path, {
+    token: accounts.ben.token,
+    body: { password: "falsch", active: true },
+  });
+  assert.equal(wrong.status, 403);
+  // Admin-Token nach 2FA neu holen ist nicht nötig, das alte gilt weiter
+  const on = await call("POST", path, {
+    token: accounts.admin.token,
+    body: { password: "admin-passwort-1", active: true, message: "Test" },
+  });
+  assert.equal(on.status, 200, JSON.stringify(on.data));
+  const state = await call(
+    "GET",
+    "/api/collections/keller_maintenance/records/kellerwartung00",
+  );
+  assert.equal(state.data.active, true);
+  await call("POST", path, {
+    token: accounts.admin.token,
+    body: { password: "admin-passwort-1", active: false },
+  });
 });

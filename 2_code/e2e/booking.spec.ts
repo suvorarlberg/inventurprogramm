@@ -24,6 +24,12 @@ function itemCard(page: Page, name: string) {
 
 const superToken = () => process.env.E2E_SUPER_TOKEN ?? '';
 
+/** Buchungen, die Anna in diesem Test angelegt hat (ohne die Altdaten vom Server vor dem Update) */
+async function annasTransactions() {
+  const txs = await serverRecords('keller_transactions', superToken());
+  return txs.filter((t) => (t.payload as { personName?: string })?.personName === 'Anna Beispiel');
+}
+
 test('falsches Passwort zeigt einen Hinweis', async ({ page }) => {
   await login(page, MEMBER.email, 'falsch-falsch');
   await expect(page.getByText('Benutzername oder Passwort ist falsch')).toBeVisible();
@@ -46,7 +52,7 @@ test('Mitglied meldet sich an, entnimmt und gibt ein Leihgerät zurück', async 
   // Auf dem Server angekommen: Buchung mit Konto und neuer Bestand
   await expect
     .poll(async () => {
-      const txs = await serverRecords('keller_transactions', superToken());
+      const txs = await annasTransactions();
       return txs.filter((t) => (t.payload as { type?: string })?.type === 'withdraw').length;
     })
     .toBe(1);
@@ -67,7 +73,7 @@ test('Mitglied meldet sich an, entnimmt und gibt ein Leihgerät zurück', async 
       return items.find((i) => i.name === 'Kabeltrommel')?.quantity;
     })
     .toBe(3);
-  const txs = await serverRecords('keller_transactions', superToken());
+  const txs = await annasTransactions();
   expect(txs.map((t) => (t.payload as { type?: string }).type).sort()).toEqual([
     'return',
     'withdraw',

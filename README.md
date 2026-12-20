@@ -5,7 +5,7 @@ Inventur- und Bestandsprogramm für den Keller der Schülerunion Vorarlberg. Lä
 dem PocketBase-Server abgeglichen.
 
 - App: https://keller.schuelerunion-vorarlberg.at
-- Server: https://api.keller.schuelerunion-vorarlberg.at (PocketBase 0.22, Dashboard unter `/_/`)
+- Server: https://api.keller.schuelerunion-vorarlberg.at (PocketBase, Version in `server/POCKETBASE_VERSION`, Dashboard nur über SSH-Tunnel)
 
 ## Ordner
 

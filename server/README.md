@@ -12,9 +12,13 @@ Dienst `pocketbase-inventur`, Ordner `/opt/pb_inventur`). **Nicht** auf den SiP-
 
 **Eingespielt am 2.12.2026.** Sicherung der Datenbank davor: `/root/pb_data_sicherung_2026-12-02`.
 
-Geschrieben für **PocketBase 0.22** (Keller-Server läuft mit 0.22.27, SiP mit 0.40). Nach einem
-PocketBase-Update auf 0.23 oder neuer müssen beide Dateien angepasst werden. Vor dem Einspielen prüfen, dass
-das Feld `role` in `users` existiert und das eigene Konto dort `admin` hat.
+**Versionen:** `pb_hooks/` ist für die PocketBase-Version in `POCKETBASE_VERSION` (0.40.6) geschrieben. Die
+Fassung für das alte PocketBase 0.22.27 liegt in `pocketbase-0.22/pb_hooks/` (die `.pb.js`-Dateien, dazu
+`keller_rights.js` und `keller_totp.js` aus `pb_hooks/`) und ist nur noch für den Rückweg da. Das Update
+beschreibt `UPDATE_POCKETBASE.md` Schritt für Schritt. Die Migrationen in `pb_migrations/` sind im alten
+Format und auf dem Server schon eingespielt. Neue Migrationen müssen im Format der neuen Version geschrieben
+werden. Vor dem Einspielen prüfen, dass das Feld `role` in `users` existiert und das eigene Konto dort
+`admin` hat.
 
 ## Konten und Rechte (wie SiP)
 
@@ -99,10 +103,12 @@ systemctl start keller-backup.service    # erste Sicherung sofort, Ausgabe: jour
 
 ## Automatischer Test
 
-`server/test/run.sh` startet ein leeres PocketBase 0.22.27 mit allen Migrationen und Hooks aus diesem
-Ordner und prüft die Regeln gegen den echten Server: vorläufiges Passwort, Sperre, Rechte an Artikeln,
-`created_by` und Löschen von Buchungen, 2FA und das Abholen nur geänderter Buchungen. Läuft bei jedem
-Pull Request und vor jedem Veröffentlichen in GitHub Actions. Lokal: `bash server/test/run.sh`.
+`server/test/run.sh` spielt das Update nach: Es startet PocketBase 0.22.27 mit allen Migrationen und den
+alten Hooks, legt Testdaten an, wechselt dann auf die neue Version mit den neuen Hooks und prüft die Regeln
+gegen den echten Server: Altdaten noch da, vorläufiges Passwort, Sperre, Rechte an Artikeln, `created_by`
+und Löschen von Buchungen, 2FA, Wartungsmodus und das Abholen nur geänderter Buchungen. Mit
+`PB_MODE=legacy` prüft es die alte Fassung. Beides läuft bei jedem Pull Request und vor jedem
+Veröffentlichen in GitHub Actions, ebenso die Oberflächen-Tests gegen beide Fassungen.
 
 `server/test/pb_migrations_base` legt nur für den Test die Collections an, die auf dem echten Server schon
 von Hand angelegt wurden. **Nicht auf den Server kopieren.**

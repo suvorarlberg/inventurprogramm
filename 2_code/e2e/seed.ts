@@ -35,8 +35,13 @@ export function item(id: string, name: string, quantity: number, isReturnable = 
 }
 
 export async function seed() {
+  // PocketBase 0.40: Superuser in _superusers, PocketBase 0.22: /api/admins
+  const superPath =
+    process.env.PB_MODE === 'legacy'
+      ? '/api/admins/auth-with-password'
+      : '/api/collections/_superusers/auth-with-password';
   const superToken = (
-    await call('POST', '/api/admins/auth-with-password', {
+    await call('POST', superPath, {
       identity: 'superuser@example.test',
       password: 'test-superuser-123',
     })
