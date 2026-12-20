@@ -129,21 +129,110 @@ export function getPocketBaseClient(settings: AppSettings): PocketBase | null {
   }
 }
 
-export async function pullFromPocketBase(settings: AppSettings): Promise<{
+/**
+ * Stand des letzten Abholens der Buchungen. Damit holt die App beim nächsten Mal nur, was sich seither
+ * geändert hat, statt alle 15 Sekunden das ganze Logbuch.
+ */
+export interface TxPullCursor {
+  /** Server-Adresse, für die der Stand gilt */
+  url: string;
+  /** Konto, für das der Stand gilt */
+  userId: string;
+  /** Größter Zeitstempel `updated` der zuletzt geholten Buchungen (Uhr des Servers) */
+  updated: string;
+  /** Wann zuletzt alles geholt wurde (Uhr des Geräts) */
+  fullAt: number;
+}
+
+/** So oft holt die App trotzdem einmal alles, falls etwas danebengegangen ist */
+export const FULL_PULL_INTERVAL_MS = 60 * 60 * 1000;
+
+/** Ob das Abholen nur die Änderungen braucht oder alles */
+export function canPullIncrementally(
+  cursor: TxPullCursor | null,
+  url: string,
+  userId: string | undefined,
+  nowMs: number,
+): cursor is TxPullCursor {
+  return Boolean(
+    cursor &&
+    userId &&
+    cursor.url === url &&
+    cursor.userId === userId &&
+    cursor.updated &&
+    nowMs - cursor.fullAt < FULL_PULL_INTERVAL_MS,
+  );
+}
+
+/**
+ * Setzt die Buchungen vom Server zusammen: was das Gerät schon vom Server kennt, ohne die dort
+ * gelöschten, plus alles, was sich seit dem letzten Mal geändert hat.
+ */
+export function combineIncrementalTxs(
+  known: InventoryTransaction[],
+  serverIds: Set<string>,
+  changed: InventoryTransaction[],
+  toServerId: (id: string) => string = toPocketBaseId,
+): InventoryTransaction[] {
+  const byId = new Map<string, InventoryTransaction>();
+  for (const tx of known) {
+    if (tx.synced && serverIds.has(toServerId(tx.id))) byId.set(tx.id, tx);
+  }
+  for (const tx of changed) byId.set(tx.id, tx);
+  return [...byId.values()].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
+}
+
+export interface PullResult {
   items: InventoryItem[];
   transactions: InventoryTransaction[];
   config: CloudConfigPayload | null;
-} | null> {
+  /** Neuer Stand für das nächste Abholen, null wenn nichts bekannt ist */
+  cursor: TxPullCursor | null;
+}
+
+export async function pullFromPocketBase(
+  settings: AppSettings,
+  /** Was das Gerät schon vom Server kennt, und der Stand des letzten Abholens */
+  previous?: { cursor: TxPullCursor | null; knownTxs: InventoryTransaction[] },
+): Promise<PullResult | null> {
   const client = getPocketBaseClient(settings);
   if (!client || !navigator.onLine) return null;
 
-  const [itemsRes, txListRes] = await Promise.all([
+  const url = normalizePocketBaseUrl(settings.pocketbaseUrl);
+  const userId = client.authStore.record?.id;
+  const nowMs = Date.now();
+  const incremental =
+    previous && canPullIncrementally(previous.cursor, url, userId, nowMs) ? previous.cursor : null;
+
+  const [itemsRes, txListRes, txIdsRes] = await Promise.all([
     client.collection('keller_items').getFullList({ requestKey: null }),
-    // Alle Buchungen, neueste zuerst. Damit das Logbuch klein bleibt, gibt es „Logbuch abschließen“.
-    client
-      .collection('keller_transactions')
-      .getFullList({ sort: '-created', batch: 500, requestKey: null }),
+    // Neueste zuerst. Beim schnellen Abholen nur, was sich seit dem letzten Mal geändert hat.
+    client.collection('keller_transactions').getFullList({
+      sort: '-created',
+      batch: 500,
+      requestKey: null,
+      ...(incremental
+        ? { filter: client.filter('updated >= {:since}', { since: incremental.updated }) }
+        : {}),
+    }),
+    // Nur die IDs, um auf anderen Geräten gelöschte Buchungen zu erkennen
+    incremental
+      ? client
+          .collection('keller_transactions')
+          .getFullList({ fields: 'id', batch: 1000, requestKey: null })
+      : Promise.resolve(null),
   ]);
+
+  let newestUpdated = incremental?.updated ?? '';
+  for (const r of txListRes) {
+    if (typeof r.updated === 'string' && r.updated > newestUpdated) newestUpdated = r.updated;
+  }
+  const cursor: TxPullCursor | null =
+    userId && newestUpdated
+      ? { url, userId, updated: newestUpdated, fullAt: incremental ? incremental.fullAt : nowMs }
+      : null;
 
   let config: CloudConfigPayload | null = null;
   const items: InventoryItem[] = [];
@@ -185,7 +274,7 @@ export async function pullFromPocketBase(settings: AppSettings): Promise<{
 
   items.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
-  const transactions: InventoryTransaction[] = (txListRes || [])
+  const fetchedTxs: InventoryTransaction[] = (txListRes || [])
     .map((r): InventoryTransaction | null => {
       const p = parseJsonPayload<InventoryTransaction>(r.payload);
       if (!p || !p.id) return null;
@@ -200,7 +289,12 @@ export async function pullFromPocketBase(settings: AppSettings): Promise<{
     .filter((t): t is InventoryTransaction => Boolean(t))
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-  return { items, transactions, config };
+  const transactions =
+    incremental && txIdsRes && previous
+      ? combineIncrementalTxs(previous.knownTxs, new Set(txIdsRes.map((r) => r.id)), fetchedTxs)
+      : fetchedTxs;
+
+  return { items, transactions, config, cursor };
 }
 
 async function upsertPocketBaseRecord(
@@ -214,7 +308,13 @@ async function upsertPocketBaseRecord(
     if (existingIds.has(pbId)) {
       await client.collection(collectionName).update(pbId, data, { requestKey: null });
     } else {
-      await client.collection(collectionName).create({ id: pbId, ...data }, { requestKey: null });
+      try {
+        await client.collection(collectionName).create({ id: pbId, ...data }, { requestKey: null });
+      } catch (err) {
+        // Inzwischen von einem anderen Gerät angelegt: dann ändern statt anlegen
+        if ((err as { status?: number })?.status !== 400) throw err;
+        await client.collection(collectionName).update(pbId, data, { requestKey: null });
+      }
       existingIds.add(pbId);
     }
     return;
@@ -289,13 +389,54 @@ export async function pushConfigToPocketBase(
   return true;
 }
 
-export async function pushToPocketBase(
+/** Ergebnis eines Hochladens: was angekommen ist und was der Server abgelehnt hat (mit Grund) */
+export interface PushResult {
+  pushed: InventoryTransaction[];
+  rejected: Map<string, string>;
+}
+
+/** Ein Fehler ohne Antwort (kein Empfang) oder ein vorübergehender Server-Fehler */
+function isTemporaryError(err: unknown): boolean {
+  const status = (err as { status?: number })?.status;
+  return typeof status !== 'number' || status === 0 || status === 429 || status >= 500;
+}
+
+/** Lesbarer Grund, warum der Server eine Buchung abgelehnt hat */
+export function rejectionReason(err: unknown): string {
+  const status = (err as { status?: number })?.status;
+  const message = (err as { response?: { message?: unknown } })?.response?.message;
+  const text = typeof message === 'string' && message.trim() ? message.trim() : '';
+  if (status === 401) return 'Nicht angemeldet. Bitte neu anmelden.';
+  if (status === 403) return text || 'Dafür fehlt dir das Recht.';
+  return text || `Vom Server abgelehnt (Fehler ${status}).`;
+}
+
+/**
+ * Hochladen läuft immer nur einmal gleichzeitig. Sonst legen der Abgleich und eine gerade gebuchte
+ * Entnahme dieselbe Buchung zweimal an.
+ */
+let pushQueue: Promise<unknown> = Promise.resolve();
+
+export function pushToPocketBase(
   settings: AppSettings,
   items: InventoryItem[],
   transactions: InventoryTransaction[],
-): Promise<boolean> {
+): Promise<PushResult | null> {
+  const run = pushQueue.then(
+    () => pushNow(settings, items, transactions),
+    () => pushNow(settings, items, transactions),
+  );
+  pushQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function pushNow(
+  settings: AppSettings,
+  items: InventoryItem[],
+  transactions: InventoryTransaction[],
+): Promise<PushResult | null> {
   const client = getPocketBaseClient(settings);
-  if (!client || !navigator.onLine) return false;
+  if (!client || !navigator.onLine) return null;
 
   const now = new Date().toISOString();
 
@@ -318,27 +459,16 @@ export async function pushToPocketBase(
     });
   }
   const existingTxIds = new Set<string>(existingTxsRes.map((r) => r.id));
+  const knownBeforePush = new Set(existingTxIds);
 
-  // Welche Artikel mit welchem Bestand hochgehen, rechnet planItemPush aus, bevor die neuen
-  // Buchungen auf dem Server sind. Die gemeinsamen Einstellungen schreibt nur pushConfigToPocketBase.
-  // Mitglieder ändern nur, was der Server ihnen erlaubt (server/pb_hooks/keller_rights.js)
-  const isAdmin = client.authStore.record?.role === 'admin';
-  const itemsToSync = planItemPush(
-    items,
-    serverRows,
-    transactions,
-    existingTxIds,
-    toPocketBaseId,
-    isAdmin ? undefined : MEMBER_ITEM_FIELDS,
-  );
-
-  // 1. Zuerst die Buchungen. Scheitert danach ein Artikel, zählt die Buchung beim nächsten Mal
-  //    nicht doppelt.
-  //    Nur, was noch nicht auf dem Server ist. Früher gingen sonst die letzten 25 noch einmal hoch,
-  //    das hat stornierte oder beim Abschließen entfernte Buchungen wieder angelegt.
+  // 1. Zuerst die Buchungen, jede für sich. Lehnt der Server eine ab (z. B. fehlendes Recht), gehen
+  //    die übrigen trotzdem hoch. Nur, was noch nicht auf dem Server ist.
   const txsToPush = transactions.filter((tx) => !tx.synced);
+  const pushed: InventoryTransaction[] = [];
+  const rejected = new Map<string, string>();
+  let temporaryError: unknown = null;
 
-  await Promise.all(
+  const outcomes = await Promise.allSettled(
     txsToPush.map((tx) =>
       upsertPocketBaseRecord(
         client,
@@ -349,8 +479,35 @@ export async function pushToPocketBase(
       ),
     ),
   );
+  outcomes.forEach((outcome, i) => {
+    const tx = txsToPush[i];
+    if (outcome.status === 'fulfilled') pushed.push(tx);
+    else if (isTemporaryError(outcome.reason)) temporaryError = outcome.reason;
+    else rejected.set(tx.id, rejectionReason(outcome.reason));
+  });
 
-  // 2. Dann die Artikel
+  // 2. Dann die Artikel. Bestandsänderungen zählen nur aus Buchungen, die jetzt auf dem Server sind.
+  //    Welche Artikel mit welchem Bestand hochgehen, rechnet planItemPush aus (Server-Stand von vorher
+  //    plus die neuen Buchungen). Mitglieder ändern nur, was der Server ihnen erlaubt.
+  const pushedIds = new Set(pushed.map((tx) => tx.id));
+  const failedIds = new Set(txsToPush.filter((tx) => !pushedIds.has(tx.id)).map((tx) => tx.id));
+  const lineItemIds = (txs: InventoryTransaction[]) =>
+    new Set(txs.flatMap((tx) => tx.items.map((line) => line.itemId)));
+  const failedItemIds = lineItemIds(txsToPush.filter((tx) => failedIds.has(tx.id)));
+  const pushedItemIds = lineItemIds(pushed);
+  const isAdmin = client.authStore.record?.role === 'admin';
+  const itemsToSync = planItemPush(
+    items,
+    serverRows,
+    transactions.filter((tx) => !failedIds.has(tx.id)),
+    knownBeforePush,
+    toPocketBaseId,
+    isAdmin ? undefined : MEMBER_ITEM_FIELDS,
+  ).filter(
+    // Ein Artikel, dessen Buchung nicht ankam, bleibt wie auf dem Server, bis sie ankommt
+    (item) => !failedItemIds.has(item.id) || pushedItemIds.has(item.id),
+  );
+
   await Promise.all(
     itemsToSync.map((item) =>
       upsertPocketBaseRecord(
@@ -369,13 +526,16 @@ export async function pushToPocketBase(
     ),
   );
 
-  return true;
+  // Ohne Empfang bricht der Abgleich ab, die Buchungen bleiben offen und gehen beim nächsten Mal hoch
+  if (temporaryError && pushed.length === 0 && rejected.size === 0) throw temporaryError;
+  return { pushed, rejected };
 }
 
 /** Was von einer Buchung auf den Server geht. Wer sie angelegt hat, setzt der Server selbst. */
 function txPayload(tx: InventoryTransaction): InventoryTransaction {
   const payload: InventoryTransaction = { ...tx, synced: true };
   delete payload.createdBy;
+  delete payload.syncError;
   return payload;
 }
 

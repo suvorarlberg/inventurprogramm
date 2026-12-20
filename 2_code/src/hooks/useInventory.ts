@@ -15,7 +15,7 @@ import {
   bulkUpdateLocations,
   bulkUpsertItems,
   deleteItem,
-  markPushedAsSynced,
+  applyPushResult,
   patchItem,
   undoTransaction,
   upsertItem,
@@ -41,8 +41,10 @@ export function useInventory(settings: AppSettings) {
       if (nextTxs !== transactions) setTransactions(nextTxs);
       if (!canPush || !navigator.onLine) return;
       pushToPocketBase(settings, nextItems, nextTxs)
-        .then((ok) => {
-          if (ok) setTransactions((prev) => markPushedAsSynced(prev, nextTxs));
+        .then((result) => {
+          if (result) {
+            setTransactions((prev) => applyPushResult(prev, result.pushed, result.rejected));
+          }
         })
         .catch(() => {});
     },

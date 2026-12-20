@@ -5,13 +5,16 @@ import {
   pullFromPocketBase,
   pushConfigToPocketBase,
   pushToPocketBase,
+  TxPullCursor,
 } from '../utils/pocketbaseSync';
 import {
+  applyPushResult,
   cleanItems,
   cleanTransactions,
-  markPushedAsSynced,
   mergeAfterPull,
+  sortByNewest,
 } from '../logic/inventory';
+import { loadTxPullCursor, saveTxPullCursor } from '../state/storage';
 import { mergeRemoteConfig } from '../logic/config';
 
 interface CloudSyncInput {
@@ -40,13 +43,26 @@ export function useCloudSync({
 }: CloudSyncInput) {
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
   const [isSyncing, setIsSyncing] = useState(false);
+  /** Warum der letzte Abgleich gescheitert ist (null = hat geklappt) */
+  const [syncProblem, setSyncProblem] = useState<string | null>(null);
   const running = useRef(false);
+  const pullCursor = useRef<TxPullCursor | null>(loadTxPullCursor());
 
   const hasCloudConfig = Boolean(settings.pocketbaseUrl?.trim());
   const unsyncedCount = useMemo(() => transactions.filter((t) => !t.synced).length, [transactions]);
+  const rejectedCount = useMemo(
+    () => transactions.filter((t) => !t.synced && t.syncError).length,
+    [transactions],
+  );
 
   const syncWithCloud = useCallback(
-    async (currentItems = items, currentTxs = transactions, currentSettings = settings) => {
+    async (
+      currentItems = items,
+      currentTxs = transactions,
+      currentSettings = settings,
+      /** Alles neu holen statt nur die Änderungen (z. B. beim Tippen auf „Synchronisieren“) */
+      fullPull = false,
+    ) => {
       if (!navigator.onLine || !currentSettings.pocketbaseUrl?.trim()) return;
       // Ohne gültige Anmeldung liefert der Server keine Daten. Dann nicht abgleichen, sonst wäre die
       // Liste auf dem Gerät plötzlich leer.
@@ -58,19 +74,28 @@ export function useCloudSync({
       setIsSyncing(true);
       try {
         if (currentTxs.some((t) => !t.synced)) {
-          if (await pushToPocketBase(currentSettings, currentItems, currentTxs)) {
-            setTransactions((prev) => markPushedAsSynced(prev, currentTxs));
+          const result = await pushToPocketBase(currentSettings, currentItems, currentTxs);
+          if (result) {
+            setTransactions((prev) => applyPushResult(prev, result.pushed, result.rejected));
           }
         }
 
-        const remote = await pullFromPocketBase(currentSettings);
+        const remote = await pullFromPocketBase(currentSettings, {
+          cursor: fullPull ? null : pullCursor.current,
+          knownTxs: currentTxs,
+        });
         if (!remote) return;
 
         const remoteItems = cleanItems(remote.items);
         const remoteTxs = cleanTransactions(remote.transactions);
-        // Was auf dem Gerät während des Abgleichs passiert ist, bleibt erhalten
+        // Was auf dem Gerät während des Abgleichs passiert ist, bleibt erhalten. Buchungen, die noch
+        // nicht oben sind (z. B. vom Server abgelehnt), gehen dabei nie verloren.
         setItems((prev) => mergeAfterPull(currentItems, prev, remoteItems));
-        setTransactions((prev) => mergeAfterPull(currentTxs, prev, remoteTxs));
+        setTransactions((prev) =>
+          sortByNewest(mergeAfterPull(currentTxs, prev, remoteTxs, (t) => !t.synced)),
+        );
+        pullCursor.current = remote.cursor;
+        saveTxPullCursor(remote.cursor);
 
         // Die gemeinsamen Einstellungen schreiben nur Admins (server/pb_hooks/keller_rights.js)
         const isAdmin = getPocketBaseClient(currentSettings)?.authStore.record?.role === 'admin';
@@ -84,8 +109,10 @@ export function useCloudSync({
           // Auf dem Server gibt es noch keine gemeinsamen Einstellungen
           await pushConfigToPocketBase(currentSettings);
         }
-      } catch {
-        // Ohne Verbindung bleibt alles auf dem Gerät, der nächste Abgleich holt es nach
+        setSyncProblem(null);
+      } catch (err) {
+        // Alles bleibt auf dem Gerät, der nächste Abgleich holt es nach. Den Grund zeigt die Kopfzeile.
+        setSyncProblem(describeSyncError(err));
       } finally {
         running.current = false;
         setIsSyncing(false);
@@ -124,5 +151,24 @@ export function useCloudSync({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasCloudConfig]);
 
-  return { isOnline, isSyncing, hasCloudConfig, unsyncedCount, syncWithCloud };
+  return {
+    isOnline,
+    isSyncing,
+    hasCloudConfig,
+    unsyncedCount,
+    rejectedCount,
+    syncProblem,
+    syncWithCloud,
+  };
+}
+
+/** Kurzer Grund für die Kopfzeile, warum der Abgleich nicht geklappt hat */
+export function describeSyncError(err: unknown): string {
+  const status = (err as { status?: unknown })?.status;
+  if (typeof status !== 'number' || status === 0) return 'Server nicht erreichbar';
+  if (status === 401) return 'Anmeldung abgelaufen, bitte neu anmelden';
+  if (status === 403) return 'Keine Berechtigung';
+  if (status === 429) return 'Zu viele Anfragen, gleich noch einmal';
+  if (status >= 500) return `Server-Fehler (${status})`;
+  return `Abgleich fehlgeschlagen (Fehler ${status})`;
 }

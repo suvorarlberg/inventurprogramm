@@ -1,40 +1,37 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// Für PocketBase 0.22 (Keller-Server). Schützt das Logbuch (keller_transactions):
+// Für PocketBase 0.40 (Keller-Server). Schützt das Logbuch (keller_transactions):
 // - Buchungen anlegen dürfen alle Angemeldeten. Der Server merkt sich, wer sie angelegt hat (created_by).
 // - Mitglieder dürfen an Buchungen nur ändern, was beim Zurückgeben anfällt (Status, was zurück ist).
 // - Löschen (Buchung rückgängig machen) dürfen Mitglieder nur ihre eigenen Buchungen, Admins alle.
 // Die Regeln stehen in keller_rights.js. PocketBase führt jeden Handler in einem eigenen Kontext aus,
-// deshalb wird das Modul im Handler geladen. Braucht die Migration 1796300000_keller_security.js.
+// deshalb wird das Modul im Handler geladen.
 
-onRecordBeforeCreateRequest((e) => {
-  const auth = $apis.requestInfo(e.httpContext).authRecord;
-  e.record.set("created_by", auth ? auth.id : "");
+onRecordCreateRequest((e) => {
+  e.record.set("created_by", e.auth ? e.auth.id : "");
+  e.next();
 }, "keller_transactions");
 
-onRecordBeforeUpdateRequest((e) => {
+onRecordUpdateRequest((e) => {
   const rights = require(`${__hooks}/keller_rights.js`);
-  const info = $apis.requestInfo(e.httpContext);
-  const old = $app.dao().findRecordById("keller_transactions", e.record.id);
+  const old = e.record.original();
   // Wer eine Buchung angelegt hat, ändert niemand
   e.record.set("created_by", old.getString("created_by"));
-  if (info.admin) return;
-  const auth = info.authRecord;
-  if (auth && auth.getString("role") === "admin") return;
+  const auth = e.auth;
+  if (e.hasSuperuserAuth() || (auth && auth.getString("role") === "admin")) return e.next();
 
   const error = rights.checkMemberTransactionUpdate(
     rights.parsePayload(old.getString("payload")),
     rights.parsePayload(e.record.getString("payload")),
   );
   if (error) throw new ForbiddenError(error);
+  e.next();
 }, "keller_transactions");
 
-onRecordBeforeDeleteRequest((e) => {
-  const info = $apis.requestInfo(e.httpContext);
-  if (info.admin) return;
-  const auth = info.authRecord;
-  if (auth && auth.getString("role") === "admin") return;
+onRecordDeleteRequest((e) => {
+  const auth = e.auth;
+  if (e.hasSuperuserAuth() || (auth && auth.getString("role") === "admin")) return e.next();
   const owner = e.record.getString("created_by");
-  if (auth && owner && owner === auth.id) return;
+  if (auth && owner && owner === auth.id) return e.next();
   throw new ForbiddenError("Nur Admins dürfen Buchungen anderer löschen.");
 }, "keller_transactions");

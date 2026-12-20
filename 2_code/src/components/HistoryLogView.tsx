@@ -188,10 +188,16 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
                       </span>
                     )}
 
-                    {!tx.synced && (
+                    {!tx.synced && !tx.syncError && (
                       <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-warn/15 text-warn border border-warn">
                         <Clock className="w-3 h-3" />
                         Wartet auf Sync
+                      </span>
+                    )}
+                    {!tx.synced && tx.syncError && (
+                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-no/15 text-no border border-no">
+                        <AlertTriangle className="w-3 h-3" />
+                        Vom Server abgelehnt: {tx.syncError}
                       </span>
                     )}
 
