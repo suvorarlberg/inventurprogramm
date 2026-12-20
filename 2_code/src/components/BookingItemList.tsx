@@ -1,3 +1,4 @@
+import { scoreItem } from '../logic/search';
 import React from 'react';
 import {
   Search,
@@ -272,9 +273,7 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                       const isBoxExpanded =
                         Boolean(expandedBoxIds[item.id]) ||
                         (Boolean(searchQuery.trim()) &&
-                          subItems.some((s) =>
-                            s.name.toLowerCase().includes(searchQuery.trim().toLowerCase()),
-                          ));
+                          subItems.some((s) => scoreItem(s, searchQuery) > 0));
 
                       if (subItems.length > 0) {
                         return (
@@ -522,9 +521,7 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                 const isBoxExpanded =
                   Boolean(expandedBoxIds[item.id]) ||
                   (Boolean(searchQuery.trim()) &&
-                    subItems.some((s) =>
-                      s.name.toLowerCase().includes(searchQuery.trim().toLowerCase()),
-                    ));
+                    subItems.some((s) => scoreItem(s, searchQuery) > 0));
                 if (!isBoxExpanded) return null;
 
                 return (

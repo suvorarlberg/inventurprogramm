@@ -1,3 +1,4 @@
+import { rankItems, scoreItem } from '../logic/search';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   AppSettings,
@@ -494,42 +495,48 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
   }, [items]);
 
   const filteredItems = useMemo(() => {
-    function itemMatchesQuery(item: InventoryItem, q: string): boolean {
-      const matchName = item.name.toLowerCase().includes(q);
-      const matchLoc = (item.location || '').toLowerCase().includes(q);
-      const matchAlias = item.aliases.some((a) => a.toLowerCase().includes(q));
-      const matchExpiry = item.expiryDate
-        ? item.expiryDate.includes(q) ||
-          formatExpiryDate(item.expiryDate).includes(q) ||
-          (q === 'mhd' || q === 'abgelaufen'
-            ? getExpiryStatus(item.expiryDate) === 'expired' ||
-              getExpiryStatus(item.expiryDate) === 'warning'
-            : false)
-        : false;
-      return matchName || matchLoc || matchAlias || matchExpiry;
+    /** MHD-Suche bleibt wie bisher: Datum oder „mhd“ / „abgelaufen“ */
+    function matchesExpiry(item: InventoryItem, q: string): boolean {
+      if (!item.expiryDate) return false;
+      if (q === 'mhd' || q === 'abgelaufen') {
+        const status = getExpiryStatus(item.expiryDate);
+        return status === 'expired' || status === 'warning';
+      }
+      return (
+        /\d/.test(q) &&
+        (item.expiryDate.includes(q) || formatExpiryDate(item.expiryDate).includes(q))
+      );
     }
 
     const q = searchQuery.trim().toLowerCase();
 
-    return items.filter((item) => {
+    const visible = items.filter((item) => {
       // Unterartikel standardmäßig in ihrer Kiste gruppieren (sofern die Kiste existiert)
       if (item.parentItemId && items.some((p) => p.id === item.parentItemId)) {
         return false;
       }
-
       if (selectedCategory !== 'all' && item.category !== selectedCategory) {
         const subs = subItemsByParentId[item.id] || [];
         if (!subs.some((s) => s.category === selectedCategory)) {
           return false;
         }
       }
-
-      if (q) {
-        if (itemMatchesQuery(item, q)) return true;
-        const subs = subItemsByParentId[item.id] || [];
-        return subs.some((s) => itemMatchesQuery(s, q));
-      }
       return true;
+    });
+
+    if (!q) return visible;
+
+    // Beste Treffer zuerst. Eine Kiste zählt so gut wie ihr bester Unterartikel.
+    return rankItems(visible, q, (item) => {
+      let best = 0;
+      for (const sub of subItemsByParentId[item.id] || []) {
+        best = Math.max(best, scoreItem(sub, q));
+      }
+      if (best === 0) {
+        const all = [item, ...(subItemsByParentId[item.id] || [])];
+        if (all.some((it) => matchesExpiry(it, q))) best = 10;
+      }
+      return best;
     });
   }, [items, selectedCategory, searchQuery, subItemsByParentId]);
 
