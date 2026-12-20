@@ -3,7 +3,7 @@
   "appName": "Vereinskeller",
   "webDir": "dist",
   "server": {
-    "url": "https://erdbeerwaffel311.github.io/inventurprogramm/",
+    "url": "https://keller.schuelerunion-vorarlberg.at/",
     "cleartext": false,
     "androidScheme": "https"
   }

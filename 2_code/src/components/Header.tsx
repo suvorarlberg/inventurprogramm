@@ -38,6 +38,10 @@ interface HeaderProps {
   isOnline: boolean;
   hasCloudConfig: boolean;
   unsyncedCount: number;
+  /** Buchungen, die der Server abgelehnt hat */
+  rejectedCount?: number;
+  /** Warum der letzte Abgleich gescheitert ist */
+  syncProblem?: string | null;
   isSyncing: boolean;
   onManualSync: () => void;
 }
@@ -57,6 +61,8 @@ export const Header: React.FC<HeaderProps> = ({
   isOnline,
   hasCloudConfig,
   unsyncedCount,
+  rejectedCount = 0,
+  syncProblem = null,
   isSyncing,
   onManualSync,
 }) => {
@@ -142,9 +148,15 @@ export const Header: React.FC<HeaderProps> = ({
       ? 'nur auf diesem Gerät'
       : isSyncing
         ? 'synchronisiere …'
-        : unsyncedCount > 0
-          ? `${unsyncedCount} ausstehend`
-          : 'synchronisiert';
+        : rejectedCount > 0
+          ? `${rejectedCount} abgelehnt, siehe Logbuch`
+          : syncProblem
+            ? `nicht synchronisiert: ${syncProblem}`
+            : unsyncedCount > 0
+              ? `${unsyncedCount} ausstehend`
+              : 'synchronisiert';
+  const hasSyncWarning =
+    isOnline && hasCloudConfig && !isSyncing && (rejectedCount > 0 || !!syncProblem);
 
   const iconButton =
     'flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-transparent text-muted transition-colors hover:bg-raised hover:text-fg cursor-pointer';
@@ -162,7 +174,10 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="truncate text-base font-semibold leading-tight sm:text-[17px]">
               Inventurprogramm
             </span>
-            <span className="truncate text-[13px] text-muted">
+            <span
+              className={`truncate text-[13px] ${hasSyncWarning ? 'text-warn' : 'text-muted'}`}
+              role={hasSyncWarning ? 'status' : undefined}
+            >
               {currentUserName}
               {isCurrentUserAdmin && currentUserName.toLowerCase() !== 'admin'
                 ? ' (Admin)'

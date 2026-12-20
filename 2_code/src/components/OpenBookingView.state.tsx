@@ -14,7 +14,7 @@ import {
 import { DEFAULT_ALLOWED_MEMBERS } from '../data/defaultData';
 import { isWithdrawalOpen, openBorrowedByItem, openQuantityOfLine } from '../logic/inventory';
 import { formatEnteredAmount, formatExpiryDate, getExpiryStatus, roundStock } from '../utils/units';
-import { parseFreeTextBlock, parseTextWithAI } from '../utils/textParser';
+import { parseFreeTextBlock } from '../utils/textParser';
 import { parseStorageLocationInput, StorageLocationSpot } from '../utils/storageLocations';
 
 export interface OpenBookingViewProps {
@@ -152,7 +152,6 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
   // Freitext-Parser State
   const [freeText, setFreeText] = useState<string>('');
   const [parsedPreview, setParsedPreview] = useState<ParsedTextItem[]>([]);
-  const [isAiLoading, setIsAiLoading] = useState<boolean>(false);
 
   // Event-/Rückgabe-Assistent State
   const [activeReturnTxId, setActiveReturnTxId] = useState<string | null>(null);
@@ -302,19 +301,6 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     // Vorschläge nur beim Ändern des Textes, eigene Eingaben bleiben
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [freeText, items]);
-
-  async function handleRunAiParser() {
-    if (!freeText.trim()) return;
-    setIsAiLoading(true);
-    try {
-      const res = await parseTextWithAI(freeText, items, settings);
-      setParsedPreview(res.items);
-      if (res.suggestedEvent) setEventName(res.suggestedEvent);
-      if (res.suggestedPerson) setPersonName(res.suggestedPerson);
-    } finally {
-      setIsAiLoading(false);
-    }
-  }
 
   function applyParsedItemsToCart() {
     const nextCart = { ...cart };
@@ -761,8 +747,6 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     setFreeText,
     parsedPreview,
     setParsedPreview,
-    isAiLoading,
-    setIsAiLoading,
     activeReturnTxId,
     setActiveReturnTxId,
     returnAmounts,
@@ -784,7 +768,6 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     recentWithdrawals,
     activeReturnTx,
     initEventReturn,
-    handleRunAiParser,
     applyParsedItemsToCart,
     showTemporaryBanner,
     getSelectedUnit,

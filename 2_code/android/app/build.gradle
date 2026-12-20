@@ -9,7 +9,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         def runNum = System.getenv("GITHUB_RUN_NUMBER")
         versionCode runNum ? (100 + runNum.toInteger()) : 100
-        versionName "1." + (runNum ?: "0")
+        versionName "2.1.0" + (runNum ? "." + runNum : "")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -17,21 +17,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Signatur der Android-App. Der Schlüssel liegt nicht im Repository, sondern als GitHub-Secret
+    // (siehe README, Abschnitt „Android-Schlüssel“). Ohne Schlüssel baut nur die Debug-Version.
+    def keystorePath = System.getenv("KELLER_KEYSTORE_PATH")
     signingConfigs {
-        vereinskellerSigning {
-            storeFile file("vereinskeller.keystore")
-            storePassword "***REMOVED***"
-            keyAlias "vereinskeller"
-            keyPassword "***REMOVED***"
-            storeType "PKCS12"
+        if (keystorePath) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv("KELLER_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KELLER_KEY_ALIAS") ?: "vereinskeller"
+                keyPassword System.getenv("KELLER_KEY_PASSWORD") ?: System.getenv("KELLER_KEYSTORE_PASSWORD")
+                storeType "PKCS12"
+            }
         }
     }
     buildTypes {
-        debug {
-            signingConfig signingConfigs.vereinskellerSigning
-        }
         release {
-            signingConfig signingConfigs.vereinskellerSigning
+            if (keystorePath) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

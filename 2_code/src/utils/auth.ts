@@ -46,7 +46,7 @@ export function errorStatus(err: unknown): number {
   return typeof status === 'number' ? status : 0;
 }
 
-/** Liest einen Grund aus der Fehlerantwort, oben oder in `data` (PocketBase 0.22 legt ihn dort ab). */
+/** Liest einen Grund aus der Fehlerantwort, oben oder in `data` (dort legen ihn die Server-Hooks ab). */
 export function responseField(err: unknown, field: string): unknown {
   const response = (err as { response?: Record<string, unknown> })?.response;
   if (!response) return undefined;
@@ -81,7 +81,7 @@ export interface LoginResult {
 export const TWO_FACTOR_HEADER = 'X-SiP-2FA';
 
 /**
- * Was der Server zum 2FA-Code sagt. Der Keller-Server (PocketBase 0.22) meldet es über eigene
+ * Was der Server zum 2FA-Code sagt. Der Keller-Server meldet es über eigene
  * Schlüssel (kellerCodeRequired …), der SiP-Server über sip2fa.
  */
 export function twoFactorReason(err: unknown): 'required' | 'invalid' | 'locked' | undefined {

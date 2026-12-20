@@ -119,6 +119,8 @@ export interface InventoryTransaction {
   items: TransactionLineItem[];
   /** Wurde diese Buchung bereits mit der Cloud-Datenbank synchronisiert? */
   synced: boolean;
+  /** Warum der Server die Buchung zuletzt abgelehnt hat. Nur auf dem Gerät, wird nie hochgeladen. */
+  syncError?: string;
 }
 
 export interface CartEntry {
@@ -168,9 +170,9 @@ export type AccountRole = 'admin' | 'mitglied';
 export interface MemberAccount {
   /** Datensatz-ID in `users` */
   id: string;
-  /** Vor- und Nachname, z. B. "Vorname27 Nachname27" */
+  /** Vor- und Nachname, z. B. "Lena Bäcker" */
   name: string;
-  /** E-Mail-Adresse in PocketBase, z. B. "vorname27.nachname27@schuelerunion.at" */
+  /** E-Mail-Adresse in PocketBase, z. B. "lena.baecker@schuelerunion.at" */
   username: string;
   role: AccountRole;
   /** Gesperrte Konten können sich nicht anmelden */
@@ -213,8 +215,6 @@ export interface AppSettings {
   /** Gespeicherte Kellerlisten / Projekte (ohne Bestandsabzug) */
   projectLists: KellerlisteProject[];
   pocketbaseUrl: string;
-  aiProvider: 'gemini' | 'openai';
-  aiApiKey: string;
   commonEvents: string[];
   categories: CategoryInfo[];
 }

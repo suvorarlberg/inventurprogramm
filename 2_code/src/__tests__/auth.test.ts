@@ -22,7 +22,7 @@ describe('Konten in PocketBase', () => {
   });
 
   it('wandelt Kurzformen mit Umlauten in die E-Mail-Adresse um', () => {
-    expect(toServerEmail('vorname27.nachname27')).toBe('vorname27.nachname27@schuelerunion.at');
+    expect(toServerEmail('lena.bäcker')).toBe('lena.baecker@schuelerunion.at');
     expect(toServerEmail('Admin')).toBe('admin@schuelerunion.at');
   });
 
@@ -46,31 +46,27 @@ describe('Konten in PocketBase', () => {
     const existing: MemberAccount[] = [
       {
         id: '1',
-        name: 'Vorname27 Nachname27',
-        username: 'vorname27.nachname27@schuelerunion.at',
+        name: 'Lena Bäcker',
+        username: 'lena.baecker@schuelerunion.at',
         role: 'mitglied',
       },
     ];
     expect(
       findNamesWithoutAccount(
-        ['Vorname27 Nachname27', 'Vorname05 Nachname05', ' ', 'Vorname05 Nachname05'],
+        ['Lena Bäcker', 'Anna-Lena Berger', ' ', 'Anna-Lena Berger'],
         existing,
       ),
-    ).toEqual([
-      { name: 'Vorname05 Nachname05', username: 'vorname05.nachname05@schuelerunion.at' },
-    ]);
+    ).toEqual([{ name: 'Anna-Lena Berger', username: 'anna-lena.berger@schuelerunion.at' }]);
   });
 
   it('meldet ein Admin-Konto nicht als fehlend, auch wenn der Name einen anderen Benutzernamen ergäbe', () => {
     const admin: MemberAccount = {
       id: 'a1',
-      name: 'Vorname08 Nachname08',
+      name: 'Erika Muster',
       username: 'admin@schuelerunion.at',
       role: 'admin',
     };
-    expect(
-      findNamesWithoutAccount(['Vorname08 Nachname08', 'Vorname08 Nachname08'], [admin]),
-    ).toEqual([]);
+    expect(findNamesWithoutAccount(['Erika Muster', 'erika muster'], [admin])).toEqual([]);
   });
 
   it('schreibt das Passwort nur in die Zugangsdaten, wenn es bekannt ist', () => {
@@ -147,9 +143,7 @@ describe('Verbesserungen nach dem ersten Test', () => {
 
   it('lässt beim Anmelden nur die ganze Adresse gelten', () => {
     expect(toLoginEmail('Max.Mustermann@SchuelerUnion.at')).toBe('max.mustermann@schuelerunion.at');
-    expect(toLoginEmail(' vorname27.nachname27@schuelerunion.at ')).toBe(
-      'vorname27.nachname27@schuelerunion.at',
-    );
+    expect(toLoginEmail(' lena.bäcker@schuelerunion.at ')).toBe('lena.baecker@schuelerunion.at');
     expect(toLoginEmail('max.mustermann')).toBeNull();
     expect(toLoginEmail('Max Mustermann')).toBeNull();
     expect(toLoginEmail('administrator')).toBeNull();
