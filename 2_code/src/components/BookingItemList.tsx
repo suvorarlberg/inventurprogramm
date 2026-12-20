@@ -1,6 +1,12 @@
-import { formatLiters, isLow, litersOfItem } from '../logic/stock';
+import {
+  drinkGroupLiters,
+  drinkGroupMembers,
+  formatLiters,
+  isLow,
+  litersOfItem,
+} from '../logic/stock';
 import { scoreItem } from '../logic/search';
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Search,
   Plus,
@@ -15,7 +21,7 @@ import {
   QrCode,
   Box,
 } from 'lucide-react';
-import { SpiceFillLevel } from '../types';
+import type { InventoryItem, SpiceFillLevel } from '../types';
 import { CATEGORIES } from '../data/defaultData';
 import {
   formatEnteredAmount,
@@ -61,6 +67,32 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
     settings,
     subItemsByParentId,
   } = s;
+
+  // Getränke mit mehreren Flaschengrößen sind eine Karte. Welche Größe gerade gebucht wird,
+  // wählt man mit Knöpfen in der Karte.
+  const [drinkSizeByGroup, setDrinkSizeByGroup] = useState<Record<string, string>>({});
+  const bookingCards = useMemo(() => {
+    const seen = new Set<string>();
+    const cards: { key: string; members: InventoryItem[]; groupName?: string }[] = [];
+    for (const item of filteredItems) {
+      const groupId = item.drinkGroupId;
+      if (groupId) {
+        if (seen.has(groupId)) continue;
+        seen.add(groupId);
+        const members = drinkGroupMembers(items, groupId).filter((m) => !m.parentItemId);
+        if (members.length > 1) {
+          cards.push({
+            key: `group:${groupId}`,
+            members,
+            groupName: item.drinkGroupName || item.name,
+          });
+          continue;
+        }
+      }
+      cards.push({ key: item.id, members: [item] });
+    }
+    return cards;
+  }, [filteredItems, items]);
 
   return (
     <div className="space-y-3">
@@ -158,7 +190,12 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
         </div>
       ) : null}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {filteredItems.map((item) => {
+        {bookingCards.map(({ key, members, groupName }) => {
+          const item =
+            members.find((m) => m.id === drinkSizeByGroup[key]) ||
+            members.find((m) => (cart[m.id]?.amount || 0) > 0) ||
+            members[0];
+          const isDrinkGroup = members.length > 1;
           const selectedUnit = getSelectedUnit(item);
           const inCartAmount = cart[item.id]?.amount || 0;
           const stockDisplay = formatStockDisplay(item);
@@ -173,9 +210,9 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
 
           return (
             <div
-              key={item.id}
+              key={key}
               className={`p-3.5 sm:p-4 rounded-lg border transition flex flex-col justify-between gap-3 ${
-                inCartAmount > 0
+                members.some((m) => (cart[m.id]?.amount || 0) > 0)
                   ? 'bg-panel border-control'
                   : 'bg-panel border-line hover:border-control'
               }`}
@@ -185,7 +222,7 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <h3 className="font-bold text-fg text-sm sm:text-base leading-snug">
-                      {item.name}
+                      {groupName || item.name}
                     </h3>
                     {item.isReturnable && (
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent-500/15 text-fg border border-control">
@@ -377,7 +414,12 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
                   >
                     {stockDisplay.primaryText}
                   </div>
-                  {item.litersPerBottle ? (
+                  {isDrinkGroup && item.drinkGroupId ? (
+                    <div className="text-[11px] text-muted">
+                      {formatLiters(litersOfItem(item))} · gesamt{' '}
+                      {formatLiters(drinkGroupLiters(items, item.drinkGroupId))}
+                    </div>
+                  ) : item.litersPerBottle ? (
                     <div className="text-[11px] text-muted">{formatLiters(litersOfItem(item))}</div>
                   ) : (
                     stockDisplay.secondaryText && (
@@ -389,6 +431,37 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
 
               {/* Unterer Teil: Einheiten-Umschalter (z. B. Kiste vs Flasche) + Touch +/- Buttons */}
               <div className="flex flex-col gap-2 pt-2 border-t border-line">
+                {isDrinkGroup && (
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Flaschengröße">
+                    {members.map((m) => {
+                      const active = m.id === item.id;
+                      const amount = cart[m.id]?.amount || 0;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDrinkSizeByGroup((prev) => ({ ...prev, [key]: m.id }));
+                          }}
+                          className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${
+                            active
+                              ? 'bg-accent-500 text-on-accent border-accent-500'
+                              : 'bg-page text-fg border-control hover:bg-raised'
+                          }`}
+                        >
+                          {m.litersPerBottle
+                            ? formatLiters(m.litersPerBottle)
+                            : m.name.replace(m.drinkGroupName || '', '').trim() || m.name}
+                          {amount > 0 && (
+                            <span className="ml-1.5 rounded-full bg-black/15 px-1.5">{amount}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 {/* Interaktive Füllstands-Ampel für Gewürze & Schüttgut */}
                 {item.unitProfile === 'spice_bulk' && (
                   <div className="w-full bg-page p-2.5 rounded-lg border border-line space-y-1.5">
