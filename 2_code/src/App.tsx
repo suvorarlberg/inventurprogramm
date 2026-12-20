@@ -219,6 +219,7 @@ export const App: React.FC = () => {
             canDoInitialInventory={currentPermissions.canDoInitialInventory}
             onSaveInitialInventory={inventory.saveInitialInventory}
             onUpsertItem={inventory.upsertItem}
+            onSaveItems={inventory.saveItems}
             onBulkUpsertItems={inventory.bulkUpsertItems}
             onUpdateItemLocation={inventory.updateItemLocation}
             onBulkUpdateItemLocations={inventory.bulkUpdateItemLocations}

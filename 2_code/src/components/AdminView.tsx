@@ -78,9 +78,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     adminSubTab,
     buildInitialCountState,
     cloningItem,
-    formScannerMode,
     handleConfirmClone,
-    itemForm,
     items,
     onAddSubItems,
     onAssignItemToParent,
@@ -97,8 +95,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     setAdminSubTab,
     setCloningItem,
     setCounts,
-    setFormScannerMode,
-    setItemForm,
     settings,
     shareUrl,
     showBanner,
@@ -277,25 +273,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
 
       {/* SUB-TAB 6: SERVER & AUSHANG */}
       {section === 'settings' && <AdminSecurityTab s={s} />}
-
-      {/* Scanner/Auswahl-Modal für das Artikelformular im Admin-Bereich */}
-      <QrScannerModal
-        isOpen={formScannerMode !== null}
-        onClose={() => setFormScannerMode(null)}
-        items={items}
-        initialMode={formScannerMode || 'camera'}
-        title="Stellplatz für Artikel wählen"
-        subtitle="Scanne den QR-Code am Regal oder wähle Regal (GER, TMR, TSR, MR), Ebene (0–3) & Platz (1–20)."
-        currentLocationText={itemForm.location}
-        onSelectLocation={(spot) => {
-          setItemForm((prev) => ({ ...prev, location: spot.fullDisplayLabel }));
-          setFormScannerMode(null);
-        }}
-        onClearLocation={() => {
-          setItemForm((prev) => ({ ...prev, location: '' }));
-          setFormScannerMode(null);
-        }}
-      />
 
       {/* Schnell-Zuweisung eines Stellplatzes direkt aus der Admin-Artikelliste */}
       <QrScannerModal
