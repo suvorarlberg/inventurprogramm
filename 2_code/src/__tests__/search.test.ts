@@ -61,3 +61,10 @@ describe('Suche nach bestem Treffer', () => {
     expect(editDistance('bier', 'beir')).toBe(1);
   });
 });
+
+describe('Kurze Suchwörter', () => {
+  it('„kab“ findet keine Kaffeepads', () => {
+    expect(scoreItem(item('Kaffeepads'), 'kab')).toBe(0);
+    expect(scoreItem(item('Kabelbinder'), 'kab')).toBeGreaterThan(0);
+  });
+});

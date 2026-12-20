@@ -40,7 +40,7 @@ export const LEGACY_SECRET_FIELDS = [
   'memberAccounts',
 ];
 
-const TABS: ActiveTab[] = ['booking', 'kellerliste', 'history', 'shopping', 'admin'];
+const TABS: ActiveTab[] = ['booking', 'inventory', 'kellerliste', 'history', 'shopping', 'admin'];
 
 function readJson<T>(key: string): T | null {
   const saved = localStorage.getItem(key);

@@ -64,6 +64,8 @@ function fuzzyWordMatch(queryWord: string, word: string): number | null {
   if (max === 0) return null;
   const whole = editDistance(queryWord, word, max);
   if (whole <= max) return whole;
+  // Kurze Suchwörter (3 Buchstaben) nur gegen ganze Wörter, sonst passt fast alles
+  if (queryWord.length < 4) return null;
   // Wortanfang: gleich lange Stücke vergleichen, eins kürzer oder länger erlaubt
   let best: number | null = null;
   for (const len of [queryWord.length - 1, queryWord.length, queryWord.length + 1]) {

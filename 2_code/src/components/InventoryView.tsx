@@ -126,7 +126,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     const value = counts[item.id] ?? formatGermanNumber(currentCount(item));
     const changed = changedIds.includes(item.id);
     return (
-      <span className="grid grid-cols-[5.5rem_4.5rem] items-center gap-2 shrink-0">
+      <span className="grid grid-cols-[5.5rem_6.5rem] items-center gap-2 shrink-0">
         <input
           inputMode="decimal"
           value={value}
