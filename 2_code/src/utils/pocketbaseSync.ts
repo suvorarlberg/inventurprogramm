@@ -1,4 +1,5 @@
 import PocketBase from 'pocketbase';
+import { resolveMemberPermissions } from '../data/defaultData';
 import {
   AppSettings,
   CategoryInfo,
@@ -503,6 +504,13 @@ async function pushNow(
     knownBeforePush,
     toPocketBaseId,
     isAdmin ? undefined : MEMBER_ITEM_FIELDS,
+    !isAdmin &&
+      resolveMemberPermissions(
+        { role: 'mitglied', id: client.authStore.record?.id },
+        settings.memberPermissions,
+        false,
+        settings.memberOverrides,
+      ).canCreateItems,
   ).filter(
     // Ein Artikel, dessen Buchung nicht ankam, bleibt wie auf dem Server, bis sie ankommt
     (item) => !failedItemIds.has(item.id) || pushedItemIds.has(item.id),

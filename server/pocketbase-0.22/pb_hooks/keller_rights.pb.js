@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
 // Für PocketBase 0.22 (Keller-Server). Schützt Artikel und Einstellungen in keller_items:
-// - Artikel anlegen und löschen dürfen nur Admins.
+// - Artikel löschen dürfen nur Admins. Anlegen auch Mitglieder mit dem Recht „Neue Artikel anlegen“.
 // - Mitglieder dürfen an Artikeln nur ändern, was beim Buchen und im Keller anfällt
 //   (Bestand, MHD, Stellplatz, Kiste, Füllstand). Name, Kategorie, Einheiten usw. nur Admins.
 // - Die gemeinsamen Einstellungen (Rechte, Kategorien, Namen) ändern nur Admins. Mitglieder dürfen
@@ -10,11 +10,23 @@
 // eigenen Kontext aus. Deshalb wird das Modul in jedem Handler neu geladen.
 
 onRecordBeforeCreateRequest((e) => {
+  const rights = require(`${__hooks}/keller_rights.js`);
   const info = $apis.requestInfo(e.httpContext);
   if (info.admin) return;
   const auth = info.authRecord;
   if (auth && auth.getString("role") === "admin") return;
-  throw new ForbiddenError("Nur Admins dürfen Artikel anlegen.");
+  // Mitglieder mit dem Recht „Neue Artikel anlegen“
+  if (auth) {
+    let config = null;
+    try {
+      const rec = $app.dao().findRecordById("keller_items", rights.CONFIG_ID);
+      config = rights.parsePayload(rec.getString("payload"));
+    } catch (_) {
+      config = null;
+    }
+    if (rights.memberMayCreateItems(config, auth.id, e.record.id)) return;
+  }
+  throw new ForbiddenError("Neue Artikel dürfen nur Admins und Mitglieder mit diesem Recht anlegen.");
 }, "keller_items");
 
 onRecordBeforeDeleteRequest((e) => {

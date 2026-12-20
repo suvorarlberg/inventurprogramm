@@ -315,6 +315,7 @@ export function applyInventoryCount(
   updatedExpiries: Record<string, string | undefined> | undefined,
   now: string,
   txId: string,
+  personName = 'Admin',
 ): InventoryState {
   const changedLines: TransactionLineItem[] = [];
 
@@ -341,14 +342,20 @@ export function applyInventoryCount(
         newStock: finalQty,
       });
     }
+    // Leihgeräte: Mindestbestand = gezählter Bestand. Fehlt später eins, kommt es auf die Einkaufsliste.
+    const minStock = item.isReturnable && counted !== undefined ? finalQty : item.minStock;
     return {
       ...item,
       quantity: finalQty,
+      minStock,
       expiryDate:
         updatedExpiries && expiryCandidate !== undefined
           ? expiryCandidate || undefined
           : item.expiryDate,
-      updatedAt: Math.abs(diff) > 0.0001 || expiryChanged ? now : item.updatedAt,
+      updatedAt:
+        Math.abs(diff) > 0.0001 || expiryChanged || minStock !== item.minStock
+          ? now
+          : item.updatedAt,
     };
   });
 
@@ -358,9 +365,9 @@ export function applyInventoryCount(
     id: txId,
     timestamp: now,
     type: 'initial_inventory',
-    personName: 'Admin',
+    personName,
     eventName: 'Inventur',
-    note: note || 'Bestandszählung im Admin-Bereich',
+    note: note || 'Bestandszählung',
     status: 'completed',
     items: changedLines,
     synced: false,

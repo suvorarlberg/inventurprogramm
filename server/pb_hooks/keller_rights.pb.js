@@ -1,8 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
 // Für PocketBase 0.40 (Keller-Server). Schützt Artikel und Einstellungen in keller_items:
-// - Artikel löschen dürfen nur Admins. Anlegen nur Admins (und, sobald keller_rights.js es kennt,
-//   Mitglieder mit dem Recht „Neue Artikel anlegen“).
+// - Artikel löschen dürfen nur Admins. Anlegen auch Mitglieder mit dem Recht „Neue Artikel anlegen“.
 // - Mitglieder dürfen an Artikeln nur ändern, was beim Buchen und im Keller anfällt
 //   (Bestand, MHD, Stellplatz, Kiste, Füllstand). Name, Kategorie, Einheiten usw. nur Admins.
 // - Die gemeinsamen Einstellungen (Rechte, Kategorien, Namen) ändern nur Admins. Mitglieder dürfen

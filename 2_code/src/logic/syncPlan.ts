@@ -49,6 +49,8 @@ export function planItemPush(
   toServerId: (id: string) => string,
   /** Bei Mitgliedern: nur diese Felder ändern und keine Artikel anlegen (siehe server/pb_hooks) */
   memberFields?: readonly string[],
+  /** Mitglied mit dem Recht „Neue Artikel anlegen“ */
+  memberCanCreate = false,
 ): InventoryItem[] {
   const delta = new Map<string, number>();
   const counted = new Set<string>();
@@ -70,7 +72,7 @@ export function planItemPush(
   for (const item of localItems) {
     const row = serverRows.get(toServerId(item.id));
     if (!row) {
-      if (!memberFields) result.push(item);
+      if (!memberFields || memberCanCreate) result.push(item);
       continue;
     }
 
@@ -105,6 +107,8 @@ export function planItemPush(
     for (const field of memberFields) {
       merged[field] = (item as unknown as Record<string, unknown>)[field];
     }
+    // Inventur: Bei Leihgeräten ist der Mindestbestand der gezählte Bestand
+    if (base.isReturnable && item.minStock === item.quantity) merged.minStock = item.minStock;
     return merged as unknown as InventoryItem;
   });
 }

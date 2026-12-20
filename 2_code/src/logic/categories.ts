@@ -1,0 +1,69 @@
+import type { CategoryInfo, UnitProfile } from '../types';
+
+/** Alte Standardwerte der Kategorie „Küche, Gewürze & Zutaten“ (bis Dezember 2026) */
+const OLD_KITCHEN_LABEL = 'Küche, Gewürze & Zutaten';
+
+/**
+ * Bringt gespeicherte Kategorien auf den aktuellen Stand. Bisher nur: „Küche, Gewürze & Zutaten“
+ * heißt jetzt „Lebensmittel“ und zählt in Stück. Wurde die Kategorie schon umbenannt, bleibt sie.
+ */
+export function upgradeCategories(categories: CategoryInfo[]): {
+  categories: CategoryInfo[];
+  changed: boolean;
+} {
+  let changed = false;
+  const next = categories.map((cat) => {
+    if (cat.id === 'spices_kitchen' && cat.label === OLD_KITCHEN_LABEL) {
+      changed = true;
+      return {
+        ...cat,
+        label: 'Lebensmittel',
+        shortLabel: 'Lebensmittel',
+        description: 'Lebensmittel, Zutaten, Gewürze',
+        defaultUnit: 'Stück',
+        defaultUnitProfile: 'piece' as UnitProfile,
+        defaultAllowFractions: false,
+        requiresExpiryDate: true,
+      };
+    }
+    return cat;
+  });
+  return { categories: next, changed };
+}
+
+/** Was eine Kategorie für einen neuen Artikel vorgibt */
+export interface CategoryPreset {
+  unitProfile: UnitProfile;
+  unit: string;
+  allowFractions: boolean;
+  isReturnable: boolean;
+  /** MHD wird gleich im Formular abgefragt */
+  requiresExpiryDate: boolean;
+}
+
+export function categoryPreset(cat: CategoryInfo | undefined): CategoryPreset {
+  const unitProfile: UnitProfile =
+    cat?.defaultUnitProfile || (cat?.defaultReturnable ? 'piece' : 'consumable');
+  return {
+    unitProfile,
+    unit: unitProfile === 'beverage' ? 'Flasche' : cat?.defaultUnit || 'Stück',
+    allowFractions: Boolean(cat?.defaultAllowFractions),
+    isReturnable: Boolean(cat?.defaultReturnable),
+    requiresExpiryDate: Boolean(cat?.requiresExpiryDate),
+  };
+}
+
+/** Kurzbeschreibung der Voreinstellungen für die Kategorie-Auswahl */
+export function describePreset(cat: CategoryInfo): string {
+  const p = categoryPreset(cat);
+  const parts: string[] = [];
+  parts.push(p.unitProfile === 'beverage' ? 'Flaschen/Kisten' : p.unit);
+  if (p.requiresExpiryDate) parts.push('MHD');
+  if (p.allowFractions && p.unitProfile !== 'beverage') parts.push('Teilmengen');
+  if (p.isReturnable) parts.push('Leihgerät');
+  return parts.join(' · ');
+}
+
+export function isBeverageCategory(cat: CategoryInfo | undefined): boolean {
+  return cat?.defaultUnitProfile === 'beverage';
+}

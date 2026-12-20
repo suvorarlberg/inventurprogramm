@@ -7,9 +7,10 @@ export function allowedTabs(permissions: MemberPermissions, isAdmin: boolean): A
   if (permissions.canViewInventory || permissions.canBook || permissions.canRestock) {
     tabs.push('booking');
   }
+  if (isAdmin || permissions.canDoInitialInventory) tabs.push('inventory');
   if (permissions.canViewKellerlisten) tabs.push('kellerliste');
   if (permissions.canViewHistory) tabs.push('history');
   if (permissions.canViewShoppingList || permissions.canRestock) tabs.push('shopping');
-  if (isAdmin || permissions.canDoInitialInventory) tabs.push('admin');
+  if (isAdmin) tabs.push('admin');
   return tabs;
 }

@@ -17,7 +17,7 @@ import {
   getExpiryStatus,
 } from '../utils/units';
 import type { AdminState } from './AdminView.state';
-import { AdminItemForm } from './AdminItemForm';
+import { ItemEditorModal } from './ItemEditor';
 import { Button } from './ui/Button';
 
 /** Admin-Bereich „items“, aus AdminView.tsx herausgelöst. */
@@ -35,6 +35,11 @@ export const AdminItemsTab: React.FC<{ s: AdminState }> = ({ s }) => {
     setCloningItem,
     startEditItem,
     openNewItemForm,
+    itemFormOpen,
+    closeItemForm,
+    editingItem,
+    onSaveItems,
+    showBanner,
   } = s;
 
   return (
@@ -278,7 +283,30 @@ export const AdminItemsTab: React.FC<{ s: AdminState }> = ({ s }) => {
             })}
         </div>
       </div>
-      <AdminItemForm s={s} />
+      <ItemEditorModal
+        isOpen={itemFormOpen}
+        onClose={closeItemForm}
+        items={items}
+        categories={activeCategories}
+        editingItem={editingItem}
+        isAdmin
+        onSave={({ upserts, deleteIds }) => {
+          onSaveItems(upserts, deleteIds);
+          showBanner(
+            editingItem
+              ? `„${upserts[0]?.drinkGroupName || upserts[0]?.name}“ wurde gespeichert.`
+              : `„${upserts[0]?.drinkGroupName || upserts[0]?.name}“ wurde angelegt.`,
+          );
+        }}
+        onClone={(item) => {
+          closeItemForm();
+          setCloningItem(item);
+        }}
+        onOpenContainer={(item) => {
+          closeItemForm();
+          setAdminSubItemsParent(item);
+        }}
+      />
     </div>
   );
 };

@@ -41,7 +41,6 @@ export function exportInventoryToCsv(
     'Untereinheit',
     'Faktor Untereinheit',
     'Mindestbestand',
-    'Sollbestand',
     'Lagerort',
     'In Kiste / Überartikel',
     'Ablaufdatum',
@@ -65,7 +64,6 @@ export function exportInventoryToCsv(
       item.subUnit || '',
       item.subUnitsPerUnit || '',
       formatGermanNumber(item.minStock),
-      item.targetStock !== undefined ? formatGermanNumber(item.targetStock) : '',
       item.location || parentObj?.location || '',
       parentObj?.name || '',
       item.expiryDate || '',
@@ -90,7 +88,6 @@ export function generateCsvTemplate(): string {
     'Untereinheit',
     'Faktor Untereinheit',
     'Mindestbestand',
-    'Sollbestand',
     'Lagerort',
     'Ablaufdatum',
     'Leihgerät (Rückgabepflicht)',
@@ -101,13 +98,12 @@ export function generateCsvTemplate(): string {
   const sampleRows = [
     [
       'Pilsener Bier (0,5l)',
-      'Getränke & Lebensmittel',
+      'Getränke & Flaschen',
       '6',
       'Kiste',
       'Flasche',
       '20',
       '3',
-      '8',
       'Getränkekeller Regal A',
       '2026-12-31',
       'Nein',
@@ -122,7 +118,6 @@ export function generateCsvTemplate(): string {
       '',
       '',
       '2',
-      '5',
       'Werkzeugschrank Fach 2',
       '',
       'Nein',
@@ -136,7 +131,6 @@ export function generateCsvTemplate(): string {
       'Garnitur',
       '',
       '',
-      '8',
       '8',
       'Lagerraum Hinten',
       '',
@@ -306,7 +300,7 @@ export function parseInventoryCsv(
     }
 
     // 2. Standard-Kategorien über Schlüsselwörter erkennen
-    if (lower.includes('getränk') || lower.includes('lebensmittel') || lower === 'drinks_food') {
+    if (lower.includes('getränk') || lower === 'drinks_food') {
       return { id: 'drinks_food', label: 'Getränke & Lebensmittel' };
     }
     if (lower.includes('verbrauch') || lower === 'consumables') {

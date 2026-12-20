@@ -1,5 +1,5 @@
 import React from 'react';
-import { ClipboardCheck, Package, Settings, CheckCircle2, Users } from 'lucide-react';
+import { Package, Settings, CheckCircle2, Users } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { buildLocationQrPayload } from '../utils/storageLocations';
 import { QrScannerModal } from './QrScannerModal';
@@ -8,7 +8,6 @@ import { MaintenanceAdminPanel } from './MaintenanceAdminPanel';
 import { SubItemsModal } from './SubItemsModal';
 import { CloneItemModal } from './CloneItemModal';
 import { AdminViewProps, useAdminState } from './AdminView.state';
-import { AdminInventoryTab } from './AdminInventoryTab';
 import { AdminItemsTab } from './AdminItemsTab';
 import { AdminCategoriesTab } from './AdminCategoriesTab';
 import { AdminLocationsTab } from './AdminLocationsTab';
@@ -29,12 +28,6 @@ const ADMIN_GROUPS: {
   icon: React.ElementType;
   sections: { id: AdminSection; label: string }[];
 }[] = [
-  {
-    id: 'stock',
-    label: 'Bestand',
-    icon: ClipboardCheck,
-    sections: [{ id: 'inventory', label: 'Zählung' }],
-  },
   {
     id: 'items',
     label: 'Artikel',
@@ -76,17 +69,14 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     adminSpotScannerOpen,
     adminSubItemsParent,
     adminSubTab,
-    buildInitialCountState,
     cloningItem,
-    formScannerMode,
     handleConfirmClone,
-    itemForm,
     items,
-    onAddSubItems,
     onAssignItemToParent,
     onDeleteItem,
     onUpdateItemLocation,
     onUpsertItem,
+    onSaveItems,
     printLabelSize,
     printMode,
     printQrMode,
@@ -96,19 +86,14 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     setAdminSubItemsParent,
     setAdminSubTab,
     setCloningItem,
-    setCounts,
-    setFormScannerMode,
-    setItemForm,
     settings,
     shareUrl,
     showBanner,
     spotsToPrint,
     statusMessage,
-    isCurrentUserAdmin,
   } = s;
-  // Mitglieder mit dem Recht zur Bestandszählung sehen nur die Zählung
-  const groups = isCurrentUserAdmin ? ADMIN_GROUPS : ADMIN_GROUPS.slice(0, 1);
-  const section: AdminSection = isCurrentUserAdmin ? adminSubTab : 'inventory';
+  const groups = ADMIN_GROUPS;
+  const section: AdminSection = adminSubTab === 'inventory' ? 'items' : adminSubTab;
   const activeGroup = groups.find((g) => g.sections.some((sec) => sec.id === section)) ?? groups[0];
 
   return (
@@ -204,9 +189,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => {
                     if (active) return;
-                    if (group.sections[0].id === 'inventory') {
-                      setCounts(buildInitialCountState(items));
-                    }
                     setAdminSubTab(group.sections[0].id);
                   }}
                   className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
@@ -252,9 +234,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
         </div>
       )}
 
-      {/* SUB-TAB 1: ERSTINVENTUR & SCHNELLZÄHLUNG */}
-      {section === 'inventory' && <AdminInventoryTab s={s} />}
-
       {/* SUB-TAB 2: ARTIKEL & KATEGORIEN VERWALTEN */}
       {section === 'items' && <AdminItemsTab s={s} />}
 
@@ -277,25 +256,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
 
       {/* SUB-TAB 6: SERVER & AUSHANG */}
       {section === 'settings' && <AdminSecurityTab s={s} />}
-
-      {/* Scanner/Auswahl-Modal für das Artikelformular im Admin-Bereich */}
-      <QrScannerModal
-        isOpen={formScannerMode !== null}
-        onClose={() => setFormScannerMode(null)}
-        items={items}
-        initialMode={formScannerMode || 'camera'}
-        title="Stellplatz für Artikel wählen"
-        subtitle="Scanne den QR-Code am Regal oder wähle Regal (GER, TMR, TSR, MR), Ebene (0–3) & Platz (1–20)."
-        currentLocationText={itemForm.location}
-        onSelectLocation={(spot) => {
-          setItemForm((prev) => ({ ...prev, location: spot.fullDisplayLabel }));
-          setFormScannerMode(null);
-        }}
-        onClearLocation={() => {
-          setItemForm((prev) => ({ ...prev, location: '' }));
-          setFormScannerMode(null);
-        }}
-      />
 
       {/* Schnell-Zuweisung eines Stellplatzes direkt aus der Admin-Artikelliste */}
       <QrScannerModal
@@ -391,16 +351,10 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
         }
         items={items}
         onClose={() => setAdminSubItemsParent(null)}
-        onAddSubItems={(parentItem, newSubs) => {
-          if (onAddSubItems) {
-            onAddSubItems(parentItem, newSubs);
-          } else {
-            newSubs.forEach((s) => onUpsertItem(s));
-          }
-          showBanner(
-            `${newSubs.length} Unterartikel in „${parentItem.name}“ angelegt (gleicher Stellplatz).`,
-          );
-        }}
+        categories={activeCategories}
+        canCreate
+        canEdit
+        onSaveItems={onSaveItems}
         onAssignExistingItemToParent={(itemId, parentItem) => {
           if (onAssignItemToParent) {
             onAssignItemToParent(itemId, parentItem);

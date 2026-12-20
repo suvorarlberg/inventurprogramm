@@ -7,6 +7,7 @@ import {
 } from '../data/defaultData';
 import { normalizePocketBaseUrl, TxPullCursor } from '../utils/pocketbaseSync';
 import { cleanItems, cleanTransactions } from '../logic/inventory';
+import { upgradeCategories } from '../logic/categories';
 import type { ActiveTab } from '../components/Header';
 
 /** Alles, was die App auf dem Gerät speichert (Offline-First im Keller) */
@@ -43,7 +44,7 @@ export const LEGACY_SECRET_FIELDS = [
   'aiApiKey',
 ];
 
-const TABS: ActiveTab[] = ['booking', 'kellerliste', 'history', 'shopping', 'admin'];
+const TABS: ActiveTab[] = ['booking', 'inventory', 'kellerliste', 'history', 'shopping', 'admin'];
 
 function readJson<T>(key: string): T | null {
   const saved = localStorage.getItem(key);
@@ -110,6 +111,9 @@ export function loadSettings(): AppSettings {
     }
     for (const field of LEGACY_SECRET_FIELDS) delete parsed[field];
     if (!Array.isArray(parsed.projectLists)) parsed.projectLists = [];
+    if (Array.isArray(parsed.categories)) {
+      parsed.categories = upgradeCategories(parsed.categories).categories;
+    }
 
     // Aus einem Einladungslink wird nur der Vereinsname übernommen. Eine Server-Adresse (?dbUrl=)
     // bewusst nicht: Sonst könnte ein fremder Link die Anmeldung auf einen anderen Server umleiten.

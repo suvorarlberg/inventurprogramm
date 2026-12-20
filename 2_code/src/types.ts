@@ -45,12 +45,22 @@ export interface InventoryItem {
   quantity: number;
   /** Mindestbestand für Warnung & Einkaufsliste (in Haupteinheit) */
   minStock: number;
-  /** Zielbestand / Sollbestand für automatische Einkaufsvorschläge */
+  /** Zielbestand / Sollbestand. Vorerst ausgeblendet und ohne Wirkung, bleibt nur gespeichert. */
   targetStock?: number;
   /** Lagerort im Vereinskeller (z. B. "GER-E0-P01 • Getränke- und Essensregal (Ebene 0, Platz 01)") */
   location?: string;
   /** Optionaler Überartikel (z. B. Kiste/Box), in dem dieser Unterartikel auf demselben Stellplatz liegt */
   parentItemId?: string;
+  /** Ist eine Kiste / ein Behälter. Nur darin legt man Unterartikel an. */
+  isContainer?: boolean;
+  /** Getränke: Liter pro Flasche (z. B. 1,5). Die Flasche ist die Haupt- oder Untereinheit. */
+  litersPerBottle?: number;
+  /** Getränke: Flaschengrößen desselben Getränks teilen sich diese Kennung (z. B. Cola 1,5 L und 2 L) */
+  drinkGroupId?: string;
+  /** Getränke: Name des Getränks ohne Flaschengröße, z. B. „Cola“ */
+  drinkGroupName?: string;
+  /** Getränke: Mindestbestand des ganzen Getränks in Litern (steht bei jeder Flaschengröße gleich) */
+  drinkGroupMinLiters?: number;
   /** Optionales Ablaufdatum / Mindesthaltbarkeitsdatum (MHD) im Format YYYY-MM-DD */
   expiryDate?: string;
   /** Suchbegriffe / Synonyme für die automatische Textblock-Erkennung */
@@ -148,6 +158,8 @@ export interface MemberPermissions {
   canRestock: boolean;
   /** Darf eine Erstinventur / Bestandszählung durchführen */
   canDoInitialInventory: boolean;
+  /** Darf neue Artikel anlegen (beim Buchen, in der Inventur und in Kisten) */
+  canCreateItems: boolean;
   /** Sieht den Knopf zum Herunterladen der Android-App */
   canDownloadApp: boolean;
 }

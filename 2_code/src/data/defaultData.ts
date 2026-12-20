@@ -15,6 +15,7 @@ export const DEFAULT_MEMBER_PERMISSIONS: MemberPermissions = {
   canBook: true,
   canRestock: true,
   canDoInitialInventory: false,
+  canCreateItems: false,
   canDownloadApp: false,
 };
 
@@ -26,6 +27,7 @@ export const ADMIN_FULL_PERMISSIONS: MemberPermissions = {
   canBook: true,
   canRestock: true,
   canDoInitialInventory: true,
+  canCreateItems: true,
   canDownloadApp: true,
 };
 
@@ -48,23 +50,23 @@ export const CATEGORIES: CategoryInfo[] = [
     id: 'drinks_food',
     label: 'Getränke & Flaschen',
     shortLabel: 'Getränke',
-    description: 'Kisten, Einzelflaschen, Kästen, Dosen',
+    description: 'Flaschen mit Literangabe, optional in Kisten oder Paletten',
     color: 'amber',
     requiresExpiryDate: true,
     defaultAllowFractions: true,
-    defaultUnit: 'Kiste',
+    defaultUnit: 'Flasche',
     defaultUnitProfile: 'beverage',
   },
   {
     id: 'spices_kitchen',
-    label: 'Küche, Gewürze & Zutaten',
-    shortLabel: 'Küche & Gewürze',
-    description: 'Gewürze, Salz, Zucker, Öle, Soßen (mit Füllstands-Ampel & Vorrat)',
+    label: 'Lebensmittel',
+    shortLabel: 'Lebensmittel',
+    description: 'Lebensmittel, Zutaten, Gewürze',
     color: 'rose',
     requiresExpiryDate: true,
     defaultAllowFractions: false,
-    defaultUnit: 'Dose',
-    defaultUnitProfile: 'spice_bulk',
+    defaultUnit: 'Stück',
+    defaultUnitProfile: 'piece',
   },
   {
     id: 'consumables',

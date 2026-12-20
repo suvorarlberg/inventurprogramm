@@ -63,6 +63,7 @@ export function useInventory(settings: AppSettings) {
       updatedQuantities: Record<string, number>,
       note?: string,
       updatedExpiries?: Record<string, string | undefined>,
+      personName?: string,
     ) {
       const next = applyInventoryCount(
         { items, transactions },
@@ -71,6 +72,7 @@ export function useInventory(settings: AppSettings) {
         updatedExpiries,
         now(),
         `tx-inv-${Date.now()}`,
+        personName,
       );
       commit(next.items, next.transactions);
     },
@@ -97,6 +99,18 @@ export function useInventory(settings: AppSettings) {
     bulkUpsertItems(itemsToSave: InventoryItem[]) {
       if (itemsToSave.length === 0) return;
       commit(bulkUpsertItems(items, itemsToSave, now()));
+    },
+
+    /** Ergebnis des Artikel-Formulars: Artikel speichern, entfernte Flaschengrößen löschen */
+    saveItems(upserts: InventoryItem[], deleteIds: string[] = []) {
+      let next = upserts.length > 0 ? bulkUpsertItems(items, upserts, now()) : items;
+      for (const id of deleteIds) {
+        if (canPush && navigator.onLine) {
+          deleteItemFromPocketBase(settings, id).catch(() => {});
+        }
+        next = deleteItem(next, id, now());
+      }
+      commit(next);
     },
 
     updateItemExpiry(itemId: string, expiryDate?: string) {
