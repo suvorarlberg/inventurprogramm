@@ -126,7 +126,8 @@ export function draftFromItem(
   categories: CategoryInfo[],
 ): ItemDraft {
   const cat = categories.find((c) => c.id === item.category);
-  const beverage = isBeverageCategory(cat) || Boolean(item.litersPerBottle);
+  const beverage =
+    isBeverageCategory(cat) || Boolean(item.litersPerBottle) || item.unitProfile === 'beverage';
   const members = item.drinkGroupId ? drinkGroupMembers(items, item.drinkGroupId) : [item];
   return {
     name: item.drinkGroupName || item.name,
