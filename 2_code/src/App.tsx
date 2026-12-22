@@ -223,6 +223,7 @@ export const App: React.FC = () => {
         {activeTab === 'kellerliste' && (
           <KellerlisteView
             items={items}
+            transactions={transactions}
             settings={settings}
             currentUserName={currentUserName}
             onUpdateProjectLists={handleUpdateProjectLists}

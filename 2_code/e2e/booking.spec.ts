@@ -111,3 +111,42 @@ test('Admins sehen den Admin-Bereich, Mitglieder nicht', async ({ page }) => {
   await login(page, ADMIN.email, ADMIN.password);
   await expect(page.getByRole('button', { name: 'Admin', exact: true })).toBeVisible();
 });
+
+test('Kellerliste reserviert: die zweite Liste lässt sich nicht ausbuchen und nennt den Grund', async ({
+  page,
+}) => {
+  page.on('dialog', (dialog) => void dialog.accept());
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(page.getByText('Anna Beispiel · synchronisiert')).toBeVisible();
+  await page.getByRole('button', { name: /^Kellerliste/ }).click();
+
+  for (const name of ['Sommerfest', 'Klausur']) {
+    await page.getByPlaceholder(/^Neues Projekt/).fill(name);
+    await page.getByRole('button', { name: 'Projekt anlegen' }).click();
+    await expect(page.getByRole('heading', { name: `Projekt: ${name}` })).toBeVisible();
+    await page.getByPlaceholder(/^Artikel suchen/).fill('Sandwichtoaster');
+    await page.getByPlaceholder('0', { exact: true }).fill('1');
+    await expect(page.getByText('1 Stück Sandwichtoaster')).toBeVisible();
+  }
+
+  // Zweite Liste: für die erste reserviert
+  const bookOut = page.getByRole('button', { name: /Ausbuchen/ });
+  const dialog = page.getByRole('dialog', { name: 'Ausbuchen nicht möglich' });
+  await bookOut.click();
+  await expect(dialog).toContainText('1 Stück reserviert für „Sommerfest“ (Anna Beispiel)');
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/1.png` });
+  await dialog.getByRole('button', { name: 'Verstanden' }).click();
+
+  // Die erste Liste darf ausbuchen
+  await page.getByText('Sommerfest', { exact: true }).click();
+  await bookOut.click();
+  await expect(page.getByText(/wurde erfolgreich als Entnahme/)).toBeVisible();
+
+  // Danach ist der Artikel für die zweite schon ausgebucht
+  await page.getByText('Klausur', { exact: true }).click();
+  await bookOut.click();
+  await expect(dialog).toContainText('1 Stück schon ausgebucht für „Sommerfest“ (Anna Beispiel)');
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/2.png` });
+  const items = await serverRecords('keller_items', superToken());
+  expect(items.find((i) => i.name === 'Sandwichtoaster')?.quantity).toBe(0);
+});
