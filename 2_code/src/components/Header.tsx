@@ -16,7 +16,7 @@ import {
   Sun,
   KeyRound,
 } from 'lucide-react';
-import suLogo from '../assets/su-logo.png';
+import logo from '../assets/logo.svg';
 import { useTheme } from '../utils/theme';
 import { MemberPermissions } from '../types';
 import { APK_DOWNLOAD_URL } from '../utils/pocketbaseSync';
@@ -165,11 +165,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-30 border-b border-line bg-panel no-print">
       <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-1">
-          <img
-            src={suLogo}
-            alt=""
-            className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-1"
-          />
+          <img src={logo} alt="" className="h-9 w-9 shrink-0 object-contain" />
           <div className="ml-1.5 flex min-w-0 flex-1 flex-col">
             <span className="truncate text-base font-semibold leading-tight sm:text-[17px]">
               Inventurprogramm
