@@ -9,6 +9,7 @@ import { normalizePocketBaseUrl, TxPullCursor } from '../utils/pocketbaseSync';
 import { cleanItems, cleanTransactions } from '../logic/inventory';
 import { upgradeCategories } from '../logic/categories';
 import type { ActiveTab } from '../components/Header';
+import { mirrorToDevice } from '../utils/apple';
 
 /** Alles, was die App auf dem Gerät speichert (Offline-First im Keller) */
 export const STORAGE_KEYS = {
@@ -44,6 +45,9 @@ export const LEGACY_SECRET_FIELDS = [
   'aiApiKey',
 ];
 
+/** Davon hält die Apple-App eine Zweitkopie. Ohne TX_PULL_CURSOR holt sie danach einfach alles neu. */
+const MIRRORED_KEYS = [STORAGE_KEYS.ITEMS, STORAGE_KEYS.TRANSACTIONS, STORAGE_KEYS.SETTINGS];
+
 const TABS: ActiveTab[] = ['booking', 'inventory', 'kellerliste', 'history', 'shopping', 'admin'];
 
 function readJson<T>(key: string): T | null {
@@ -53,11 +57,13 @@ function readJson<T>(key: string): T | null {
 
 /** Schreibt einen Wert. Ein voller oder gesperrter Speicher darf die App nicht anhalten. */
 export function saveToStorage(key: string, value: unknown): void {
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
   try {
-    localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+    localStorage.setItem(key, text);
   } catch {
     // Ignorieren: beim nächsten Speichern neuer Versuch
   }
+  if (MIRRORED_KEYS.includes(key)) mirrorToDevice(key, text);
 }
 
 export function removeLegacyStorage(): void {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { setAppleBarStyle } from './apple';
 
 export type Theme = 'dark' | 'light';
 
@@ -18,6 +19,7 @@ export function applyTheme(theme: Theme) {
   if (theme === 'light') document.documentElement.dataset.theme = 'light';
   else delete document.documentElement.dataset.theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', PAGE_COLOR[theme]);
+  setAppleBarStyle(theme);
 }
 
 /** Gilt nur für dieses Gerät und bleibt auch nach dem Abmelden gespeichert. */

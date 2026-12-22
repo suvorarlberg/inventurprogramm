@@ -13,6 +13,7 @@ import {
   StorageLocationSpot,
 } from '../utils/storageLocations';
 import { InventoryItem } from '../types';
+import { describeScanError, isAppleApp, scanQrNative } from '../utils/apple';
 
 interface QrScannerModalProps {
   isOpen: boolean;
@@ -68,6 +69,11 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   useEffect(() => {
     if (!isOpen || mode !== 'camera') {
       stopCamera();
+      return;
+    }
+
+    if (isAppleApp()) {
+      void scanNative();
       return;
     }
 
@@ -154,6 +160,20 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     // Die Kamera nur beim Öffnen und beim Wechsel der Ansicht neu starten
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, mode]);
+
+  /** In der Apple-App öffnet sich der Scanner von Apple über diesem Fenster */
+  async function scanNative() {
+    setCameraError(null);
+    try {
+      const code = await scanQrNative();
+      if (code === null) return;
+      const spot = parseStorageLocationInput(code);
+      if (spot) onSelectLocation(spot);
+      else setCameraError('Das ist kein QR-Code von einem Stellplatz.');
+    } catch (err) {
+      setCameraError(describeScanError(err));
+    }
+  }
 
   function stopCamera() {
     if (rafRef.current !== null) {
@@ -257,7 +277,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                   Zur Regal- & Stellplatz-Auswahl wechseln
                 </button>
               </div>
-            ) : (
+            ) : isAppleApp() ? null : (
               <div className="relative rounded-lg overflow-hidden bg-black border border-control aspect-video flex items-center justify-center">
                 <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
                 <canvas ref={canvasRef} className="hidden" />
@@ -270,6 +290,17 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                   </div>
                 </div>
               </div>
+            )}
+
+            {isAppleApp() && (
+              <button
+                type="button"
+                onClick={() => void scanNative()}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-control bg-raised px-4 font-bold text-fg cursor-pointer"
+              >
+                <Camera className="w-5 h-5" aria-hidden="true" />
+                Kamera öffnen
+              </button>
             )}
 
             {/* Schnelleingabe falls Handscanner oder Code bekannt */}

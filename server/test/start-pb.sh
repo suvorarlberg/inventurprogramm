@@ -23,10 +23,12 @@ CURRENT_VERSION="$(cat "$SERVER/POCKETBASE_VERSION")"
 pb_bin() {
   local version="$1"
   local cache="${PB_CACHE:-$HOME/.cache/pocketbase}/$version"
+  local system="linux_amd64"
+  if [ "$(uname -s)" = "Darwin" ]; then system="darwin_arm64"; fi
   if [ ! -x "$cache/pocketbase" ]; then
     mkdir -p "$cache"
     curl -sSfL -o "$cache/pb.zip" \
-      "https://github.com/pocketbase/pocketbase/releases/download/v$version/pocketbase_${version}_linux_amd64.zip"
+      "https://github.com/pocketbase/pocketbase/releases/download/v$version/pocketbase_${version}_${system}.zip"
     unzip -oq "$cache/pb.zip" -d "$cache"
   fi
   echo "$cache/pocketbase"

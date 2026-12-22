@@ -1,5 +1,6 @@
 import { CategoryId, CategoryInfo, InventoryItem, InventoryTransaction } from '../types';
 import { CATEGORIES } from '../data/defaultData';
+import { isAppleApp, shareFile } from './apple';
 import { formatGermanNumber, formatStockDisplay, normalizeExpiryDate, roundStock } from './units';
 
 function escapeCsvCell(val: string | number | boolean | undefined): string {
@@ -434,6 +435,10 @@ export function downloadTextFile(
   filename: string,
   mimeType = 'text/csv;charset=utf-8;',
 ) {
+  if (isAppleApp()) {
+    shareFile(filename, content);
+    return;
+  }
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

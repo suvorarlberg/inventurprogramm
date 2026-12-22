@@ -3,6 +3,7 @@ import { Check, Copy, QrCode, Printer, Database, RefreshCw } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react';
 import { AppSettings } from '../types';
 import { POCKETBASE_COLLECTIONS_INFO } from '../utils/pocketbaseSync';
+import { isAppleApp, printPage } from '../utils/apple';
 import type { AdminState } from './AdminView.state';
 import { Notice } from './ui/Field';
 
@@ -135,8 +136,9 @@ export const AdminSecurityTab: React.FC<{ s: AdminState }> = ({ s }) => {
           </div>
           <p className="text-xs text-muted">
             Wenn Mitglieder diesen QR-Code scannen, öffnet sich die App direkt verbunden mit eurer
-            Vereins-Datenbank. Auf iPhone & Android kann sie über „Zum Home-Bildschirm“ als echte
-            App installiert werden.
+            Vereins-Datenbank.
+            {!isAppleApp() &&
+              ' Auf iPhone & Android kann sie über „Zum Home-Bildschirm“ als echte App installiert werden.'}
           </p>
 
           <div className="p-4 bg-white rounded-lg">
@@ -170,7 +172,7 @@ export const AdminSecurityTab: React.FC<{ s: AdminState }> = ({ s }) => {
               type="button"
               onClick={() => {
                 setPrintMode('door_qr');
-                setTimeout(() => window.print(), 50);
+                setTimeout(() => printPage(), 50);
               }}
               className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-accent-500 hover:bg-accent-400 text-xs font-bold text-on-accent cursor-pointer"
             >

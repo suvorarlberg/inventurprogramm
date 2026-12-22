@@ -11,7 +11,7 @@ dem PocketBase-Server abgeglichen.
 
 | Ordner | Inhalt |
 | --- | --- |
-| `2_code/` | Die App: React 19, TypeScript, Vite, Tailwind. Android-Hülle über Capacitor in `2_code/android`. |
+| `2_code/` | Die App: React 19, TypeScript, Vite, Tailwind. Android-Hülle über Capacitor in `2_code/android`, Apple-App in `2_code/ios`. |
 | `server/` | Migrationen und Hooks für den PocketBase-Server. Anleitung in `server/README.md`. |
 | `1_resources/` | Vorlage für den CSV-Import der Erstinventur. |
 
@@ -66,6 +66,32 @@ APK aktuell. Ist die installierte App älter als die Webseite, erscheint oben de
 verfügbar“. „Aktualisieren“ gleicht offene Buchungen ab, lädt die APK und öffnet die Installation von
 Android. Beim ersten Mal fragt Android, ob die App andere Apps installieren darf. Die Daten auf dem
 Handy bleiben erhalten. Apps vor 2.3.0 kennen das noch nicht und werden einmal von Hand aktualisiert.
+
+## Apple-App (iPhone, iPad, Mac)
+
+Ein gemeinsamer Code für alle: Die Apple-App (`2_code/ios`) packt die Dateien der Web-App fest ein und
+startet deshalb auch ohne Empfang. Am Mac läuft sie als iPad-App (nur mit Apple-Chip). Nur in der
+Apple-App gibt es:
+
+- den QR-Scanner von Apple mit Taschenlampe,
+- eine freiwillige Sperre mit Face ID, Touch ID oder Gerätecode (Schloss in der Kopfzeile),
+- eine kurze Vibration nach dem Buchen,
+- „Teilen“ statt Herunterladen und das Druckfenster von Apple,
+- eine Zweitkopie von Bestand und Buchungen, falls iOS den Speicher der Web-Ansicht leert.
+
+Die Verbindung zum gemeinsamen Code ist `2_code/src/utils/apple.ts`, die Swift-Seite liegt in
+`2_code/ios/App/App`. Anders als bei Android kommt eine neue Version der Webseite nicht von selbst in
+die App: Dafür braucht es jedes Mal ein Update über den App Store.
+
+Bauen geht nur auf einem Mac mit Xcode 26 oder neuer:
+
+```
+npm run ios:sync                        # Web-App bauen und einpacken, Version übernehmen
+open ios/App/App.xcodeproj              # in Xcode starten
+```
+
+`.github/workflows/apple.yml` baut die App auf einem Mac bei GitHub und probiert sie im Simulator gegen
+einen Test-Server aus. Veröffentlicht wird dabei nichts.
 
 ## Server-Änderungen
 

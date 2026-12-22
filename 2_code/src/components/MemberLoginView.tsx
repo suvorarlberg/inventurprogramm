@@ -27,8 +27,8 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [needsCode, setNeedsCode] = useState(false);
   const [codeInput, setCodeInput] = useState('');
-  // In der Android-App bleibt man immer angemeldet, im Browser entscheidet der Haken
-  const isAndroidApp = Capacitor.isNativePlatform();
+  // In der Android- und der Apple-App bleibt man immer angemeldet, im Browser entscheidet der Haken
+  const isNativeApp = Capacitor.isNativePlatform();
   const [remember, setRemember] = useState(true);
 
   async function submitLogin(password: string) {
@@ -45,7 +45,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
         usernameInput,
         password,
         needsCode ? codeInput : undefined,
-        isAndroidApp || remember,
+        isNativeApp || remember,
       );
       if (result.account) {
         onLoginSuccess(result.account);
@@ -142,7 +142,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
                 <CodeInput id="login-code" value={codeInput} onChange={setCodeInput} />
               </div>
             )}
-            {!isAndroidApp && (
+            {!isNativeApp && (
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
                 <input
                   type="checkbox"
@@ -180,7 +180,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Copyright />
             {/* Vor der Anmeldung gilt, was zuletzt für Mitglieder eingestellt war */}
-            {!isAndroidApp && settings.memberPermissions?.canDownloadApp && (
+            {!isNativeApp && settings.memberPermissions?.canDownloadApp && (
               <a
                 href={APK_DOWNLOAD_URL}
                 download={APK_FILE_NAME}

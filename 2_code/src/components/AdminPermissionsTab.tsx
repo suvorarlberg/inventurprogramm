@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { isAppleApp } from '../utils/apple';
 import { MemberAccount, MemberPermissions } from '../types';
 import { resolveMemberPermissions } from '../data/defaultData';
 import { listAccounts, sortAccountsByName } from '../utils/auth';
@@ -46,6 +47,9 @@ const AREAS: {
     rights: [{ key: 'canDownloadApp', label: 'Knopf zum Herunterladen' }],
   },
 ];
+
+/** In der Apple-App geht es nicht um Apps für andere Geräte */
+const VISIBLE_AREAS = isAppleApp() ? AREAS.filter((a) => a.label !== 'Android-App') : AREAS;
 
 /** Bei Admins lässt sich nur der Knopf für die Android-App ausschalten, sonst dürfen sie alles */
 const ADMIN_EDITABLE: (keyof MemberPermissions)[] = ['canDownloadApp'];
@@ -200,7 +204,7 @@ export const AdminPermissionsTab: React.FC<{ s: AdminState }> = ({ s }) => {
             <h3 className="mb-2">
               <RoleBadge role={role} />
             </h3>
-            {AREAS.map((area) => (
+            {VISIBLE_AREAS.map((area) => (
               <div
                 key={area.label}
                 className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line py-1"
@@ -259,7 +263,7 @@ export const AdminPermissionsTab: React.FC<{ s: AdminState }> = ({ s }) => {
         )}
         {person && (
           <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-            {AREAS.flatMap((area) =>
+            {VISIBLE_AREAS.flatMap((area) =>
               area.rights.map(({ key, label }) => {
                 const own = draft.memberOverrides[person.id]?.[key];
                 const value = typeof own === 'boolean' ? (own ? 'yes' : 'no') : 'role';
@@ -285,10 +289,12 @@ export const AdminPermissionsTab: React.FC<{ s: AdminState }> = ({ s }) => {
         )}
       </div>
 
-      <Notice tone="info">
-        Die Android-App ist vorerst stillgelegt. Ihr Knopf erscheint nur, wo du ihn hier
-        einschaltest. Auf der Anmeldeseite gilt die Einstellung für Mitglieder.
-      </Notice>
+      {!isAppleApp() && (
+        <Notice tone="info">
+          Die Android-App ist vorerst stillgelegt. Ihr Knopf erscheint nur, wo du ihn hier
+          einschaltest. Auf der Anmeldeseite gilt die Einstellung für Mitglieder.
+        </Notice>
+      )}
       <Notice tone="info">
         Diese Rechte blenden Bereiche aus und sperren Knöpfe. Der Server schützt zusätzlich die
         Einstellungen und Artikel: Nur Admins dürfen sie anlegen, umbenennen oder löschen.

@@ -2,6 +2,7 @@ import type { RecordModel } from 'pocketbase';
 import { AppSettings, MemberAccount } from '../types';
 import { buildMemberUsername, normalizeUsernameForComparison } from '../data/defaultData';
 import type { KellerAuthStore } from './authStore';
+import { isAppleApp, shareFile } from './apple';
 import { getPocketBaseClient } from './pocketbaseSync';
 
 /**
@@ -385,6 +386,10 @@ export function buildCredentialsText(
 }
 
 export function downloadText(filename: string, content: string) {
+  if (isAppleApp()) {
+    shareFile(filename, content);
+    return;
+  }
   const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;

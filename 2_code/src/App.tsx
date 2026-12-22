@@ -12,6 +12,7 @@ import {
 import { allowedTabs } from './logic/permissions';
 import { BookingParams, isWithdrawalOpen } from './logic/inventory';
 import { consumeReservations } from './logic/reservations';
+import { hapticSuccess } from './utils/apple';
 import { useInventory } from './hooks/useInventory';
 import { useCloudSync } from './hooks/useCloudSync';
 import { useSession } from './hooks/useSession';
@@ -94,6 +95,7 @@ export const App: React.FC = () => {
   // Einzeln entnommen: Was für das Event reserviert war, ist damit von der Kellerliste erledigt
   function handleExecuteBooking(params: BookingParams) {
     inventory.executeBooking(params);
+    hapticSuccess();
     if (params.mode !== 'withdraw') return;
     const lists = settings.projectLists || [];
     const nextLists = consumeReservations(

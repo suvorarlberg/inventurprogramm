@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShelfQrPrintManager } from './ShelfQrPrintManager';
+import { printPage } from '../utils/apple';
 import type { AdminState } from './AdminView.state';
 
 /** Admin-Bereich „locations“, aus AdminView.tsx herausgelöst. */
@@ -27,7 +28,7 @@ export const AdminLocationsTab: React.FC<{ s: AdminState }> = ({ s }) => {
         setPrintQrMode(qrMode);
         setPrintMode('shelf_labels');
         setTimeout(() => {
-          window.print();
+          printPage();
         }, 80);
       }}
     />

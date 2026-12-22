@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Trash2 } from 'lucide-react';
+import { clearDeviceMirror } from '../utils/apple';
 
 interface Props {
   children: ReactNode;
@@ -32,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
     } catch {
       // Speicher nicht verfügbar: trotzdem neu laden
     }
-    window.location.reload();
+    void clearDeviceMirror().finally(() => window.location.reload());
   };
 
   private handleReload = () => {

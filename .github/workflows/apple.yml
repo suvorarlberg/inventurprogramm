@@ -1,0 +1,141 @@
+name: Apple-App bauen und im Simulator prüfen
+
+# Veröffentlicht nichts. Gebaut und geprüft wird nur auf dem Test-Branch der Apple-App oder von Hand.
+on:
+  push:
+    branches: ["claude/project-thread-qrypgl"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    env:
+      PB_PORT: 8097
+      WORK: ${{ github.workspace }}/pb-test
+    defaults:
+      run:
+        working-directory: 2_code
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "npm"
+          cache-dependency-path: 2_code/package-lock.json
+
+      - name: Test-Server starten (nie der echte Server)
+        run: |
+          bash ../server/test/start-pb.sh "$WORK" "$PB_PORT"
+          node -e "import('./e2e/seed.ts').then((m) => m.seed())"
+
+      - name: App für den Test-Server einpacken
+        env:
+          VITE_POCKETBASE_URL: http://127.0.0.1:8097
+        run: |
+          npm ci
+          npm run ios:sync
+          git diff --exit-code ios/App/App.xcodeproj
+          # Nur im Test: iOS erlaubt sonst keine unverschlüsselte Verbindung zum Test-Server
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
+
+      - name: Simulator wählen
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | node -e '
+            const { devices } = JSON.parse(require("fs").readFileSync(0));
+            const runtimes = Object.keys(devices).filter((r) => r.includes("iOS")).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+            const found = runtimes.reverse().flatMap((r) => devices[r]).find((d) => d.name.startsWith("${{ matrix.device }}"));
+            console.error(found);
+            console.log(found.udid);')
+          echo "SIM=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+
+      - name: Bauen
+        working-directory: 2_code/ios/App
+        run: |
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App \
+            -destination "id=$SIM" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+
+      - name: Ausprobieren, auch ohne Server
+        working-directory: 2_code/ios/App
+        run: |
+          probe() {
+            xcodebuild test-without-building -project App.xcodeproj -scheme App \
+              -destination "id=$SIM" -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/$1.xcresult" \
+              -testLanguage de -testRegion AT -only-testing:"AppUITests/KellerUITests/$1"
+          }
+          probe testAnmeldenUndBuchen
+          kill "$(cat "$WORK/pb.pid")"
+          probe testOhneServerBuchen
+          "$HOME/.cache/pocketbase/$(cat ../../../server/POCKETBASE_VERSION)/pocketbase" serve \
+            --http "127.0.0.1:$PB_PORT" --dir "$WORK/pb_data" --migrationsDir "$WORK/pb_migrations" \
+            --hooksDir "$WORK/hooks_current" >>"$WORK/pb.log" 2>&1 &
+          sleep 3
+          probe testWiederVerbunden
+          probe testScannerOhneKamera
+
+      - name: Sind beide Buchungen auf dem Test-Server?
+        run: |
+          node --input-type=module -e '
+            const url = "http://127.0.0.1:8097/api/collections/";
+            const login = await fetch(url + "_superusers/auth-with-password", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ identity: "superuser@example.test", password: "test-superuser-123" }),
+            }).then((r) => r.json());
+            const items = await fetch(url + "keller_items/records?perPage=500", { headers: { Authorization: login.token } }).then((r) => r.json());
+            const cola = items.items.find((i) => i.name === "Cola").quantity;
+            console.log("Cola:", cola);
+            if (cola !== 18) process.exit(1);'
+
+      - name: Bilder herausholen
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/bilder"
+          for result in "$RUNNER_TEMP"/*.xcresult; do
+            xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/bilder/$(basename "$result" .xcresult)" || true
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Bilder-${{ matrix.device }}
+          path: ${{ runner.temp }}/bilder
+
+  geraet:
+    # Für echte Geräte übersetzen, ohne Unterschrift. Die gibt es erst mit dem Apple-Entwicklerkonto.
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: 2_code
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "npm"
+          cache-dependency-path: 2_code/package-lock.json
+      - run: |
+          npm ci
+          npm run ios:sync
+      - working-directory: 2_code/ios/App
+        run: |
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+          test -f build/Build/Products/Release-iphoneos/App.app/public/index.html
+          ! grep -q '"url"' build/Build/Products/Release-iphoneos/App.app/capacitor.config.json

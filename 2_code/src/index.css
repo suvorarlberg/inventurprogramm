@@ -73,6 +73,21 @@ textarea {
   font-size: 1rem;
 }
 
+/* Apple-App: Inhalte nicht unter Kamera-Aussparung und Home-Balken (bewusst ohne @layer) */
+@media screen {
+  .apple-app body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .apple-app .fixed.inset-0 {
+    padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+      max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  }
+  .apple-app .fixed.inset-0 > * {
+    max-height: 100%;
+  }
+}
+
 /* Custom scrollbar for desktop & lists */
 ::-webkit-scrollbar {
   width: 8px;

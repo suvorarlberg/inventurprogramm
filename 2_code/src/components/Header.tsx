@@ -21,8 +21,10 @@ import {
   KeyRound,
 } from 'lucide-react';
 import logo from '../assets/logo.svg';
+import { isAppleApp } from '../utils/apple';
 import { useTheme } from '../utils/theme';
 import { MemberPermissions } from '../types';
+import { AppLockButton } from './AppLockButton';
 import { APK_DOWNLOAD_URL, APK_FILE_NAME } from '../utils/pocketbaseSync';
 
 export type ActiveTab = 'booking' | 'inventory' | 'kellerliste' | 'history' | 'shopping' | 'admin';
@@ -183,7 +185,10 @@ export const Header: React.FC<HeaderProps> = ({
     'flex min-h-11 min-w-10 sm:min-w-11 items-center justify-center rounded-lg border border-transparent text-muted transition-colors hover:bg-raised hover:text-fg cursor-pointer';
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-30 border-b border-line bg-panel no-print">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-30 border-b border-line bg-panel pt-[env(safe-area-inset-top)] no-print"
+    >
       <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-1">
           <img src={logo} alt="" className="h-9 w-9 shrink-0 object-contain" />
@@ -278,6 +283,8 @@ export const Header: React.FC<HeaderProps> = ({
               <KeyRound className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
+
+          {isAppleApp() && <AppLockButton className={iconButton} />}
 
           <button
             type="button"
