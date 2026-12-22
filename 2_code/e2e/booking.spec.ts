@@ -147,8 +147,13 @@ test('Kellerliste reserviert: die zweite Liste lässt sich nicht ausbuchen und n
   await bookOut.click();
   await expect(dialog).toContainText('1 Stück schon ausgebucht für „Sommerfest“ (Anna Beispiel)');
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/2.png` });
-  const items = await serverRecords('keller_items', superToken());
-  expect(items.find((i) => i.name === 'Sandwichtoaster')?.quantity).toBe(0);
+  // Hochgeladen wird im Hintergrund
+  await expect
+    .poll(async () => {
+      const items = await serverRecords('keller_items', superToken());
+      return items.find((i) => i.name === 'Sandwichtoaster')?.quantity;
+    })
+    .toBe(0);
 });
 
 test('Reserviertes lässt sich einzeln nur für das Event der Kellerliste entnehmen', async ({
