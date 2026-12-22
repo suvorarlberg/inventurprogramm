@@ -27,7 +27,12 @@
 
 @layer base {
   html[data-theme='light'] {
+    /*
+     * "only": Safari ab 27.3 (Adaptiver Dunkelmodus) und Chrome auf Android dürfen Hell nicht selbst
+     * abdunkeln. Die Zeile davor gilt für Browser, die "only" nicht kennen.
+     */
     color-scheme: light;
+    color-scheme: only light;
 
     --color-page: #f5f4f0;
     --color-panel: #ffffff;

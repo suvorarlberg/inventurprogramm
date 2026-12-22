@@ -112,6 +112,23 @@ test('Admins sehen den Admin-Bereich, Mitglieder nicht', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Admin', exact: true })).toBeVisible();
 });
 
+test('Hell bleibt nach dem Neuladen hell, der Browser darf es nicht abdunkeln', async ({
+  page,
+}) => {
+  const colorScheme = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).colorScheme.split(' ').sort());
+
+  await login(page, MEMBER.email, MEMBER.password);
+  expect(await colorScheme()).toEqual(['dark']);
+  await page.getByRole('button', { name: 'Hell anzeigen' }).click();
+  await page.reload();
+
+  await expect(page.getByRole('button', { name: 'Dunkel anzeigen' })).toBeVisible();
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(245, 244, 240)');
+  // Ohne "only" färbt der Adaptive Dunkelmodus von Safari die helle Ansicht um
+  expect(await colorScheme()).toEqual(['light', 'only']);
+});
+
 test('Kellerliste reserviert: die zweite Liste lässt sich nicht ausbuchen und nennt den Grund', async ({
   page,
 }) => {
