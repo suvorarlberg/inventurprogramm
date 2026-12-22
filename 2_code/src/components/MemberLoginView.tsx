@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Smartphone } from 'lucide-react';
-import suLogo from '../assets/su-logo.png';
+import logo from '../assets/logo.svg';
 import { AppSettings, MemberAccount } from '../types';
 import { LOGIN_EXAMPLE, OWN_PASSWORD_MIN_LENGTH, signIn } from '../utils/auth';
 import { Copyright } from './ui/Copyright';
@@ -74,11 +74,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
     <div className="flex min-h-screen items-center justify-center bg-page p-4 text-fg">
       <main className="flex w-full max-w-md flex-col gap-5 rounded-lg border border-line bg-panel p-5 sm:p-7">
         <div className="flex items-center gap-3">
-          <img
-            src={suLogo}
-            alt=""
-            className="h-12 w-12 shrink-0 rounded-md bg-white object-contain p-1"
-          />
+          <img src={logo} alt="" className="h-12 w-12 shrink-0 object-contain" />
           <div>
             <h1 className="text-[21px] leading-tight font-bold">Inventurprogramm</h1>
             <p className="text-[15px] text-muted">Anmeldung</p>
