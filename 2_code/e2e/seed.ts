@@ -64,6 +64,8 @@ export async function seed() {
   for (const it of [
     item('colaflasche0001', 'Cola', 20),
     item('kabeltrommel001', 'Kabeltrommel', 3, true),
+    item('sandwichtoast01', 'Sandwichtoaster', 1, true),
+    item('beamer000000001', 'Beamer', 1, true),
   ]) {
     await call(
       'POST',

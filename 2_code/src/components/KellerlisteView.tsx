@@ -23,10 +23,20 @@ import {
   CartEntry,
   CategoryId,
   InventoryItem,
+  InventoryTransaction,
   KellerlisteItem,
   KellerlisteProject,
 } from '../types';
 import { CATEGORIES } from '../data/defaultData';
+import {
+  findShortage,
+  findShortages,
+  Shortage,
+  shortageReasons,
+  updateReservation,
+} from '../logic/reservations';
+import { Button } from './ui/Button';
+import { Modal } from './ui/Modal';
 import {
   formatEnteredAmount,
   formatExpiryDate,
@@ -36,11 +46,11 @@ import {
   getExpiryStatus,
   pluralizeUnit,
   roundStock,
-  toPrimaryUnitQuantity,
 } from '../utils/units';
 
 interface KellerlisteViewProps {
   items: InventoryItem[];
+  transactions: InventoryTransaction[];
   settings: AppSettings;
   currentUserName: string;
   onUpdateProjectLists: (nextLists: KellerlisteProject[]) => void;
@@ -55,6 +65,7 @@ interface KellerlisteViewProps {
 
 export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
   items,
+  transactions,
   settings,
   currentUserName,
   onUpdateProjectLists,
@@ -77,6 +88,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [unitPreference, setUnitPreference] = useState<Record<string, string>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [shortages, setShortages] = useState<Shortage[]>([]);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
   const activeProject = useMemo(
@@ -147,23 +159,23 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
     if (clamped <= 0) {
       nextItems = activeProject.items.filter((l) => l.itemId !== item.id);
     } else {
-      const exists = activeProject.items.some((l) => l.itemId === item.id);
-      if (exists) {
-        nextItems = activeProject.items.map((l) =>
-          l.itemId === item.id ? { ...l, itemName: item.name, amount: clamped, unit } : l,
-        );
-      } else {
-        nextItems = [
-          ...activeProject.items,
-          {
-            itemId: item.id,
-            itemName: item.name,
-            amount: clamped,
-            unit,
-            checked: false,
-          },
-        ];
-      }
+      const existing = activeProject.items.find((l) => l.itemId === item.id);
+      const line: KellerlisteItem = {
+        ...(existing || { itemId: item.id, checked: false }),
+        itemName: item.name,
+        amount: clamped,
+        unit,
+      };
+      line.reservations = updateReservation(
+        projectLists,
+        activeProject,
+        item,
+        line,
+        new Date().toISOString(),
+      );
+      nextItems = existing
+        ? activeProject.items.map((l) => (l.itemId === item.id ? line : l))
+        : [...activeProject.items, line];
     }
 
     const updatedProject: KellerlisteProject = {
@@ -213,46 +225,25 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
   function handleConvertListToWithdrawal(proj: KellerlisteProject) {
     if (proj.items.length === 0) return;
 
-    const validEntries: CartEntry[] = [];
-    for (const line of proj.items) {
-      const catalogItem = items.find((i) => i.id === line.itemId);
-      if (!catalogItem || catalogItem.quantity <= 0) continue;
-
-      const requestedPrimary = toPrimaryUnitQuantity(catalogItem, line.amount, line.unit);
-      if (requestedPrimary <= catalogItem.quantity) {
-        validEntries.push({
-          itemId: line.itemId,
-          amount: line.amount,
-          unit: line.unit,
-        });
-      } else {
-        // Auf verfügbaren Lagerbestand begrenzen
-        const isSub =
-          catalogItem.subUnit &&
-          catalogItem.subUnitsPerUnit &&
-          catalogItem.subUnitsPerUnit > 1 &&
-          line.unit.toLowerCase() === catalogItem.subUnit.toLowerCase();
-        const maxInUnit = isSub
-          ? roundStock(catalogItem.quantity * catalogItem.subUnitsPerUnit!)
-          : roundStock(catalogItem.quantity);
-        if (maxInUnit > 0) {
-          validEntries.push({
-            itemId: line.itemId,
-            amount: maxInUnit,
-            unit: line.unit,
-          });
-        }
-      }
+    // Reserviert, ausgebucht oder zu wenig da: Dann wird nichts gebucht, und der Grund steht da
+    const blocked = findShortages(proj, items, projectLists, transactions);
+    if (blocked.length > 0) {
+      setShortages(blocked);
+      return;
     }
 
+    const validEntries: CartEntry[] = proj.items
+      .filter((line) => items.some((i) => i.id === line.itemId))
+      .map(({ itemId, amount, unit }) => ({ itemId, amount, unit }));
+
     if (validEntries.length === 0) {
-      showBanner('Von den Artikeln auf dieser Kellerliste ist aktuell nichts auf Lager.');
+      showBanner('Die Artikel auf dieser Kellerliste gibt es im Inventar nicht mehr.');
       return;
     }
 
     if (
       !window.confirm(
-        `Soll die Kellerliste „${proj.name}“ (${validEntries.length} verfügbare Positionen) jetzt tatsächlich als Entnahme aus dem Keller ausgebucht werden?`,
+        `Soll die Kellerliste „${proj.name}“ (${validEntries.length} Positionen) jetzt tatsächlich als Entnahme aus dem Keller ausgebucht werden?`,
       )
     ) {
       return;
@@ -288,7 +279,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
         const q = searchQuery.toLowerCase();
         const matchName = item.name.toLowerCase().includes(q);
         const matchLoc = (item.location || '').toLowerCase().includes(q);
-        const matchAlias = item.aliases.some((a) => a.toLowerCase().includes(q));
+        const matchAlias = (item.aliases || []).some((a) => a.toLowerCase().includes(q));
         return matchName || matchLoc || matchAlias;
       }
       return true;
@@ -297,6 +288,42 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
 
   return (
     <div className="space-y-5 pb-24">
+      {shortages.length > 0 && (
+        <Modal
+          title="Ausbuchen nicht möglich"
+          icon={<AlertTriangle className="h-6 w-6 text-no" />}
+          maxWidth="md"
+          onClose={() => setShortages([])}
+          footer={
+            <Button variant="primary" onClick={() => setShortages([])}>
+              Verstanden
+            </Button>
+          }
+        >
+          <div className="flex flex-col gap-4">
+            <p>Es wurde nichts ausgebucht, weil diese Artikel nicht verfügbar sind:</p>
+            <ul className="flex flex-col gap-3">
+              {shortages.map((shortage) => (
+                <li key={shortage.item.id} className="rounded-lg border border-no px-3.5 py-3">
+                  <strong>{shortage.item.name}</strong>
+                  <p className="text-[15px] text-muted">
+                    Gebraucht: {formatStockDisplay(shortage.item, shortage.needed).primaryText},
+                    verfügbar: {formatStockDisplay(shortage.item, shortage.available).primaryText}
+                  </p>
+                  {shortageReasons(shortage).map((reason, index) => (
+                    <p key={index} className="text-[15px] text-no">
+                      {reason}
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+            <p className="text-[15px] text-muted">
+              Ändere die Menge auf dieser Liste oder kläre es mit der anderen Person.
+            </p>
+          </div>
+        </Modal>
+      )}
       {bannerMsg && (
         <div className="flex items-center gap-3 p-4 rounded-lg bg-accent-500/20 border border-ok text-ok">
           <CheckCircle2 className="w-5 h-5 text-ok shrink-0" />
@@ -315,7 +342,7 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
             <p className="text-xs text-muted mt-0.5">
               Lege hier ein Projekt an und notiere alle benötigten Inventarstücke und Stückzahlen.{' '}
               <strong className="text-fg">
-                Dabei wird noch nichts vom Kellerbestand abgezogen!
+                Die Artikel sind damit für dieses Projekt reserviert, aber noch nicht ausgebucht.
               </strong>
             </p>
           </div>
@@ -421,9 +448,15 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                   <h3 className="font-bold text-fg text-base sm:text-lg">
                     📋 Projekt: {activeProject.name}
                   </h3>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-warn/15 text-warn border border-warn font-semibold">
-                    Nur Liste – noch nicht ausgebucht
-                  </span>
+                  {activeProject.status === 'booked' ? (
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-accent-500/20 text-ok border border-ok font-semibold">
+                      Ausgebucht
+                    </span>
+                  ) : (
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-warn/15 text-warn border border-warn font-semibold">
+                      Geplant – noch nicht ausgebucht
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-muted mt-0.5">
                   Erstellt von <strong className="text-fg">{activeProject.createdBy}</strong> am{' '}
@@ -485,11 +518,11 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
               <div className="space-y-2">
                 {activeProject.items.map((line) => {
                   const catalogItem = items.find((i) => i.id === line.itemId);
-                  const neededPrimary = catalogItem
-                    ? toPrimaryUnitQuantity(catalogItem, line.amount, line.unit)
-                    : line.amount;
-                  const availablePrimary = catalogItem ? catalogItem.quantity : 0;
-                  const isShortage = catalogItem ? neededPrimary > availablePrimary : false;
+                  // Bei einer schon ausgebuchten Liste ist ein fehlender Bestand kein Hinweis wert
+                  const shortage =
+                    catalogItem && activeProject.status === 'planned'
+                      ? findShortage(activeProject, line, catalogItem, projectLists, transactions)
+                      : null;
 
                   return (
                     <div
@@ -520,12 +553,16 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                             >
                               {formatEnteredAmount(line.amount, line.unit)} {line.itemName}
                             </span>
-                            {isShortage && catalogItem && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn">
-                                <AlertTriangle className="w-3 h-3" />
-                                Nur {formatStockDisplay(catalogItem).primaryText} im Keller
-                              </span>
-                            )}
+                            {shortage &&
+                              shortageReasons(shortage).map((reason, index) => (
+                                <span
+                                  key={index}
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-warn/20 text-warn border border-warn"
+                                >
+                                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                                  {reason}
+                                </span>
+                              ))}
                           </div>
                           {catalogItem && (
                             <span className="text-[11px] text-muted block">
@@ -743,6 +780,8 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                           inputMode="decimal"
                           value={inListAmount > 0 ? formatGermanNumber(inListAmount) : ''}
                           placeholder="0"
+                          // Alles markieren: Wer erst löscht, verliert sonst die Reservierung
+                          onFocus={(e) => e.target.select()}
                           onChange={(e) => {
                             const parsed = parseFloat(e.target.value.replace(',', '.'));
                             updateProjectItemAmount(item, isNaN(parsed) ? 0 : parsed, selectedUnit);

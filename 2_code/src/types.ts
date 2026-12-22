@@ -182,12 +182,20 @@ export interface MemberAccount {
   createdAt?: string;
 }
 
+/** Teil einer Reservierung: ab wann welche Menge (in der Haupteinheit) reserviert ist */
+export interface ReservationPart {
+  at: string;
+  quantity: number;
+}
+
 export interface KellerlisteItem {
   itemId: string;
   itemName: string;
   amount: number;
   unit: string;
   checked?: boolean;
+  /** Seit wann diese Menge reserviert ist. Wer zuerst reserviert, bekommt den Artikel zuerst. */
+  reservations?: ReservationPart[];
 }
 
 export interface KellerlisteProject {
@@ -212,7 +220,7 @@ export interface AppSettings {
   memberOverrides?: Record<string, Partial<MemberPermissions>>;
   /** Namen, die beim Buchen vorgeschlagen werden. Werden aus den Konten übernommen. */
   allowedMembers: string[];
-  /** Gespeicherte Kellerlisten / Projekte (ohne Bestandsabzug) */
+  /** Gespeicherte Kellerlisten / Projekte (ohne Bestandsabzug, aber mit Reservierung) */
   projectLists: KellerlisteProject[];
   pocketbaseUrl: string;
   commonEvents: string[];
