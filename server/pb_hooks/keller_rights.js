@@ -58,6 +58,23 @@ function memberMayCreateItems(config, userId, recordId) {
   return Boolean(config.memberPermissions && config.memberPermissions.canCreateItems);
 }
 
+/**
+ * Eigene Spalten neben dem payload. Die App ändert sie als Mitglied nie, deshalb setzt der Server sie
+ * auf den alten Wert zurück, statt abzulehnen. So bleibt keine Buchung einer älteren App-Version hängen.
+ */
+const FIXED_ITEM_COLUMNS = ["name", "category"];
+const FIXED_TX_COLUMNS = ["type", "timestamp"];
+
+/** Setzt die angegebenen Spalten eines Datensatzes auf den Stand vor der Änderung */
+function keepColumns(record, old, columns) {
+  for (const column of columns) record.set(column, old.get(column));
+}
+
+/** Namen mit „__“ und die Kategorie „__system__“ gehören den gemeinsamen Einstellungen */
+function isReservedItem(name, category) {
+  return String(name || "").trim().indexOf("__") === 0 || String(category || "").trim() === "__system__";
+}
+
 /** Diese Angaben einer Buchung ändern Mitglieder beim Zurückgeben (offen, teilweise, erledigt) */
 const MEMBER_TX_FIELDS = ["status", "synced", "returnCredits"];
 /** Diese Angaben einer Position ändern Mitglieder beim Zurückgeben */
@@ -98,6 +115,10 @@ module.exports = {
   CONFIG_ID,
   MEMBER_ITEM_FIELDS,
   MEMBER_CONFIG_FIELDS,
+  FIXED_ITEM_COLUMNS,
+  FIXED_TX_COLUMNS,
+  keepColumns,
+  isReservedItem,
   MEMBER_TX_FIELDS,
   MEMBER_TX_LINE_FIELDS,
   checkMemberUpdate,

@@ -54,7 +54,7 @@ LEGACY_BIN="$(pb_bin "$LEGACY_VERSION")"
 mkdir -p "$WORK/pb_migrations" "$WORK/hooks_legacy" "$WORK/hooks_current"
 cp "$HERE"/pb_migrations_base/*.js "$SERVER"/pb_migrations/*.js "$WORK/pb_migrations/"
 # Migrationen im Format von 0.40 kommen erst nach dem Umstieg dazu, 0.22 kann sie nicht lesen
-NEW_MIGRATIONS=(1797900000_keller_stay_signed_in.js)
+NEW_MIGRATIONS=(1797900000_keller_stay_signed_in.js 1798000000_keller_rate_limits.js)
 for file in "${NEW_MIGRATIONS[@]}"; do rm "$WORK/pb_migrations/$file"; done
 cp "$SERVER"/pb_hooks/*.js "$WORK/hooks_legacy/"
 rm -f "$WORK"/hooks_legacy/*.pb.js

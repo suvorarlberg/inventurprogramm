@@ -16,7 +16,7 @@ Dienst `pocketbase-inventur`, Ordner `/opt/pb_inventur`). **Nicht** auf den SiP-
 Fassung für das alte PocketBase 0.22.27 liegt in `pocketbase-0.22/pb_hooks/` (die `.pb.js`-Dateien, dazu
 `keller_rights.js` und `keller_totp.js` aus `pb_hooks/`) und ist nur noch für den Rückweg da. Das Update
 beschreibt `UPDATE_POCKETBASE.md` Schritt für Schritt. Die Migrationen in `pb_migrations/` sind im alten
-Format und auf dem Server schon eingespielt, außer `1797900000_keller_stay_signed_in.js` (neues Format). Neue Migrationen müssen im Format der neuen Version geschrieben
+Format und auf dem Server schon eingespielt, außer `1797900000_keller_stay_signed_in.js` und `1798000000_keller_rate_limits.js` (neues Format). Neue Migrationen müssen im Format der neuen Version geschrieben
 werden. Vor dem Einspielen prüfen, dass das Feld `role` in `users` existiert und das eigene Konto dort
 `admin` hat.
 
@@ -62,6 +62,19 @@ von vor der Umstellung nötig.
 - Erst einspielen, wenn die App-Version vom 4.12.2026 (oder neuer) online ist. Ältere Versionen
   schreiben bei jeder Buchung die Einstellungen mit und würden bei Mitgliedern abgelehnt.
 - Zurück: beide Dateien aus `/opt/pb_inventur/pb_hooks` entfernen und `pocketbase-inventur` neu starten.
+
+- Spalten neben dem `payload` (Name und Kategorie eines Artikels, Art und Zeitpunkt einer Buchung) setzt der
+  Server bei Mitgliedern auf den alten Wert zurück, statt abzulehnen. So bleibt keine Buchung älterer
+  App-Versionen hängen. Artikel mit reserviertem Namen (`__…`) können Mitglieder nicht anlegen.
+
+## Bremse gegen das Durchprobieren von Passwörtern
+
+- `pb_migrations/1798000000_keller_rate_limits.js` (Format von 0.40): höchstens 10 Anmeldungen und 10 Aufrufe
+  von `/api/keller/…` je Internetadresse in 5 Minuten, danach Fehler 429. Der Abgleich hat keine Grenze.
+- Die Adresse kommt aus `X-Forwarded-For`, das Caddy setzt. PocketBase darf deshalb nur über Caddy von außen
+  erreichbar sein (`--http 127.0.0.1:…`).
+- Zurück: im Dashboard unter Settings → Application „Rate limiting“ ausschalten. Vor einem Rückweg auf
+  PocketBase 0.22 die Datei aus `/opt/pb_inventur/pb_migrations` löschen.
 
 ## Logbuch schützen und 2FA für Admins
 
@@ -171,7 +184,8 @@ mkdir -p /root/pb_test/pb_hooks
 
 ## Dashboard nur über SSH-Tunnel (seit 5.12.2026)
 
-Caddy sperrt für `api.keller.schuelerunion-vorarlberg.at` die Pfade `/_/` und `/api/admins` (Antwort 403). Die App
+Caddy sperrt für `api.keller.schuelerunion-vorarlberg.at` die Pfade `/_/`, `/api/admins`,
+`/api/collections/_superusers` und dessen interne ID `/api/collections/pbc_3142635823` (Antwort 403). Die App
 braucht beide nicht. Das Dashboard öffnet man über einen Tunnel:
 
 ```

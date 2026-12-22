@@ -147,7 +147,7 @@ nano /etc/caddy/Caddyfile
 ```
 
 Im Block für `api.keller.schuelerunion-vorarlberg.at` steht die Sperre für `/_/` und `/api/admins`. Dort
-`/api/collections/_superusers*` ergänzen. Sieht die Zeile z. B. so aus:
+`/api/collections/_superusers* /api/collections/pbc_3142635823*` ergänzen (Name und interne ID). Sieht die Zeile z. B. so aus:
 
 ```
 @gesperrt path /_/* /api/admins*
@@ -156,7 +156,7 @@ Im Block für `api.keller.schuelerunion-vorarlberg.at` steht die Sperre für `/_
 wird sie zu:
 
 ```
-@gesperrt path /_/* /api/admins* /api/collections/_superusers*
+@gesperrt path /_/* /api/admins* /api/collections/_superusers* /api/collections/pbc_3142635823*
 ```
 
 Speichern mit **Strg+O**, Enter, **Strg+X**. Dann:

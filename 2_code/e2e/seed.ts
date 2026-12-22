@@ -46,6 +46,10 @@ export async function seed() {
       password: 'test-superuser-123',
     })
   ).token;
+  // Alle Tests melden sich von derselben Adresse an, die Bremse prüft server/test/server.test.mjs
+  if (process.env.PB_MODE !== 'legacy') {
+    await call('PATCH', '/api/settings', { rateLimits: { enabled: false } }, superToken);
+  }
   const user = (email: string, password: string, role: string, name: string) =>
     call(
       'POST',

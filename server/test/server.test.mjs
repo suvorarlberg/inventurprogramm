@@ -10,11 +10,15 @@ const totp = require("../pb_hooks/keller_totp.js");
 const URL = process.env.PB_URL;
 let superToken = "";
 
+// Jeder Aufruf kommt von einer eigenen Adresse, damit die Bremse nur in ihrem eigenen Test greift
+let callCount = 0;
+
 async function call(method, path, { token, body, headers = {} } = {}) {
   const res = await fetch(URL + path, {
     method,
     headers: {
       "Content-Type": "application/json",
+      "X-Forwarded-For": `198.18.${callCount >> 8}.${callCount++ & 255}`,
       ...(token ? { Authorization: token } : {}),
       ...headers,
     },
@@ -417,3 +421,106 @@ test("Admins schalten den Wartungsmodus mit ihrem Passwort", async () => {
     body: { password: "admin-passwort-1", active: false },
   });
 });
+
+test("Mitglieder können keinen Artikel als Einstellungen ausgeben", async () => {
+  const path = "/api/collections/keller_items/records";
+  const rename = await call("PATCH", `${path}/sichtbar0000000`, {
+    token: accounts.anna.token,
+    body: { name: "__keller_config__", category: "__system__", quantity: 3 },
+  });
+  assert.equal(rename.status, 200, JSON.stringify(rename.data));
+  assert.equal(rename.data.name, "Bier");
+  assert.equal(rename.data.category, "");
+  assert.equal(rename.data.quantity, 3);
+
+  // Auch nicht mit dem Recht „Neue Artikel anlegen“
+  const config = await call("GET", `${path}/kellerconfig000`, { token: superToken });
+  const exists = config.status === 200;
+  const payload = {
+    ...(exists ? config.data.payload : {}),
+    memberOverrides: { [accounts.anna.id]: { canCreateItems: true } },
+  };
+  const saved = await call(exists ? "PATCH" : "POST", exists ? `${path}/kellerconfig000` : path, {
+    token: superToken,
+    body: { id: "kellerconfig000", name: "__keller_config__", category: "__system__", payload },
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  const create = (id, name, category) =>
+    call("POST", path, {
+      token: accounts.anna.token,
+      body: { id, name, category, quantity: 1, payload: { id, name } },
+    });
+  assert.equal((await create("falsch000000001", "__keller_config__", "")).status, 403);
+  assert.equal((await create("falsch000000002", "Harmlos", "__system__")).status, 403);
+  assert.equal((await create("erlaubt00000001", "Limo", "drinks_food")).status, 200);
+});
+
+test("Mitglieder ändern Art und Zeitpunkt einer Buchung nicht, Rückgaben gehen weiter", async () => {
+  const path = "/api/collections/keller_transactions/records";
+  const payload = {
+    id: "leihe0000000001",
+    type: "withdraw",
+    status: "open",
+    items: [{ itemId: "x", quantityChange: -2 }],
+  };
+  const created = await call("POST", path, {
+    token: accounts.ben.token,
+    body: { id: payload.id, type: "withdraw", timestamp: "2026-12-01T10:00:00Z", payload },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.data));
+  const res = await call("PATCH", `${path}/${payload.id}`, {
+    token: accounts.anna.token,
+    body: {
+      type: "restock",
+      timestamp: "1999-01-01T00:00:00Z",
+      payload: { ...payload, status: "returned", items: [{ ...payload.items[0], returnedQuantity: 2 }] },
+    },
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  assert.equal(res.data.type, "withdraw");
+  assert.equal(res.data.timestamp, "2026-12-01T10:00:00Z");
+  assert.equal(res.data.payload.status, "returned");
+});
+
+test(
+  "Passwörter lassen sich nicht beliebig oft durchprobieren",
+  { skip: process.env.PB_MODE === "legacy" },
+  async () => {
+    const attempts = async (path, body, ip) => {
+      const results = [];
+      for (let i = 0; i < 11; i++) {
+        results.push((await call("POST", path, { body, headers: { "X-Forwarded-For": ip } })).status);
+      }
+      return results;
+    };
+    const loginPath = "/api/collections/users/auth-with-password";
+    const wrong = { identity: "ben@example.test", password: "falsch" };
+    const logins = await attempts(loginPath, wrong, "203.0.113.7");
+    assert.deepEqual([...new Set(logins.slice(0, 10))], [400]);
+    assert.equal(logins[10], 429);
+
+    const changes = await attempts(
+      "/api/keller/password",
+      { identity: "ben@example.test", oldPassword: "falsch", newPassword: "egal-egal-1" },
+      "203.0.113.7",
+    );
+    assert.deepEqual([...new Set(changes.slice(0, 10))], [400]);
+    assert.equal(changes[10], 429);
+
+    // Andere Adressen sind nicht betroffen, der Abgleich derselben Adresse auch nicht
+    const other = await call("POST", loginPath, {
+      body: { identity: "ben@example.test", password: "ben-eigenes-pw" },
+      headers: { "X-Forwarded-For": "203.0.113.8" },
+    });
+    assert.equal(other.status, 200, JSON.stringify(other.data));
+    const syncs = await Promise.all(
+      Array.from({ length: 100 }, () =>
+        call("GET", "/api/collections/keller_items/records", {
+          token: accounts.ben.token,
+          headers: { "X-Forwarded-For": "203.0.113.7" },
+        }),
+      ),
+    );
+    assert.ok(syncs.every((r) => r.status === 200));
+  },
+);
