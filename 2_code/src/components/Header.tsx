@@ -162,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
       : isSyncing
         ? (['synchronisiere …', RefreshCw, 'text-muted'] as const)
         : syncWarning
-          ? ([syncWarning, AlertTriangle, 'text-warn'] as const)
+          ? ([syncWarning, AlertTriangle, 'text-no'] as const)
           : pendingText
             ? ([pendingText, CloudUpload, 'text-warn'] as const)
             : (['synchronisiert', CircleCheck, 'text-ok'] as const);
@@ -305,7 +305,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {syncWarning && (
-          <p role="status" className="text-[13px] text-warn wrap-anywhere">
+          <p role="status" className="text-[13px] text-no wrap-anywhere">
             {syncWarning}
           </p>
         )}
