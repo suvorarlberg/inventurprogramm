@@ -106,6 +106,32 @@ test("ein neues Mitglied muss zuerst sein vorläufiges Passwort ändern", async 
   assert.ok(hasReason(res, "kellerPassword"), JSON.stringify(res.data));
 });
 
+test(
+  "eine Anmeldung gilt fast 3 Jahre, auch nach dem Verlängern, und endet beim Sperren",
+  { skip: process.env.PB_MODE === "legacy" },
+  async () => {
+    const daysLeft = (token) => {
+      const { exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+      return (exp - Date.now() / 1000) / 86400;
+    };
+    const refresh = (token) =>
+      call("POST", "/api/collections/users/auth-refresh", { token });
+    assert.ok(daysLeft(accounts.anna.token) > 1000, String(daysLeft(accounts.anna.token)));
+    const refreshed = await refresh(accounts.anna.token);
+    assert.equal(refreshed.status, 200);
+    assert.ok(daysLeft(refreshed.data.token) > 1000);
+
+    await createUser("dauer@example.test", "admin-passwort-9", "admin");
+    const signedIn = await login("dauer@example.test", "admin-passwort-9");
+    assert.equal(signedIn.status, 200, JSON.stringify(signedIn.data));
+    await call("PATCH", `/api/collections/users/records/${signedIn.data.record.id}`, {
+      token: superToken,
+      body: { isDisabled: true },
+    });
+    assert.equal((await refresh(signedIn.data.token)).status, 403);
+  },
+);
+
 test("ohne Anmeldung gibt der Server keine Artikel und Buchungen heraus", async () => {
   await call("POST", "/api/collections/keller_items/records", {
     token: accounts.admin.token,

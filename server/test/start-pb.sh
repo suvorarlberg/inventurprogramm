@@ -53,6 +53,9 @@ serve() {
 LEGACY_BIN="$(pb_bin "$LEGACY_VERSION")"
 mkdir -p "$WORK/pb_migrations" "$WORK/hooks_legacy" "$WORK/hooks_current"
 cp "$HERE"/pb_migrations_base/*.js "$SERVER"/pb_migrations/*.js "$WORK/pb_migrations/"
+# Migrationen im Format von 0.40 kommen erst nach dem Umstieg dazu, 0.22 kann sie nicht lesen
+NEW_MIGRATIONS=(1797900000_keller_stay_signed_in.js)
+for file in "${NEW_MIGRATIONS[@]}"; do rm "$WORK/pb_migrations/$file"; done
 cp "$SERVER"/pb_hooks/*.js "$WORK/hooks_legacy/"
 rm -f "$WORK"/hooks_legacy/*.pb.js
 cp "$SERVER"/pocketbase-0.22/pb_hooks/*.pb.js "$WORK/hooks_legacy/"
@@ -73,5 +76,6 @@ PB_URL="http://127.0.0.1:$PORT" node "$HERE/seed-legacy.mjs"
 kill "$(cat "$WORK/pb.pid")"
 while kill -0 "$(cat "$WORK/pb.pid")" 2>/dev/null; do sleep 0.1; done
 
-# 3. Das Update: neue PocketBase-Version und neue Hooks auf denselben Daten
+# 3. Das Update: neue PocketBase-Version, neue Hooks und neue Migrationen auf denselben Daten
+for file in "${NEW_MIGRATIONS[@]}"; do cp "$SERVER/pb_migrations/$file" "$WORK/pb_migrations/"; done
 serve "$(pb_bin "$CURRENT_VERSION")" "$WORK/hooks_current"

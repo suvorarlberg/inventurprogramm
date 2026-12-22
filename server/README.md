@@ -16,7 +16,7 @@ Dienst `pocketbase-inventur`, Ordner `/opt/pb_inventur`). **Nicht** auf den SiP-
 Fassung für das alte PocketBase 0.22.27 liegt in `pocketbase-0.22/pb_hooks/` (die `.pb.js`-Dateien, dazu
 `keller_rights.js` und `keller_totp.js` aus `pb_hooks/`) und ist nur noch für den Rückweg da. Das Update
 beschreibt `UPDATE_POCKETBASE.md` Schritt für Schritt. Die Migrationen in `pb_migrations/` sind im alten
-Format und auf dem Server schon eingespielt. Neue Migrationen müssen im Format der neuen Version geschrieben
+Format und auf dem Server schon eingespielt, außer `1797900000_keller_stay_signed_in.js` (neues Format). Neue Migrationen müssen im Format der neuen Version geschrieben
 werden. Vor dem Einspielen prüfen, dass das Feld `role` in `users` existiert und das eigene Konto dort
 `admin` hat.
 
@@ -33,6 +33,11 @@ werden. Vor dem Einspielen prüfen, dass das Feld `role` in `users` existiert un
     erst anmelden, wenn sie über `POST /api/keller/password` ein eigenes Passwort (mindestens 10 Zeichen) gesetzt
     haben. Die App führt sie dabei durch.
   - Gesperrte Konten können sich nicht anmelden und keine Sitzung verlängern.
+
+- `pb_migrations/1797900000_keller_stay_signed_in.js`
+  - Eine Anmeldung gilt 3 Jahre statt 14 Tage und verlängert sich bei jedem Öffnen der App.
+  - Vor einem Rückweg auf PocketBase 0.22 diese Datei aus `/opt/pb_inventur/pb_migrations` löschen.
+  - Einspielen: Datei nach `/opt/pb_inventur/pb_migrations` legen und `pocketbase-inventur` neu starten.
 
 Rollen: nur `admin` und `mitglied`. Was Mitglieder sehen und tun dürfen, stellt ein Admin in der App unter
 Admin → Mitglieder → Rechte ein. Das wird bisher nur in der App durchgesetzt, der Server prüft nur Anmeldung
