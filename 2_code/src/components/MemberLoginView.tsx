@@ -31,9 +31,6 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
   const isAndroidApp = Capacitor.isNativePlatform();
   const [remember, setRemember] = useState(true);
 
-  const isInsideNativeApk =
-    window.location.protocol === 'capacitor:' || window.location.hostname === 'localhost';
-
   async function submitLogin(password: string) {
     if (isVerifying) return;
     setErrorMsg(null);
@@ -183,7 +180,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Copyright />
             {/* Vor der Anmeldung gilt, was zuletzt für Mitglieder eingestellt war */}
-            {!isInsideNativeApk && settings.memberPermissions?.canDownloadApp && (
+            {!isAndroidApp && settings.memberPermissions?.canDownloadApp && (
               <a
                 href={APK_DOWNLOAD_URL}
                 download={APK_FILE_NAME}

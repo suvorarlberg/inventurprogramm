@@ -23,6 +23,7 @@ import { ShoppingListView } from './components/ShoppingListView';
 import { InventoryView } from './components/InventoryView';
 import { MemberLoginView } from './components/MemberLoginView';
 import { PasswordChangeForm } from './components/PasswordChangeForm';
+import { AppUpdateNotice } from './components/AppUpdateNotice';
 import { Modal } from './components/ui/Modal';
 import { Copyright } from './components/ui/Copyright';
 
@@ -197,6 +198,12 @@ export const App: React.FC = () => {
         userPermissions={currentPermissions}
         onLogout={handleLogout}
         onChangePassword={isCurrentUserAdmin ? undefined : () => setShowPasswordChange(true)}
+      />
+
+      <AppUpdateNotice
+        isOnline={sync.isOnline}
+        unsyncedCount={sync.unsyncedCount}
+        onSync={() => syncWithCloud()}
       />
 
       <main

@@ -59,6 +59,14 @@ Versionen lassen sich über die alte installieren, solange der Android-Schlüsse
 `de.vereinskeller.inventur` gleich bleiben. Android braucht dazu außerdem einen steigenden
 `versionCode`, den zählt GitHub bei jedem Lauf selbst hoch.
 
+### Updates in der Android-App
+
+Die Android-App zeigt immer die aktuelle Webseite an. Inhalte und Aussehen sind deshalb auch ohne neue
+APK aktuell. Ist die installierte App älter als die Webseite, erscheint oben der Hinweis „Neue Version
+verfügbar“. „Aktualisieren“ gleicht offene Buchungen ab, lädt die APK und öffnet die Installation von
+Android. Beim ersten Mal fragt Android, ob die App andere Apps installieren darf. Die Daten auf dem
+Handy bleiben erhalten. Apps vor 2.3.0 kennen das noch nicht und werden einmal von Hand aktualisiert.
+
 ## Server-Änderungen
 
 Änderungen am Server (Ordner `server/`) gehen nicht automatisch online. Sie werden von Hand auf dem

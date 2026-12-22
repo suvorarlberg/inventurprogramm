@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   Package,
   ClipboardList,
@@ -69,8 +70,7 @@ export const Header: React.FC<HeaderProps> = ({
   isSyncing,
   onManualSync,
 }) => {
-  const isInsideNativeApk =
-    window.location.protocol === 'capacitor:' || window.location.hostname === 'localhost';
+  const isInsideNativeApk = Capacitor.isNativePlatform();
 
   const showBookingTab =
     !userPermissions ||
