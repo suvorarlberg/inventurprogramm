@@ -15,10 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -90,6 +87,15 @@ jobs:
         with:
           path: "2_code/dist"
 
+  # Eigener Job: GitHub findet das eben hochgeladene Paket nicht immer sofort. Schlägt es
+  # trotzdem fehl, genügt „Re-run failed jobs“; dann läuft nur dieser Schritt neu.
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
