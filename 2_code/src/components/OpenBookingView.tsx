@@ -423,7 +423,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = (props) => {
       {showCart && isWide && (
         <aside
           aria-label="Buchung abschließen"
-          className="sticky top-4 rounded-lg border border-line bg-panel p-5 no-print"
+          className="sticky top-[calc(var(--header-height,8.5rem)+1rem)] max-h-[calc(100dvh-var(--header-height,8.5rem)-2rem)] overflow-y-auto rounded-lg border border-line bg-panel px-5 pt-5 no-print"
         >
           <BookingCheckout s={s} />
         </aside>

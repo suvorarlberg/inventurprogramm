@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Package,
   ClipboardList,
@@ -8,7 +8,10 @@ import {
   ShieldCheck,
   WifiOff,
   RefreshCw,
+  CircleCheck,
   Cloud,
+  CloudOff,
+  CloudUpload,
   AlertTriangle,
   Smartphone,
   LogOut,
@@ -19,7 +22,7 @@ import {
 import logo from '../assets/logo.svg';
 import { useTheme } from '../utils/theme';
 import { MemberPermissions } from '../types';
-import { APK_DOWNLOAD_URL } from '../utils/pocketbaseSync';
+import { APK_DOWNLOAD_URL, APK_FILE_NAME } from '../utils/pocketbaseSync';
 
 export type ActiveTab = 'booking' | 'inventory' | 'kellerliste' | 'history' | 'shopping' | 'admin';
 
@@ -142,49 +145,86 @@ export const Header: React.FC<HeaderProps> = ({
     });
   }
 
-  const statusText = !isOnline
-    ? `offline${unsyncedCount > 0 ? `, ${unsyncedCount} ausstehend` : ''}`
+  /** Muss man lesen können, steht deshalb als eigene Zeile da und nicht nur als Symbol */
+  const syncWarning =
+    !isOnline || !hasCloudConfig || isSyncing
+      ? null
+      : rejectedCount > 0
+        ? `${rejectedCount} abgelehnt, siehe Logbuch`
+        : syncProblem
+          ? `Nicht synchronisiert: ${syncProblem}`
+          : null;
+  const pendingText = unsyncedCount > 0 ? `${unsyncedCount} ausstehend` : '';
+  const [statusText, StatusIcon, statusColor] = !isOnline
+    ? ([pendingText ? `offline, ${pendingText}` : 'offline', CloudOff, 'text-warn'] as const)
     : !hasCloudConfig
-      ? 'nur auf diesem Gerät'
+      ? (['nur auf diesem Gerät', Smartphone, 'text-muted'] as const)
       : isSyncing
-        ? 'synchronisiere …'
-        : rejectedCount > 0
-          ? `${rejectedCount} abgelehnt, siehe Logbuch`
-          : syncProblem
-            ? `nicht synchronisiert: ${syncProblem}`
-            : unsyncedCount > 0
-              ? `${unsyncedCount} ausstehend`
-              : 'synchronisiert';
-  const hasSyncWarning =
-    isOnline && hasCloudConfig && !isSyncing && (rejectedCount > 0 || !!syncProblem);
+        ? (['synchronisiere …', RefreshCw, 'text-muted'] as const)
+        : syncWarning
+          ? ([syncWarning, AlertTriangle, 'text-warn'] as const)
+          : pendingText
+            ? ([pendingText, CloudUpload, 'text-warn'] as const)
+            : (['synchronisiert', CircleCheck, 'text-ok'] as const);
+
+  // Die Höhe der Kopfzeile brauchen Bereiche, die darunter stehen bleiben (Buchung abschließen)
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const observer = new ResizeObserver(() =>
+      document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`),
+    );
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   const iconButton =
-    'flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-transparent text-muted transition-colors hover:bg-raised hover:text-fg cursor-pointer';
+    'flex min-h-11 min-w-10 sm:min-w-11 items-center justify-center rounded-lg border border-transparent text-muted transition-colors hover:bg-raised hover:text-fg cursor-pointer';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-panel no-print">
+    <header ref={headerRef} className="sticky top-0 z-30 border-b border-line bg-panel no-print">
       <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-1">
           <img src={logo} alt="" className="h-9 w-9 shrink-0 object-contain" />
-          <div className="ml-1.5 flex min-w-0 flex-1 flex-col">
+          <div className="relative ml-1.5 flex min-w-0 flex-1 flex-col">
+            {/* Am Handy fehlt der Platz für einen eigenen Knopf: Tippen auf Name und Symbol gleicht ab */}
+            {isOnline && hasCloudConfig && (
+              <button
+                type="button"
+                onClick={onManualSync}
+                disabled={isSyncing}
+                title="Jetzt synchronisieren"
+                aria-label="Jetzt synchronisieren"
+                className="absolute -inset-1 rounded-lg cursor-pointer sm:hidden"
+              />
+            )}
             <span className="truncate text-base font-semibold leading-tight sm:text-[17px]">
               Inventurprogramm
             </span>
-            <span
-              className={`truncate text-[13px] ${hasSyncWarning ? 'text-warn' : 'text-muted'}`}
-              role={hasSyncWarning ? 'status' : undefined}
-            >
-              {currentUserName}
-              {isCurrentUserAdmin && currentUserName.toLowerCase() !== 'admin'
-                ? ' (Admin)'
-                : ''} · {statusText}
+            <span className="flex items-center gap-1.5 text-[13px] text-muted">
+              <span className="truncate">{currentUserName}</span>
+              <span
+                role="img"
+                aria-label={statusText}
+                title={statusText}
+                className={`flex shrink-0 items-center gap-0.5 ${statusColor}`}
+              >
+                <StatusIcon
+                  className={`h-4 w-4 ${StatusIcon === RefreshCw ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                {unsyncedCount > 0 && !isSyncing && (
+                  <span className="text-xs font-semibold">{unsyncedCount}</span>
+                )}
+              </span>
             </span>
           </div>
 
           {!isInsideNativeApk && userPermissions?.canDownloadApp && (
             <a
               href={APK_DOWNLOAD_URL}
-              download="Vereinskeller.apk"
+              download={APK_FILE_NAME}
               className={`${iconButton} max-sm:hidden`}
               title="Android-App (.apk) direkt herunterladen und installieren"
               aria-label="Android-App herunterladen"
@@ -195,7 +235,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {!isOnline ? (
             <span
-              className={`${iconButton} text-warn hover:text-warn`}
+              className={`${iconButton} text-warn hover:text-warn max-sm:hidden`}
               title="Offline-Modus aktiv: Alle Buchungen werden auf dem Gerät gespeichert und automatisch synchronisiert, sobald wieder Empfang besteht."
               aria-label="Offline"
             >
@@ -206,7 +246,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={onManualSync}
               disabled={isSyncing}
-              className={iconButton}
+              className={`${iconButton} max-sm:hidden`}
               title="Mit Cloud-Datenbank verbunden – Klicken zum Synchronisieren"
               aria-label="Jetzt synchronisieren"
             >
@@ -264,10 +304,19 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
 
+        {syncWarning && (
+          <p role="status" className="text-[13px] text-warn wrap-anywhere">
+            {syncWarning}
+          </p>
+        )}
+
         {tabs.length > 0 && (
           <nav
             aria-label="Bereiche"
-            className="flex max-w-full gap-1 overflow-x-auto rounded-lg border border-line bg-page p-1"
+            className={`flex max-w-full overflow-x-auto rounded-lg border border-line bg-page p-1 sm:gap-1 ${
+              // Sechs Bereiche (Admins) passen am Handy nur enger nebeneinander
+              tabs.length > 5 ? 'gap-0.5' : 'gap-1'
+            }`}
           >
             {tabs.map((tab) => {
               const isActive = tab.id === activeTab;
@@ -277,7 +326,9 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg px-1.5 py-1 text-xs font-semibold transition-colors cursor-pointer sm:flex-row sm:gap-2 sm:px-3 sm:text-sm ${
+                  className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg py-1 font-semibold transition-colors cursor-pointer sm:flex-row sm:gap-2 sm:px-3 sm:text-sm ${
+                    tabs.length > 5 ? 'px-1 text-[11px]' : 'px-1.5 text-xs'
+                  } ${
                     isActive
                       ? 'bg-raised text-fg ring-2 ring-inset ring-fg'
                       : 'text-muted hover:bg-raised hover:text-fg'

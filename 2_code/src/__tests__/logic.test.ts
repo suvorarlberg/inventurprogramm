@@ -448,6 +448,59 @@ describe('Abgleich mit dem Server', () => {
     expect(merged.needsPush).toBe(true);
   });
 
+  it('bringt „Lebensmittel“ nicht doppelt zurück', () => {
+    const own = {
+      id: 'cat-lebensmittel',
+      label: 'Lebensmittel',
+      shortLabel: 'Lebensmittel',
+      description: '',
+      color: 'violet',
+    };
+    const remote = {
+      clubName: 'Keller',
+      categories: [...DEFAULT_SETTINGS.categories.filter((c) => c.id !== 'spices_kitchen'), own],
+      commonEvents: [],
+      updatedAt: NOW,
+    } as CloudConfigPayload;
+    // Ein neues Gerät kennt nur die mitgelieferten Kategorien
+    const merged = mergeRemoteConfig(DEFAULT_SETTINGS, remote, []);
+    expect(merged.settings.categories.filter((c) => c.label === 'Lebensmittel')).toEqual([own]);
+    expect(merged.needsPush).toBe(false);
+
+    // Alte Küchen-Kategorie neben einer eigenen „Lebensmittel“: wird nicht gleich umbenannt
+    const old = { ...own, id: 'spices_kitchen', label: 'Küche, Gewürze & Zutaten' };
+    const both = mergeRemoteConfig(
+      DEFAULT_SETTINGS,
+      { ...remote, categories: [old, own] } as CloudConfigPayload,
+      [],
+    );
+    expect(both.settings.categories.map((c) => c.label)).toEqual([old.label, own.label]);
+  });
+
+  it('merkt sich gelöschte Kategorien', () => {
+    const deko = {
+      id: 'deko',
+      label: 'Deko',
+      shortLabel: 'Deko',
+      description: '',
+      color: 'violet',
+    };
+    const remote = {
+      clubName: 'Keller',
+      categories: DEFAULT_SETTINGS.categories,
+      deletedCategoryIds: ['deko'],
+      commonEvents: [],
+      updatedAt: NOW,
+    } as CloudConfigPayload;
+    const merged = mergeRemoteConfig(
+      { ...DEFAULT_SETTINGS, categories: [...DEFAULT_SETTINGS.categories, deko] } as never,
+      remote,
+      [],
+    );
+    expect(merged.settings.categories.some((c) => c.id === 'deko')).toBe(false);
+    expect(merged.settings.deletedCategoryIds).toEqual(['deko']);
+  });
+
   it('lädt hoch, wenn auf dem Server noch alte Passwörter in den Einstellungen stehen', () => {
     const remote = {
       clubName: 'Keller',

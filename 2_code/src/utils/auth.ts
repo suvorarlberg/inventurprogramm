@@ -1,6 +1,7 @@
 import type { RecordModel } from 'pocketbase';
 import { AppSettings, MemberAccount } from '../types';
 import { buildMemberUsername, normalizeUsernameForComparison } from '../data/defaultData';
+import type { KellerAuthStore } from './authStore';
 import { getPocketBaseClient } from './pocketbaseSync';
 
 /**
@@ -118,11 +119,14 @@ export async function signIn(
   rawUser: string,
   password: string,
   code?: string,
+  /** „Angemeldet bleiben“: auch nach dem Schließen des Browsers */
+  remember = true,
 ): Promise<LoginResult> {
   const email = toLoginEmail(rawUser);
   if (!email) return { errorReason: LOGIN_ADDRESS_ERROR };
   const pb = getPocketBaseClient(settings);
   if (!pb) return { errorReason: OFFLINE };
+  (pb.authStore as KellerAuthStore).setRemember(remember);
   try {
     const { record } = await pb.collection(PB_USERS_COLLECTION).authWithPassword(email, password, {
       requestKey: null,

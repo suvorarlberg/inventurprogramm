@@ -225,4 +225,6 @@ export interface AppSettings {
   pocketbaseUrl: string;
   commonEvents: string[];
   categories: CategoryInfo[];
+  /** Gelöschte Kategorien, damit ein anderes Gerät sie nicht wieder hochlädt */
+  deletedCategoryIds?: string[];
 }

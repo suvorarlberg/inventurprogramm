@@ -8,14 +8,21 @@ import {
   KellerlisteProject,
   MemberPermissions,
 } from '../types';
+import { KellerAuthStore } from './authStore';
 import { MEMBER_ITEM_FIELDS, planItemPush, ServerItemRow } from '../logic/syncPlan';
 
 export const CONFIG_ROW_ID = '__keller_config__';
 /** Öffentliche Adresse der Web-App (GitHub Pages) */
 export const PUBLIC_APP_URL = 'https://keller.schuelerunion-vorarlberg.at/';
 
+/** Name der heruntergeladenen Datei, mit der Version. Die Adresse selbst bleibt immer gleich. */
+export const APK_FILE_NAME =
+  typeof __APP_VERSION__ === 'string'
+    ? `Inventurprogramm-${__APP_VERSION__}.apk`
+    : 'Inventurprogramm.apk';
+
 /** Die Android-App wird beim Veröffentlichen mitgebaut und liegt neben der Web-App */
-export const APK_DOWNLOAD_URL = `${PUBLIC_APP_URL}Vereinskeller.apk`;
+export const APK_DOWNLOAD_URL = `${PUBLIC_APP_URL}Inventurprogramm.apk`;
 
 export const POCKETBASE_DEFAULT_URL = 'https://api.keller.schuelerunion-vorarlberg.at';
 
@@ -120,7 +127,7 @@ export function getPocketBaseClient(settings: AppSettings): PocketBase | null {
   }
 
   try {
-    const pb = new PocketBase(url);
+    const pb = new PocketBase(url, new KellerAuthStore());
     pb.autoCancellation(false);
     cachedClient = pb;
     cachedUrl = url;
@@ -356,7 +363,10 @@ export async function pushConfigToPocketBase(
     memberOverrides: settings.memberOverrides ?? {},
     projectLists: settings.projectLists || [],
     categories: settings.categories,
-    deletedCategoryIds,
+    // Frühere Löschungen mitnehmen. Eine neu angelegte Kategorie gilt nicht mehr als gelöscht.
+    deletedCategoryIds: [
+      ...new Set([...(settings.deletedCategoryIds || []), ...deletedCategoryIds]),
+    ].filter((id) => !settings.categories.some((c) => c.id === id)),
     commonEvents: settings.commonEvents,
     updatedAt: now,
   };

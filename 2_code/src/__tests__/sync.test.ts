@@ -70,7 +70,7 @@ vi.mock('pocketbase', () => {
       };
     }
   }
-  return { default: PocketBase };
+  return { BaseAuthStore: class {}, default: PocketBase };
 });
 
 const { pushToPocketBase, pullFromPocketBase, toPocketBaseId, combineIncrementalTxs } =

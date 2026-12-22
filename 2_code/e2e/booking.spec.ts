@@ -13,6 +13,11 @@ async function login(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Anmelden' }).click();
 }
 
+/** Das kleine Symbol neben dem Namen in der Kopfzeile */
+function syncState(page: Page, name: string) {
+  return page.getByRole('img', { name, exact: true });
+}
+
 function itemCard(page: Page, name: string) {
   return page
     .locator('div.rounded-lg', { has: page.getByText(name, { exact: true }) })
@@ -37,7 +42,7 @@ test('falsches Passwort zeigt einen Hinweis', async ({ page }) => {
 
 test('Mitglied meldet sich an, entnimmt und gibt ein Leihgerät zurück', async ({ page }) => {
   await login(page, MEMBER.email, MEMBER.password);
-  await expect(page.getByText('Anna Beispiel · synchronisiert')).toBeVisible();
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
 
   // Entnehmen: 2 Cola und 1 Kabeltrommel
   await itemCard(page, 'Cola').getByTitle('+1').click();
@@ -47,7 +52,7 @@ test('Mitglied meldet sich an, entnimmt und gibt ein Leihgerät zurück', async 
   await page.getByRole('button', { name: 'Entnahme jetzt buchen (2)' }).click();
 
   await expect(itemCard(page, 'Cola').getByText('18 Stück')).toBeVisible();
-  await expect(page.getByText('Anna Beispiel · synchronisiert')).toBeVisible({ timeout: 20_000 });
+  await expect(syncState(page, 'synchronisiert')).toBeVisible({ timeout: 20_000 });
 
   // Auf dem Server angekommen: Buchung mit Konto und neuer Bestand
   await expect
@@ -85,18 +90,18 @@ test('Mitglied meldet sich an, entnimmt und gibt ein Leihgerät zurück', async 
 
 test('ohne Empfang wird gebucht und später abgeglichen', async ({ page, context }) => {
   await login(page, MEMBER.email, MEMBER.password);
-  await expect(page.getByText('Anna Beispiel · synchronisiert')).toBeVisible();
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
   const before = (await serverRecords('keller_transactions', superToken())).length;
 
   await context.setOffline(true);
   await itemCard(page, 'Cola').getByTitle('+1').click();
   await page.getByPlaceholder('Dein Name').fill('Anna Beispiel');
   await page.getByRole('button', { name: 'Entnahme jetzt buchen (1)' }).click();
-  await expect(page.getByText('offline, 1 ausstehend')).toBeVisible();
+  await expect(syncState(page, 'offline, 1 ausstehend')).toBeVisible();
   expect((await serverRecords('keller_transactions', superToken())).length).toBe(before);
 
   await context.setOffline(false);
-  await expect(page.getByText('Anna Beispiel · synchronisiert')).toBeVisible({ timeout: 20_000 });
+  await expect(syncState(page, 'synchronisiert')).toBeVisible({ timeout: 20_000 });
   await expect
     .poll(async () => (await serverRecords('keller_transactions', superToken())).length)
     .toBe(before + 1);
@@ -117,7 +122,7 @@ test('Kellerliste reserviert: die zweite Liste lässt sich nicht ausbuchen und n
 }) => {
   page.on('dialog', (dialog) => void dialog.accept());
   await login(page, MEMBER.email, MEMBER.password);
-  await expect(page.getByText('Anna Beispiel · synchronisiert')).toBeVisible();
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
   await page.getByRole('button', { name: /^Kellerliste/ }).click();
 
   for (const name of ['Sommerfest', 'Klausur']) {
@@ -160,7 +165,7 @@ test('Reserviertes lässt sich einzeln nur für das Event der Kellerliste entneh
   page,
 }) => {
   await login(page, MEMBER.email, MEMBER.password);
-  await expect(page.getByText('Anna Beispiel · synchronisiert')).toBeVisible();
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
   await page.getByRole('button', { name: /^Kellerliste/ }).click();
   await page.getByPlaceholder(/^Neues Projekt/).fill('Vereinsabend');
   await page.getByRole('button', { name: 'Projekt anlegen' }).click();
@@ -189,4 +194,82 @@ test('Reserviertes lässt sich einzeln nur für das Event der Kellerliste entneh
   await page.getByText('Vereinsabend', { exact: true }).click();
   await expect(page.getByText('Ausgebucht', { exact: true }).last()).toBeVisible();
   await expect(page.getByText('1 Stück Beamer')).toHaveCount(0);
+});
+
+test('„Angemeldet bleiben“ entscheidet, ob die Anmeldung das Schließen des Browsers übersteht', async ({
+  page,
+  context,
+}) => {
+  const nav = (p: Page) => p.getByRole('navigation', { name: 'Bereiche' });
+  await page.goto('/');
+  await page.getByLabel('Angemeldet bleiben').uncheck();
+  await page.getByLabel('Benutzername').fill(MEMBER.email);
+  await page.getByLabel('Passwort', { exact: true }).fill(MEMBER.password);
+  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  // Neu laden geht, ein neuer Tab (wie nach dem Schließen) braucht eine neue Anmeldung
+  await page.reload();
+  await expect(nav(page)).toBeVisible();
+  await page.close();
+  const second = await context.newPage();
+  await second.goto('/');
+  await expect(second.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+
+  // Mit Haken (Voreinstellung) bleibt die Anmeldung
+  await login(second, MEMBER.email, MEMBER.password);
+  await expect(syncState(second, 'synchronisiert')).toBeVisible();
+  await second.close();
+  const third = await context.newPage();
+  await third.goto('/');
+  await expect(nav(third)).toBeVisible();
+});
+
+test('In einem niedrigen Fenster bleibt der Buchen-Knopf erreichbar', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 480 });
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  await itemCard(page, 'Cola').getByTitle('+1').click();
+  const book = page.getByRole('button', { name: 'Entnahme jetzt buchen (1)' });
+  await expect(book).toBeInViewport({ ratio: 1 });
+  // Auch bei offener Namensliste: Der Klick (ohne vorheriges Scrollen) trifft den Knopf
+  await page.getByPlaceholder('Dein Name').click();
+  await expect(book).toBeInViewport({ ratio: 1 });
+  const box = (await book.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  await page.mouse.up();
+  await expect(page.getByText(/erfolgreich gebucht/)).toBeVisible();
+});
+
+test('Texterkennung: Mengenfeld bleibt neben der rechten Spalte sichtbar', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  await page.getByRole('button', { name: 'Textblock einfügen' }).click();
+  await page.getByPlaceholder(/^Beispiel: Fürs Sommerfest/).fill('2 Cola');
+  const amount = (await page.getByLabel('Menge', { exact: true }).boundingBox())!;
+  const aside = (await page
+    .getByRole('complementary', { name: 'Buchung abschließen' })
+    .boundingBox())!;
+  expect(amount.x + amount.width).toBeLessThan(aside.x);
+});
+
+test('Eine ausgebuchte Kellerliste lässt sich nicht direkt noch einmal ausbuchen', async ({
+  page,
+}) => {
+  page.on('dialog', (dialog) => void dialog.accept());
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  await page.getByRole('button', { name: /^Kellerliste/ }).click();
+  await page.getByPlaceholder(/^Neues Projekt/).fill('Grillabend');
+  await page.getByRole('button', { name: 'Projekt anlegen' }).click();
+  await page.getByPlaceholder(/^Artikel suchen/).fill('Cola');
+  await page.getByPlaceholder('0', { exact: true }).fill('1');
+  const bookOut = page.getByRole('button', { name: /Ausbuchen/ });
+  await bookOut.click();
+  await expect(page.getByText(/wurde erfolgreich als Entnahme/)).toBeVisible();
+  await expect(bookOut).toHaveCount(0);
+  await page.getByRole('button', { name: 'Wieder planen' }).click();
+  await expect(bookOut).toBeVisible();
 });

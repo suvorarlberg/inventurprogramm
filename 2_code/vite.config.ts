@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { readFileSync } from 'node:fs';
 
-/** Versionsnummer aus package.json, wird in der App angezeigt */
+/** Versionsnummer aus package.json, gilt für Webseite und Android-App (README, „Version“) */
 const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as {

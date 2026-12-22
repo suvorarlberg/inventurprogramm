@@ -1,6 +1,6 @@
 {
-  "name": "Vereinskeller Inventur & Bestands-App",
-  "short_name": "Vereinskeller",
+  "name": "Inventurprogramm",
+  "short_name": "Inventurprogramm",
   "description": "Einfache Entnahme, Rückgabe, Befüllung und Inventur für den Vereinskeller – auch offline nutzbar.",
   "start_url": "./",
   "display": "standalone",

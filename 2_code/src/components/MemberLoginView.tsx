@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Eye, EyeOff, Smartphone } from 'lucide-react';
 import logo from '../assets/logo.svg';
 import { AppSettings, MemberAccount } from '../types';
 import { LOGIN_EXAMPLE, OWN_PASSWORD_MIN_LENGTH, signIn } from '../utils/auth';
 import { Copyright } from './ui/Copyright';
-import { APK_DOWNLOAD_URL } from '../utils/pocketbaseSync';
+import { APK_DOWNLOAD_URL, APK_FILE_NAME } from '../utils/pocketbaseSync';
 import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
 import { PasswordChangeForm } from './PasswordChangeForm';
@@ -26,6 +27,9 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [needsCode, setNeedsCode] = useState(false);
   const [codeInput, setCodeInput] = useState('');
+  // In der Android-App bleibt man immer angemeldet, im Browser entscheidet der Haken
+  const isAndroidApp = Capacitor.isNativePlatform();
+  const [remember, setRemember] = useState(true);
 
   const isInsideNativeApk =
     window.location.protocol === 'capacitor:' || window.location.hostname === 'localhost';
@@ -44,6 +48,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
         usernameInput,
         password,
         needsCode ? codeInput : undefined,
+        isAndroidApp || remember,
       );
       if (result.account) {
         onLoginSuccess(result.account);
@@ -140,6 +145,17 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
                 <CodeInput id="login-code" value={codeInput} onChange={setCodeInput} />
               </div>
             )}
+            {!isAndroidApp && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="h-5 w-5 accent-accent-500"
+                />
+                Angemeldet bleiben
+              </label>
+            )}
             <Button type="submit" variant="primary" fullWidth isLoading={isVerifying}>
               Anmelden
             </Button>
@@ -170,7 +186,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
             {!isInsideNativeApk && settings.memberPermissions?.canDownloadApp && (
               <a
                 href={APK_DOWNLOAD_URL}
-                download="Vereinskeller.apk"
+                download={APK_FILE_NAME}
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 hover:bg-raised hover:text-fg"
               >
                 <Smartphone className="h-4 w-4" aria-hidden="true" />

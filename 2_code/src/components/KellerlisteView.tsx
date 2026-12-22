@@ -16,6 +16,7 @@ import {
   User,
   Calendar,
   Clock,
+  RotateCcw,
 } from 'lucide-react';
 import {
   AppSettings,
@@ -223,7 +224,8 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
   }
 
   function handleConvertListToWithdrawal(proj: KellerlisteProject) {
-    if (proj.items.length === 0) return;
+    // Schon ausgebucht: ein zweites Mal geht erst, wenn die Liste wieder auf „geplant“ steht
+    if (proj.items.length === 0 || proj.status === 'booked') return;
 
     // Reserviert, ausgebucht oder zu wenig da: Dann wird nichts gebucht, und der Grund steht da
     const blocked = findShortages(proj, items, projectLists, transactions);
@@ -268,6 +270,24 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
     showBanner(
       `Kellerliste „${proj.name}“ wurde erfolgreich als Entnahme auf deinen Namen (${currentUserName}) ausgebucht!`,
     );
+  }
+
+  /** Eine ausgebuchte Liste wieder planen, z. B. nachdem die Entnahme rückgängig gemacht wurde */
+  function handleReplanProject(proj: KellerlisteProject) {
+    if (
+      !window.confirm(
+        `Die Kellerliste „${proj.name}“ wurde schon ausgebucht. Soll sie wieder als geplant gelten? Dann reserviert sie ihre Artikel neu und lässt sich noch einmal ausbuchen.`,
+      )
+    ) {
+      return;
+    }
+    const updatedProject: KellerlisteProject = {
+      ...proj,
+      status: 'planned',
+      updatedAt: new Date().toISOString(),
+    };
+    onUpdateProjectLists(projectLists.map((p) => (p.id === proj.id ? updatedProject : p)));
+    showBanner(`Kellerliste „${proj.name}“ ist wieder geplant.`);
   }
 
   const filteredItems = useMemo(() => {
@@ -486,15 +506,27 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleConvertListToWithdrawal(activeProject)}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-no hover:bg-no/90 text-on-accent text-xs font-bold cursor-pointer"
-                      title="Wenn das Projekt stattfindet, kannst du alle Positionen dieser Liste hiermit direkt aus dem Keller ausbuchen"
-                    >
-                      <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-                      <span>Jetzt aus Keller entnehmen (Ausbuchen)</span>
-                    </button>
+                    {activeProject.status === 'booked' ? (
+                      <button
+                        type="button"
+                        onClick={() => handleReplanProject(activeProject)}
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-raised text-xs font-semibold text-fg border border-control cursor-pointer"
+                        title="Zum Beispiel, wenn die Entnahme im Logbuch rückgängig gemacht wurde"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Wieder planen</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleConvertListToWithdrawal(activeProject)}
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-no hover:bg-no/90 text-on-accent text-xs font-bold cursor-pointer"
+                        title="Wenn das Projekt stattfindet, kannst du alle Positionen dieser Liste hiermit direkt aus dem Keller ausbuchen"
+                      >
+                        <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                        <span>Jetzt aus Keller entnehmen (Ausbuchen)</span>
+                      </button>
+                    )}
                   </>
                 )}
 

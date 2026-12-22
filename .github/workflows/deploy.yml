@@ -31,6 +31,9 @@ jobs:
           cache: "npm"
           cache-dependency-path: 2_code/package-lock.json
 
+      - name: Version lesen
+        run: echo "KELLER_APP_VERSION=$(node -p "require('./2_code/package.json').version")" >> "$GITHUB_ENV"
+
       - name: Setup Java 21 for Android APK Build
         uses: actions/setup-java@v4
         with:
@@ -53,7 +56,7 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Build Android APK (Vereinskeller.apk)
+      - name: Build Android APK (Inventurprogramm.apk)
         working-directory: 2_code/android
         env:
           KELLER_KEYSTORE_BASE64: ${{ secrets.KELLER_KEYSTORE_BASE64 }}
@@ -69,13 +72,15 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
           rm -f "$KELLER_KEYSTORE_PATH"
-          cp app/build/outputs/apk/release/app-release.apk ../dist/Vereinskeller.apk
+          cp app/build/outputs/apk/release/app-release.apk ../dist/Inventurprogramm.apk
+          # Alte Adresse, damit frühere Links weiter funktionieren
+          cp ../dist/Inventurprogramm.apk ../dist/Vereinskeller.apk
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Vereinskeller-Android-APK
-          path: 2_code/dist/Vereinskeller.apk
+          name: Inventurprogramm-${{ env.KELLER_APP_VERSION }}
+          path: 2_code/dist/Inventurprogramm.apk
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

@@ -30,9 +30,17 @@ export interface BookingParams {
 
 /** Entfernt Platzhalter und frühere Beispiel-Artikel */
 export function cleanItems(items: InventoryItem[]): InventoryItem[] {
-  return items.filter(
-    (i) =>
-      i && typeof i.id === 'string' && !i.id.startsWith('__') && !LEGACY_DEMO_ITEM_IDS.has(i.id),
+  return (
+    items
+      .filter(
+        (i) =>
+          i &&
+          typeof i.id === 'string' &&
+          !i.id.startsWith('__') &&
+          !LEGACY_DEMO_ITEM_IDS.has(i.id),
+      )
+      // Alten Artikeln fehlen die Suchbegriffe. Ohne sie stürzen Texterkennung und Suche ab.
+      .map((i) => (Array.isArray(i.aliases) ? i : { ...i, aliases: [] }))
   );
 }
 

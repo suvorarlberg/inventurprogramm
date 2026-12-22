@@ -1,6 +1,6 @@
 {
   "appId": "de.vereinskeller.inventur",
-  "appName": "Vereinskeller",
+  "appName": "Inventurprogramm",
   "webDir": "dist",
   "server": {
     "url": "https://keller.schuelerunion-vorarlberg.at/",

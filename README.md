@@ -41,8 +41,25 @@ npm run lint       # Code automatisch auf typische Fehler prüfen (ESLint)
 ## Veröffentlichen
 
 Jeder Push nach `main` baut über GitHub Actions (`.github/workflows/deploy.yml`) die Web-App und
-die Android-App (`Vereinskeller.apk`) und stellt beides auf GitHub Pages. Den Ordner `dist` baut
+die Android-App (`Inventurprogramm.apk`) und stellt beides auf GitHub Pages. Den Ordner `dist` baut
 GitHub selbst, er gehört nicht ins Repository.
+
+## Version
+
+Webseite und Android-App haben dieselbe Version. Sie steht nur in `2_code/package.json` und wird vor
+jedem Push nach `main` erhöht (`npm version 2.2.1 --no-git-tag-version` im Ordner `2_code`):
+
+- dritte Stelle: kleines Update (Fehler behoben, Texte, Aussehen)
+- zweite Stelle: größeres Update (neue Funktion), die dritte geht auf 0
+- erste Stelle: ganz großer Umbau, die beiden anderen gehen auf 0
+
+Aus der App heruntergeladen heißt die Android-Datei z. B. `Inventurprogramm-2.2.0.apk`. Die Adresse
+`/Inventurprogramm.apk` bleibt gleich, die alte Adresse `/Vereinskeller.apk` funktioniert weiter. Neue
+Versionen lassen sich über die alte installieren, solange der Android-Schlüssel und die Paket-ID
+`de.vereinskeller.inventur` gleich bleiben. Android braucht dazu außerdem einen steigenden
+`versionCode`, den zählt GitHub bei jedem Lauf selbst hoch.
+
+## Server-Änderungen
 
 Änderungen am Server (Ordner `server/`) gehen nicht automatisch online. Sie werden von Hand auf dem
 Server eingespielt, siehe `server/README.md`.

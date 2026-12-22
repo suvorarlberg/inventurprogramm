@@ -81,9 +81,11 @@ export const BookingTextInput: React.FC<{ s: OpenBookingViewState }> = ({ s }) =
                   entry.matchedItem ? 'bg-page border-line' : 'bg-warn/10 border-warn'
                 }`}
               >
-                <div className="space-y-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted italic">„{entry.rawSegment}“</span>
+                    <span className="min-w-0 text-xs text-muted italic wrap-anywhere">
+                      „{entry.rawSegment}“
+                    </span>
                   </div>
                   {/* Manuelle Artikel-Zuordnung per Dropdown möglich */}
                   <div className="flex items-center gap-2">
@@ -106,7 +108,8 @@ export const BookingTextInput: React.FC<{ s: OpenBookingViewState }> = ({ s }) =
                           ),
                         );
                       }}
-                      className="bg-panel border border-control rounded-lg px-2.5 py-1 text-xs sm:text-sm font-medium text-fg"
+                      aria-label="Artikel zuordnen"
+                      className="w-full min-w-0 bg-panel border border-control rounded-lg px-2.5 py-1 text-xs sm:text-sm font-medium text-fg"
                     >
                       <option value="">-- Artikel manuell wählen --</option>
                       {items.map((it) => (
@@ -119,9 +122,10 @@ export const BookingTextInput: React.FC<{ s: OpenBookingViewState }> = ({ s }) =
                 </div>
 
                 {entry.matchedItem && (
-                  <div className="flex items-center gap-2 self-end sm:self-center">
+                  <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
                     <input
                       type="number"
+                      aria-label="Menge"
                       min="0"
                       max={
                         mode === 'withdraw' || mode === 'return'

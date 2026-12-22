@@ -3,9 +3,15 @@ import type { CategoryInfo, UnitProfile } from '../types';
 /** Alte Standardwerte der Kategorie „Küche, Gewürze & Zutaten“ (bis Dezember 2026) */
 const OLD_KITCHEN_LABEL = 'Küche, Gewürze & Zutaten';
 
+/** Gleicher Name, ohne Rücksicht auf Groß- und Kleinschreibung und Leerzeichen am Rand */
+export function sameLabel(a: string, b: string): boolean {
+  return a.trim().toLocaleLowerCase('de') === b.trim().toLocaleLowerCase('de');
+}
+
 /**
  * Bringt gespeicherte Kategorien auf den aktuellen Stand. Bisher nur: „Küche, Gewürze & Zutaten“
- * heißt jetzt „Lebensmittel“ und zählt in Stück. Wurde die Kategorie schon umbenannt, bleibt sie.
+ * heißt jetzt „Lebensmittel“ und zählt in Stück. Wurde die Kategorie schon umbenannt, bleibt sie,
+ * ebenso, wenn es schon eine eigene Kategorie „Lebensmittel“ gibt (sonst stünde der Name doppelt da).
  * Eine alte Getränke-Kategorie ohne Einheiten-Vorgabe wird zur Flaschen/Liter-Kategorie.
  */
 export function upgradeCategories(categories: CategoryInfo[]): {
@@ -13,8 +19,11 @@ export function upgradeCategories(categories: CategoryInfo[]): {
   changed: boolean;
 } {
   let changed = false;
+  const hasOwnFood = categories.some(
+    (cat) => cat.id !== 'spices_kitchen' && sameLabel(cat.label, 'Lebensmittel'),
+  );
   const next = categories.map((cat) => {
-    if (cat.id === 'spices_kitchen' && cat.label === OLD_KITCHEN_LABEL) {
+    if (cat.id === 'spices_kitchen' && cat.label === OLD_KITCHEN_LABEL && !hasOwnFood) {
       changed = true;
       return {
         ...cat,

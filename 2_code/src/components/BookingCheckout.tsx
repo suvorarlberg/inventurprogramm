@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Calendar, Check, ChevronLeft, ChevronRight, Trash2, User, X } from 'lucide-react';
 import { formatEnteredAmount, formatStockDisplay } from '../utils/units';
 import { shortageReasons } from '../logic/reservations';
@@ -40,10 +40,24 @@ export const BookingCheckout: React.FC<{
     ...new Set(reservationConflicts.flatMap((c) => c.reservedBy.map((r) => r.name))),
   ];
 
+  // Neuer Hinweis auf eine Reservierung: in einem niedrigen Fenster sonst leicht zu übersehen
+  const conflictRef = useRef<HTMLDivElement>(null);
+  const hasConflict = reservationConflicts.length > 0;
+  useEffect(() => {
+    if (hasConflict) conflictRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [hasConflict]);
+
   const title = { withdraw: 'Entnahme', return: 'Rückgabe', restock: 'Befüllen' }[mode];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div
+      className="flex flex-col gap-4"
+      onMouseDown={(e) => {
+        // Das Namensfeld behält beim Klick auf einen Knopf den Fokus. Sonst klappt die Namensliste
+        // während des Klicks zu, der Knopf rutscht weg und der Klick geht verloren.
+        if ((e.target as Element).closest('button')) e.preventDefault();
+      }}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           {onBack && (
@@ -125,7 +139,7 @@ export const BookingCheckout: React.FC<{
         </ul>
       )}
 
-      <div className="relative">
+      <div>
         <label htmlFor="booking-person" className="block text-xs font-semibold text-muted mb-1">
           Name{mode === 'withdraw' ? ' *' : ''}
         </label>
@@ -160,7 +174,8 @@ export const BookingCheckout: React.FC<{
           />
         </div>
         {showMemberDropdown && filteredMemberSuggestions.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-lg bg-panel border border-control z-50 divide-y divide-line">
+          // Im Fluss statt darüber, damit die Liste keine Felder und Knöpfe verdeckt
+          <div className="mt-1 max-h-48 overflow-y-auto rounded-lg bg-panel border border-control divide-y divide-line">
             {filteredMemberSuggestions.map((member) => {
               const isSelected = member.toLowerCase() === personName.trim().toLowerCase();
               return (
@@ -216,7 +231,11 @@ export const BookingCheckout: React.FC<{
       </div>
 
       {reservationConflicts.length > 0 && (
-        <div role="alert" className="flex flex-col gap-3 rounded-lg border border-no p-3 text-sm">
+        <div
+          ref={conflictRef}
+          role="alert"
+          className="scroll-mb-24 flex flex-col gap-3 rounded-lg border border-no p-3 text-sm"
+        >
           {reservationConflicts.map((conflict) => (
             <div key={conflict.item.id}>
               <strong className="text-fg">{conflict.item.name}</strong>
@@ -246,16 +265,26 @@ export const BookingCheckout: React.FC<{
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={handleConfirmCartBooking}
-        disabled={cartEntries.length === 0}
-        className={`w-full min-h-12 flex items-center justify-center gap-2 rounded-lg font-bold text-base cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${modeConfig.buttonClass}`}
+      {/* Der Knopf bleibt immer sichtbar, auch wenn der Rest nicht ins Fenster passt */}
+      <div
+        className={`sticky bottom-0 z-10 border-t border-line pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] ${
+          onBack ? '-mx-3 bg-page px-3 sm:-mx-6 sm:px-6' : '-mx-5 bg-panel px-5'
+        }`}
       >
-        <Check className="w-5 h-5" aria-hidden="true" />
-        {modeConfig.actionText}
-        {cartEntries.length > 0 ? ` (${cartEntries.length})` : ''}
-      </button>
+        <button
+          type="button"
+          onClick={() => {
+            setShowMemberDropdown(false);
+            handleConfirmCartBooking();
+          }}
+          disabled={cartEntries.length === 0}
+          className={`w-full min-h-12 flex items-center justify-center gap-2 rounded-lg font-bold text-base cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${modeConfig.buttonClass}`}
+        >
+          <Check className="w-5 h-5" aria-hidden="true" />
+          {modeConfig.actionText}
+          {cartEntries.length > 0 ? ` (${cartEntries.length})` : ''}
+        </button>
+      </div>
     </div>
   );
 };

@@ -63,10 +63,19 @@ export const App: React.FC = () => {
   useEffect(() => saveToStorage(STORAGE_KEYS.SETTINGS, settings), [settings]);
   useEffect(() => saveToStorage(STORAGE_KEYS.ACTIVE_TAB, activeTab), [activeTab]);
 
-  function handleUpdateSettings(newSettings: AppSettings, deletedCatId?: string) {
+  function handleUpdateSettings(changed: AppSettings, deletedCatId?: string) {
+    const newSettings: AppSettings = {
+      ...changed,
+      deletedCategoryIds: [
+        ...new Set([
+          ...(settings.deletedCategoryIds || []),
+          ...(deletedCatId ? [deletedCatId] : []),
+        ]),
+      ].filter((id) => !changed.categories.some((c) => c.id === id)),
+    };
     setSettings(newSettings);
     if (newSettings.pocketbaseUrl && navigator.onLine) {
-      pushConfigToPocketBase(newSettings, deletedCatId ? [deletedCatId] : [])
+      pushConfigToPocketBase(newSettings)
         .then(() => syncWithCloud(items, transactions, newSettings))
         .catch(() => {});
     }
