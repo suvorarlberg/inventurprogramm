@@ -10,7 +10,8 @@ import {
   STORAGE_KEYS,
 } from './state/storage';
 import { allowedTabs } from './logic/permissions';
-import { isWithdrawalOpen } from './logic/inventory';
+import { BookingParams, isWithdrawalOpen } from './logic/inventory';
+import { consumeReservations } from './logic/reservations';
 import { useInventory } from './hooks/useInventory';
 import { useCloudSync } from './hooks/useCloudSync';
 import { useSession } from './hooks/useSession';
@@ -78,6 +79,21 @@ export const App: React.FC = () => {
     if (nextSettings.pocketbaseUrl && navigator.onLine) {
       pushConfigToPocketBase(nextSettings, [], ['projectLists']).catch(() => {});
     }
+  }
+
+  // Einzeln entnommen: Was für das Event reserviert war, ist damit von der Kellerliste erledigt
+  function handleExecuteBooking(params: BookingParams) {
+    inventory.executeBooking(params);
+    if (params.mode !== 'withdraw') return;
+    const lists = settings.projectLists || [];
+    const nextLists = consumeReservations(
+      lists,
+      params.entries,
+      params.eventName,
+      items,
+      new Date().toISOString(),
+    );
+    if (nextLists !== lists) handleUpdateProjectLists(nextLists);
   }
 
   function handleBulkImportItems(
@@ -188,7 +204,7 @@ export const App: React.FC = () => {
             userPermissions={currentPermissions}
             selectedReturnTxId={selectedReturnTxId}
             onClearSelectedReturnTx={() => setSelectedReturnTxId(null)}
-            onExecuteBooking={inventory.executeBooking}
+            onExecuteBooking={handleExecuteBooking}
             onUpdateItemExpiry={inventory.updateItemExpiry}
             onUpdateItemLocation={inventory.updateItemLocation}
             onBulkUpdateItemLocations={inventory.bulkUpdateItemLocations}

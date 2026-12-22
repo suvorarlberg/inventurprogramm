@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { findShortages, shortageReasons, updateReservation } from '../logic/reservations';
+import {
+  consumeReservations,
+  findReservationConflicts,
+  findShortages,
+  shortageReasons,
+  updateReservation,
+} from '../logic/reservations';
 import { applyBooking } from '../logic/inventory';
 import type { InventoryItem, KellerlisteProject } from '../types';
 
@@ -133,5 +139,55 @@ describe('Reservierungen durch Kellerlisten', () => {
   it('nennt den Bestand, wenn sonst nichts der Grund ist', () => {
     const lists = put(empty, 'Klausur', toaster, 2, '03');
     expect(shortageReasons(shortagesOf(lists, 'Klausur')[0])).toEqual(['Nur 1 Stück im Keller']);
+  });
+});
+
+describe('Reserviertes im Reiter „Buchen“ einzeln entnehmen', () => {
+  const take = (itemId: string, amount: number, unit: string) => [{ itemId, amount, unit }];
+
+  it('geht nur mit dem Event der Kellerliste', () => {
+    const lists = put(empty, 'Sommerfest', toaster, 1, '03');
+    const entries = take('toaster', 1, 'Stück');
+    expect(findReservationConflicts(entries, ' sommerfest ', all, lists)).toEqual([]);
+    for (const event of [undefined, '', 'Klausur']) {
+      const [conflict] = findReservationConflicts(entries, event, all, lists);
+      expect(shortageReasons(conflict)).toEqual(['1 Stück reserviert für „Sommerfest“ (Anna)']);
+    }
+  });
+
+  it('was nicht reserviert ist, bleibt für alle frei', () => {
+    const lists = put(empty, 'Sommerfest', cola, 6, '03');
+    expect(findReservationConflicts(take('cola', 4, 'Kiste'), '', all, lists)).toEqual([]);
+    expect(findReservationConflicts(take('cola', 25, 'Flasche'), '', all, lists)).toHaveLength(1);
+  });
+
+  it('eine Liste, die selbst noch wartet, darf die frühere nicht übergehen', () => {
+    let lists = put(empty, 'Sommerfest', toaster, 1, '03');
+    lists = put(lists, 'Klausur', toaster, 1, '04');
+    const entries = take('toaster', 1, 'Stück');
+    expect(findReservationConflicts(entries, 'Klausur', all, lists)).toHaveLength(1);
+    expect(findReservationConflicts(entries, 'Sommerfest', all, lists)).toEqual([]);
+  });
+
+  it('zieht das Entnommene von der Liste ab, der Rest bleibt reserviert', () => {
+    let lists = put(empty, 'Sommerfest', cola, 5, '03');
+    lists = put(lists, 'Sommerfest', toaster, 1, '03');
+    lists = put(lists, 'Klausur', cola, 5, '04');
+    lists = put(lists, 'Sommerfest', cola, 8, '05');
+    lists = consumeReservations(lists, take('cola', 12, 'Flasche'), 'Sommerfest', all, '06');
+    const stock = [toaster, { ...cola, quantity: 8 }];
+    const line = lists[0].items.find((l) => l.itemId === 'cola');
+    expect(line).toMatchObject({ amount: 6, unit: 'Kiste' });
+    // Die andere Liste behält ihre 5 Kisten
+    expect(shortagesOf(lists, 'Klausur', stock)).toEqual([]);
+    expect(shortagesOf(lists, 'Sommerfest', stock)[0]).toMatchObject({ needed: 6, available: 3 });
+  });
+
+  it('ist alles einzeln entnommen, gilt die Liste als ausgebucht', () => {
+    const lists = put(empty, 'Sommerfest', toaster, 1, '03');
+    const entries = take('toaster', 1, 'Stück');
+    const next = consumeReservations(lists, entries, 'Sommerfest', all, '05');
+    expect(next[0]).toMatchObject({ status: 'booked', items: [] });
+    expect(consumeReservations(lists, entries, 'Klausur', all, '05')).toBe(lists);
   });
 });

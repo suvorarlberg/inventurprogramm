@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, Check, ChevronLeft, ChevronRight, Trash2, User, X } from 'lucide-react';
-import { formatEnteredAmount } from '../utils/units';
+import { formatEnteredAmount, formatStockDisplay } from '../utils/units';
+import { shortageReasons } from '../logic/reservations';
 import { litersOfItem, formatLiters } from '../logic/stock';
 import type { OpenBookingViewState } from './OpenBookingView.state';
 
@@ -25,6 +26,7 @@ export const BookingCheckout: React.FC<{
     nameErrorMessage,
     personInputRef,
     personName,
+    reservationConflicts,
     setCart,
     setEventName,
     setNameError,
@@ -33,6 +35,10 @@ export const BookingCheckout: React.FC<{
     setShowMemberDropdown,
     showMemberDropdown,
   } = s;
+
+  const reservedEvents = [
+    ...new Set(reservationConflicts.flatMap((c) => c.reservedBy.map((r) => r.name))),
+  ];
 
   const title = { withdraw: 'Entnahme', return: 'Rückgabe', restock: 'Befüllen' }[mode];
 
@@ -208,6 +214,37 @@ export const BookingCheckout: React.FC<{
           />
         </div>
       </div>
+
+      {reservationConflicts.length > 0 && (
+        <div role="alert" className="flex flex-col gap-3 rounded-lg border border-no p-3 text-sm">
+          {reservationConflicts.map((conflict) => (
+            <div key={conflict.item.id}>
+              <strong className="text-fg">{conflict.item.name}</strong>
+              {shortageReasons(conflict).map((reason, index) => (
+                <p key={index} className="text-no">
+                  {reason}
+                </p>
+              ))}
+              {conflict.available > 0 && (
+                <p className="text-muted">
+                  Noch frei: {formatStockDisplay(conflict.item, conflict.available).primaryText}
+                </p>
+              )}
+            </div>
+          ))}
+          <p className="text-muted">Reserviertes kannst du nur für das genannte Event entnehmen:</p>
+          {reservedEvents.map((name) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => setEventName(name)}
+              className="min-h-11 rounded-lg border border-control px-3 text-left font-semibold text-fg hover:bg-raised cursor-pointer wrap-anywhere"
+            >
+              Für „{name}“ entnehmen
+            </button>
+          ))}
+        </div>
+      )}
 
       <button
         type="button"

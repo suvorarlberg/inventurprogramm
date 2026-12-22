@@ -1,5 +1,6 @@
 import { rankItems, scoreItem } from '../logic/search';
 import React, { useState, useMemo, useEffect } from 'react';
+import { findReservationConflicts } from '../logic/reservations';
 import {
   AppSettings,
   BookingMode,
@@ -538,8 +539,26 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
 
   const cartEntries = useMemo(() => Object.values(cart).filter((c) => c.amount > 0), [cart]);
 
+  /** Ausgewählte Artikel, die für ein anderes Event als das eingetragene reserviert sind */
+  const reservationConflicts = useMemo(
+    () =>
+      mode === 'withdraw'
+        ? findReservationConflicts(cartEntries, eventName, items, settings.projectLists || [])
+        : [],
+    [mode, cartEntries, eventName, items, settings.projectLists],
+  );
+
   function handleConfirmCartBooking() {
     if (cartEntries.length === 0) return;
+
+    if (reservationConflicts.length > 0) {
+      showWarningBanner(
+        `Nicht gebucht. Für ein anderes Event reserviert: ${reservationConflicts
+          .map((c) => c.item.name)
+          .join(', ')}`,
+      );
+      return;
+    }
 
     const trimmedName = personName.trim();
 
@@ -694,6 +713,7 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     onSaveItems,
     isAdmin,
     canCreateItems,
+    reservationConflicts,
     checkoutOpen,
     setCheckoutOpen,
     searchFocused,

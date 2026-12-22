@@ -150,3 +150,38 @@ test('Kellerliste reserviert: die zweite Liste lässt sich nicht ausbuchen und n
   const items = await serverRecords('keller_items', superToken());
   expect(items.find((i) => i.name === 'Sandwichtoaster')?.quantity).toBe(0);
 });
+
+test('Reserviertes lässt sich einzeln nur für das Event der Kellerliste entnehmen', async ({
+  page,
+}) => {
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(page.getByText('Anna Beispiel · synchronisiert')).toBeVisible();
+  await page.getByRole('button', { name: /^Kellerliste/ }).click();
+  await page.getByPlaceholder(/^Neues Projekt/).fill('Vereinsabend');
+  await page.getByRole('button', { name: 'Projekt anlegen' }).click();
+  await expect(page.getByRole('heading', { name: 'Projekt: Vereinsabend' })).toBeVisible();
+  await page.getByPlaceholder(/^Artikel suchen/).fill('Beamer');
+  await page.getByPlaceholder('0', { exact: true }).fill('1');
+  await expect(page.getByText('1 Stück Beamer')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Buchen', exact: true }).click();
+  await itemCard(page, 'Beamer').getByTitle('+1').click();
+  await page.getByPlaceholder('Dein Name').fill('Anna Beispiel');
+  await page.getByLabel('Zweck / Event').fill('Klausur');
+  await page.getByRole('button', { name: 'Entnahme jetzt buchen (1)' }).click();
+  await expect(page.getByText(/^Nicht gebucht/)).toBeVisible();
+  await expect(
+    page.getByText('1 Stück reserviert für „Vereinsabend“ (Anna Beispiel)'),
+  ).toBeVisible();
+  await expect(itemCard(page, 'Beamer').getByText('1 Stück')).toBeVisible();
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/3.png` });
+
+  // Mit dem richtigen Event geht es, und auf der Kellerliste ist es erledigt
+  await page.getByRole('button', { name: 'Für „Vereinsabend“ entnehmen' }).click();
+  await page.getByRole('button', { name: 'Entnahme jetzt buchen (1)' }).click();
+  await expect(itemCard(page, 'Beamer').getByText('0 Stück')).toBeVisible();
+  await page.getByRole('button', { name: /^Kellerliste/ }).click();
+  await page.getByText('Vereinsabend', { exact: true }).click();
+  await expect(page.getByText('Ausgebucht', { exact: true }).last()).toBeVisible();
+  await expect(page.getByText('1 Stück Beamer')).toHaveCount(0);
+});
