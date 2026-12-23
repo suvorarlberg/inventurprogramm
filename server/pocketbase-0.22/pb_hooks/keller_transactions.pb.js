@@ -27,6 +27,7 @@ onRecordBeforeUpdateRequest((e) => {
     rights.parsePayload(e.record.getString("payload")),
   );
   if (error) throw new ForbiddenError(error);
+  rights.keepColumns(e.record, old, rights.FIXED_TX_COLUMNS);
 }, "keller_transactions");
 
 onRecordBeforeDeleteRequest((e) => {

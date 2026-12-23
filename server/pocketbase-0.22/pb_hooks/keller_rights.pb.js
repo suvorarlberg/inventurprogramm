@@ -24,7 +24,12 @@ onRecordBeforeCreateRequest((e) => {
     } catch (_) {
       config = null;
     }
-    if (rights.memberMayCreateItems(config, auth.id, e.record.id)) return;
+    if (rights.memberMayCreateItems(config, auth.id, e.record.id)) {
+      if (rights.isReservedItem(e.record.getString("name"), e.record.getString("category"))) {
+        throw new ForbiddenError("Dieser Name ist für die Einstellungen reserviert.");
+      }
+      return;
+    }
   }
   throw new ForbiddenError("Neue Artikel dürfen nur Admins und Mitglieder mit diesem Recht anlegen.");
 }, "keller_items");
@@ -51,4 +56,5 @@ onRecordBeforeUpdateRequest((e) => {
     rights.parsePayload(e.record.getString("payload")),
   );
   if (error) throw new ForbiddenError(error);
+  rights.keepColumns(e.record, old, rights.FIXED_ITEM_COLUMNS);
 }, "keller_items");

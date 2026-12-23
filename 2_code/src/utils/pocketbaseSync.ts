@@ -248,11 +248,8 @@ export async function pullFromPocketBase(
 
   for (const row of itemsRes) {
     const payload = parseJsonPayload<Record<string, unknown>>(row.payload);
-    const isConfigRow =
-      row.id === CONFIG_ROW_ID ||
-      row.id === configPbId ||
-      row.name === CONFIG_ROW_ID ||
-      (row.category === '__system__' && row.name === '__keller_config__');
+    // Nur die feste ID zählt. Name und Kategorie könnte auch ein anderer Datensatz tragen.
+    const isConfigRow = row.id === configPbId;
 
     if (isConfigRow && payload) {
       config = payload as unknown as CloudConfigPayload;

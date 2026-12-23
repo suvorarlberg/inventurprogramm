@@ -11,6 +11,7 @@ const rights = require('../../../server/pb_hooks/keller_rights.js') as {
   memberMayCreateItems: (config: unknown, userId: string, recordId: string) => boolean;
   checkMemberTransactionUpdate: (before: unknown, after: unknown) => string | null;
   parsePayload: (raw: string) => unknown;
+  isReservedItem: (name: unknown, category: unknown) => boolean;
 };
 
 const tisch = { id: 'tisch', name: 'Biertisch', quantity: 4, unit: 'Stück', minStock: 1 };
@@ -34,6 +35,12 @@ describe('Rechte auf dem Server', () => {
   it('Mitglieder dürfen Name, Einheit oder Mindestbestand nicht ändern', () => {
     expect(rights.checkMemberUpdate('abc', tisch, { ...tisch, name: 'Tisch' })).toMatch(/Admins/);
     expect(rights.checkMemberUpdate('abc', tisch, { ...tisch, minStock: 0 })).toMatch(/Admins/);
+  });
+
+  it('Namen und Kategorie der Einstellungen sind reserviert', () => {
+    expect(rights.isReservedItem('__keller_config__', '')).toBe(true);
+    expect(rights.isReservedItem('Bier', '__system__')).toBe(true);
+    expect(rights.isReservedItem('Bier', 'drinks_food')).toBe(false);
   });
 
   it('Reihenfolge der Felder und fehlende Werte machen keinen Unterschied', () => {
