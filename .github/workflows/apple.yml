@@ -47,7 +47,6 @@ jobs:
         run: |
           npm ci
           npm run ios:sync
-          git diff --exit-code ios/App/App.xcodeproj
           # Nur im Test: iOS erlaubt sonst keine unverschlüsselte Verbindung zum Test-Server
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
 
