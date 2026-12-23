@@ -46,6 +46,9 @@ export interface OpenBookingViewProps {
   onUpdateItemSpiceLevel?: (itemId: string, level: SpiceFillLevel) => void;
   scannedLocationCode?: string | null;
   onClearScannedLocationCode?: () => void;
+  /** Scanner gleich öffnen („QR scannen“ am Symbol der Apple-App) */
+  scannerRequested?: boolean;
+  onScannerRequestDone?: () => void;
 }
 
 /** Zustand und Aktionen von OpenBookingView. Die Teilansichten bekommen alles über das Ergebnis. */
@@ -69,6 +72,8 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     onUpdateItemSpiceLevel,
     scannedLocationCode,
     onClearScannedLocationCode,
+    scannerRequested,
+    onScannerRequestDone,
   } = props;
   const canCreateItems =
     Boolean(onSaveItems) && (isAdmin || Boolean(userPermissions?.canCreateItems));
@@ -99,6 +104,13 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
   const [subItemsManagingParent, setSubItemsManagingParent] = useState<InventoryItem | null>(null);
   const [expandedBoxIds, setExpandedBoxIds] = useState<Record<string, boolean>>({});
   const [globalScannerOpen, setGlobalScannerOpen] = useState(false);
+  useEffect(() => {
+    if (!scannerRequested) return;
+    setGlobalScannerOpen(true);
+    onScannerRequestDone?.();
+    // Nur auf den Wunsch reagieren, nicht auf eine neue Funktion bei jedem Zeichnen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scannerRequested]);
   const [activeLocationSpot, setActiveLocationSpot] = useState<StorageLocationSpot | null>(null);
 
   useEffect(() => {

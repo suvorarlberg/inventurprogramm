@@ -67,7 +67,7 @@ jobs:
         working-directory: 2_code/ios/App
         run: |
           xcodebuild build-for-testing -project App.xcodeproj -scheme App \
-            -destination "id=$SIM" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+            -destination "id=$SIM" -derivedDataPath build CODE_SIGN_IDENTITY=- -quiet
 
       - name: Ausprobieren, auch ohne Server
         working-directory: 2_code/ios/App
@@ -88,6 +88,9 @@ jobs:
           sleep 3
           probe testWiederVerbunden
           probe testScannerOhneKamera
+          probe testErinnerungenEinschalten
+          probe testScannerVomAppSymbol
+          probe testWidgetAussehen
           exit $FAILED
 
       - name: Sind beide Buchungen auf dem Test-Server?
@@ -103,6 +106,13 @@ jobs:
             const cola = items.items.find((i) => i.name === "Cola").quantity;
             console.log("Cola:", cola);
             if (cola !== 18) process.exit(1);'
+
+      - name: Kommt der Stand beim Widget an?
+        if: always()
+        run: |
+          GROUP=$(xcrun simctl get_app_container "$SIM" de.vereinskeller.inventur groups | cut -f2)
+          cat "$GROUP/overview.json"
+          grep -q '"loanCount":0' "$GROUP/overview.json"
 
       - name: Bilder herausholen
         if: always()
@@ -156,4 +166,5 @@ jobs:
           xcodebuild build -project App.xcodeproj -scheme App -configuration Release \
             -destination "generic/platform=iOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
           test -f build/Build/Products/Release-iphoneos/App.app/public/index.html
+          test -d build/Build/Products/Release-iphoneos/App.app/PlugIns/KellerWidget.appex
           ! grep -q '"url"' build/Build/Products/Release-iphoneos/App.app/capacitor.config.json

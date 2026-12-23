@@ -13,6 +13,7 @@ import { allowedTabs } from './logic/permissions';
 import { BookingParams, isWithdrawalOpen } from './logic/inventory';
 import { consumeReservations } from './logic/reservations';
 import { hapticSuccess } from './utils/apple';
+import { useAppleApp } from './hooks/useAppleApp';
 import { useInventory } from './hooks/useInventory';
 import { useCloudSync } from './hooks/useCloudSync';
 import { useSession } from './hooks/useSession';
@@ -144,6 +145,11 @@ export const App: React.FC = () => {
   );
   const isCurrentUserAdmin = loggedInMember?.role === 'admin';
   const handleLogout = session.logout;
+  const [scannerRequested, setScannerRequested] = useState(false);
+  useAppleApp(items, transactions, loggedInMember, (target) => {
+    setActiveTab(target === 'shopping' ? 'shopping' : target === 'loans' ? 'history' : 'booking');
+    if (target === 'scan') setScannerRequested(true);
+  });
 
   // Ein Bereich, den das Konto nicht sehen darf, wird durch den ersten erlaubten ersetzt
   useEffect(() => {
@@ -237,6 +243,8 @@ export const App: React.FC = () => {
             onUpdateItemSpiceLevel={inventory.updateItemSpiceLevel}
             scannedLocationCode={scannedLocationCode}
             onClearScannedLocationCode={() => setScannedLocationCode(null)}
+            scannerRequested={scannerRequested}
+            onScannerRequestDone={() => setScannerRequested(false)}
           />
         )}
 

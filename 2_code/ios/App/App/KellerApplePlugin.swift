@@ -1,5 +1,6 @@
 import Capacitor
 import UIKit
+import WidgetKit
 
 /// Die Apple-Funktionen für den gemeinsamen Code. Gegenstück: src/utils/apple.ts
 @objc(KellerApplePlugin)
@@ -13,12 +14,36 @@ class KellerApplePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getLock", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setLock", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getReminders", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setReminders", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "updateOverview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "mirrorSave", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "mirrorLoad", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "mirrorClear", returnType: CAPPluginReturnPromise)
     ]
 
     private let mirror = StorageMirror()
+    private let reminders = Reminders()
+
+    // MARK: Öffnen über App-Symbol und Widget
+
+    private static weak var current: KellerApplePlugin?
+    private static var pendingTarget: String?
+
+    override func load() {
+        Self.current = self
+        if let target = Self.pendingTarget { Self.open(target) }
+    }
+
+    /// Bis die Web-App zuhört, hebt Capacitor das Ereignis auf (`retainUntilConsumed`)
+    static func open(_ target: String) {
+        guard let current else {
+            pendingTarget = target
+            return
+        }
+        pendingTarget = nil
+        current.notifyListeners("open", data: ["target": target], retainUntilConsumed: true)
+    }
 
     // MARK: QR-Code
 
@@ -148,6 +173,50 @@ class KellerApplePlugin: CAPPlugin, CAPBridgedPlugin {
                 } else {
                     call.resolve(["enabled": AppLock.shared.isEnabled, "method": AppLock.shared.methodName])
                 }
+            }
+        }
+    }
+
+    // MARK: Erinnerungen und Widget
+
+    @objc func getReminders(_ call: CAPPluginCall) {
+        call.resolve(["enabled": reminders.isEnabled])
+    }
+
+    @objc func setReminders(_ call: CAPPluginCall) {
+        let enabled = call.getBool("enabled") ?? false
+        DispatchQueue.main.async { [reminders] in
+            reminders.setEnabled(enabled) { problem in
+                if let problem {
+                    call.reject(problem.message, problem.code)
+                } else {
+                    call.resolve(["enabled": reminders.isEnabled])
+                }
+            }
+        }
+    }
+
+    @objc func updateOverview(_ call: CAPPluginCall) {
+        let format = ISO8601DateFormatter()
+        format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let items = (call.getArray("reminders") ?? []).compactMap { entry -> Reminders.Item? in
+            guard let entry = entry as? JSObject,
+                  let id = entry["id"] as? String,
+                  let title = entry["title"] as? String,
+                  let body = entry["body"] as? String,
+                  let date = (entry["at"] as? String).flatMap(format.date)
+            else { return nil }
+            return Reminders.Item(id: id, title: title, body: body, date: date)
+        }
+        let overview = call.getString("overview")
+        DispatchQueue.main.async { [reminders] in
+            reminders.update(items)
+            do {
+                try OverviewStore.save(overview)
+                WidgetCenter.shared.reloadAllTimelines()
+                call.resolve()
+            } catch {
+                call.reject("Das Widget konnte nicht aktualisiert werden.", nil, error)
             }
         }
     }

@@ -24,7 +24,7 @@ import logo from '../assets/logo.svg';
 import { isAppleApp } from '../utils/apple';
 import { useTheme } from '../utils/theme';
 import { MemberPermissions } from '../types';
-import { AppLockButton } from './AppLockButton';
+import { AppleSettingsButton } from './AppleSettingsButton';
 import { APK_DOWNLOAD_URL, APK_FILE_NAME } from '../utils/pocketbaseSync';
 
 export type ActiveTab = 'booking' | 'inventory' | 'kellerliste' | 'history' | 'shopping' | 'admin';
@@ -284,7 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {isAppleApp() && <AppLockButton className={iconButton} />}
+          {isAppleApp() && <AppleSettingsButton className={iconButton} />}
 
           <button
             type="button"

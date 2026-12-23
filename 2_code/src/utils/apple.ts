@@ -1,4 +1,11 @@
-import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import {
+  Capacitor,
+  PluginListenerHandle,
+  registerPlugin,
+  SystemBars,
+  SystemBarsStyle,
+} from '@capacitor/core';
+import type { Reminder, WidgetOverview } from '../logic/appleOverview';
 
 /**
  * Funktionen der Apple-App (iPhone, iPad, Mac). Gegenstück in Swift: ios/App/App/KellerApplePlugin.swift.
@@ -11,6 +18,13 @@ interface KellerApplePlugin {
   haptic(options: { type: 'success' | 'error' }): Promise<void>;
   getLock(): Promise<AppLockState>;
   setLock(options: { enabled: boolean }): Promise<AppLockState>;
+  getReminders(): Promise<{ enabled: boolean }>;
+  setReminders(options: { enabled: boolean }): Promise<{ enabled: boolean }>;
+  updateOverview(options: { overview?: string; reminders: Reminder[] }): Promise<void>;
+  addListener(
+    event: 'open',
+    listener: (data: { target: string }) => void,
+  ): Promise<PluginListenerHandle>;
   mirrorSave(options: { key: string; value: string }): Promise<void>;
   mirrorLoad(): Promise<{ values: Record<string, string> }>;
   mirrorClear(): Promise<void>;
@@ -70,6 +84,31 @@ export function hapticSuccess(): void {
 
 export const getAppLock = () => KellerApple.getLock();
 export const setAppLock = (enabled: boolean) => KellerApple.setLock({ enabled });
+
+export const getReminders = async () => (await KellerApple.getReminders()).enabled;
+export const setReminders = async (enabled: boolean) =>
+  (await KellerApple.setReminders({ enabled })).enabled;
+
+/** Widget und Erinnerungen auf den neuen Stand bringen. `null` nach dem Abmelden leert beides. */
+export function updateAppleOverview(
+  data: { overview: WidgetOverview; reminders: Reminder[] } | null,
+): void {
+  if (!isAppleApp()) return;
+  void KellerApple.updateOverview(
+    data
+      ? { overview: JSON.stringify(data.overview), reminders: data.reminders }
+      : { reminders: [] },
+  ).catch(() => {});
+}
+
+/** Womit die App geöffnet wurde: langer Druck aufs App-Symbol oder Tippen aufs Widget */
+export type OpenTarget = 'scan' | 'shopping' | 'loans';
+
+export function onAppleOpen(listener: (target: OpenTarget) => void): () => void {
+  if (!isAppleApp()) return () => {};
+  const handle = KellerApple.addListener('open', ({ target }) => listener(target as OpenTarget));
+  return () => void handle.then((h) => h.remove());
+}
 
 /** Statusleiste passend zu hell oder dunkel */
 export function setAppleBarStyle(theme: 'dark' | 'light'): void {

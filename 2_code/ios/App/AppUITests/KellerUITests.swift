@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 
 /// Läuft im Simulator gegen ein Test-PocketBase (.github/workflows/apple.yml), nie gegen den echten
@@ -5,6 +6,7 @@ import XCTest
 /// `testWiederVerbunden`. Die Daten der App bleiben dazwischen erhalten.
 final class KellerUITests: XCTestCase {
     private let app = XCUIApplication()
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() {
         continueAfterFailure = false
@@ -55,6 +57,64 @@ final class KellerUITests: XCTestCase {
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'keine Kamera'")).firstMatch
                 .waitForExistence(timeout: 10))
         snapshot("7 Scanner ohne Kamera")
+    }
+
+    func testErinnerungenEinschalten() {
+        let settings = app.buttons["Einstellungen der App"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 60), "Der Knopf für die Einstellungen fehlt")
+        settings.tap()
+        let box = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Erinnerungen'"))
+            .matching(NSPredicate(format: "elementType IN %@", [
+                XCUIElement.ElementType.checkBox.rawValue, XCUIElement.ElementType.switch.rawValue
+            ])).firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 30), "Der Haken fehlt:\n\(app.debugDescription)")
+        box.tap()
+        let allow = springboard.alerts.buttons.matching(NSPredicate(format: "label IN {'Erlauben', 'Allow'}")).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 30), "iOS fragt nicht nach Mitteilungen")
+        allow.tap()
+        let isOn = expectation(for: NSPredicate(format: "value == '1' OR value == 1"), evaluatedWith: box)
+        wait(for: [isOn], timeout: 30)
+        snapshot("8 Einstellungen")
+    }
+
+    /// Langer Druck aufs App-Symbol, einmal aus dem beendeten Zustand
+    func testScannerVomAppSymbol() {
+        XCTAssertTrue(app.staticTexts["Cola"].firstMatch.waitForExistence(timeout: 60))
+        app.terminate()
+        XCUIDevice.shared.press(.home)
+        // Das Symbol kann auf einer anderen Seite des Startbildschirms liegen
+        let icon = springboard.icons["Inventurprogramm"].firstMatch
+        for _ in 0..<3 where !icon.waitForExistence(timeout: 5) || !icon.isHittable { springboard.swipeLeft() }
+        icon.press(forDuration: 1.5)
+        let scan = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'QR scannen'")).firstMatch
+        XCTAssertTrue(scan.waitForExistence(timeout: 20), "„QR scannen“ fehlt:\n\(springboard.debugDescription)")
+        snapshot("9 App-Symbol")
+        scan.tap()
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'keine Kamera'")).firstMatch
+                .waitForExistence(timeout: 60), "Der Scanner öffnet sich nicht")
+    }
+
+    /// Zeichnet das Widget in seinen echten Größen, damit man es ansehen kann
+    @MainActor
+    func testWidgetAussehen() throws {
+        let sizes: [(KellerWidgetView.Size, CGSize)] = [
+            (.small, CGSize(width: 158, height: 158)),
+            (.medium, CGSize(width: 338, height: 158)),
+            (.large, CGSize(width: 338, height: 354))
+        ]
+        for (size, points) in sizes {
+            let view = KellerWidgetView(overview: .example, size: size)
+                .padding(16)
+                .frame(width: points.width, height: points.height)
+                .background(KellerWidgetView.background)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3
+            let picture = XCTAttachment(image: try XCTUnwrap(renderer.uiImage))
+            picture.name = "Widget \(size)"
+            picture.lifetime = .keepAlways
+            add(picture)
+        }
     }
 
     private func bookOneCola() {

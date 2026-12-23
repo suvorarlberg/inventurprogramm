@@ -74,7 +74,10 @@ startet deshalb auch ohne Empfang. Am Mac läuft sie als iPad-App (nur mit Apple
 Apple-App gibt es:
 
 - den QR-Scanner von Apple mit Taschenlampe,
-- eine freiwillige Sperre mit Face ID, Touch ID oder Gerätecode (Schloss in der Kopfzeile),
+- eine freiwillige Sperre mit Face ID, Touch ID oder Gerätecode (Zahnrad in der Kopfzeile),
+- freiwillige Erinnerungen vor dem MHD und an eigene, noch offene Leihgeräte (auch beim Zahnrad),
+- „QR scannen“ beim langen Druck aufs App-Symbol,
+- ein Widget mit knappen Artikeln und verliehenen Geräten (ab iOS 17),
 - eine kurze Vibration nach dem Buchen,
 - „Teilen“ statt Herunterladen und das Druckfenster von Apple,
 - eine Zweitkopie von Bestand und Buchungen, falls iOS den Speicher der Web-Ansicht leert.
@@ -82,6 +85,10 @@ Apple-App gibt es:
 Die Verbindung zum gemeinsamen Code ist `2_code/src/utils/apple.ts`, die Swift-Seite liegt in
 `2_code/ios/App/App`. Anders als bei Android kommt eine neue Version der Webseite nicht von selbst in
 die App: Dafür braucht es jedes Mal ein Update über den App Store.
+
+Widget und Erinnerungen zeigen den Stand, den die App zuletzt beim Öffnen hatte. Was darin steht,
+rechnet `2_code/src/logic/appleOverview.ts` aus. App und Widget (`2_code/ios/App/KellerWidget`) teilen
+sich die App-Gruppe `group.de.vereinskeller.inventur`, sie muss im Apple-Entwicklerkonto angelegt sein.
 
 Bauen geht nur auf einem Mac mit Xcode 26 oder neuer:
 

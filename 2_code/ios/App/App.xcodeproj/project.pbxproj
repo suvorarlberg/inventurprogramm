@@ -9,19 +9,27 @@
 /* Begin PBXBuildFile section */
 		2D240F83C98C42A294ED379E /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FB092AB2665F8355F7EB496 /* AppLock.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
+		43CA95B265E9F6C039D2AAE2 /* KellerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5496351463E68838904666F7 /* KellerWidget.swift */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		5F218412C57EAFB9DFBD45A0 /* Overview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192D2066F06A830416B55DB6 /* Overview.swift */; };
 		7C643BDEDF3E4DCFCBF3BD14 /* StorageMirror.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DC04A8C5A495ED6DDED6F34 /* StorageMirror.swift */; };
+		898F3F637E55DB996D4B3250 /* KellerWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DD491D3DFB7823BCFFCEF3 /* KellerWidgetView.swift */; };
 		90AD51DFFAE9E5081211E28A /* QrScannerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F354156C18C20394563ADD2 /* QrScannerViewController.swift */; };
+		9249D4BE204219E537767863 /* Overview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192D2066F06A830416B55DB6 /* Overview.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		95CDBDD822241F4025FDFE69 /* KellerWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BA18A921AF983B385E5E6DE4 /* KellerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9CAD3332B6BCB94F7E678019 /* KellerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB51C81B15C7ABD0D9FF44F /* KellerUITests.swift */; };
 		9EEDA5236AC3CE20A7984C28 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6416490CAA5419F19D8E4758 /* PrivacyInfo.xcprivacy */; };
+		B47368E6106D49945B2FC33F /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66439E513015F37CF8C3C05C /* Reminders.swift */; };
+		C27C842A333124444875A4D2 /* Overview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192D2066F06A830416B55DB6 /* Overview.swift */; };
 		E39B617596D56A4B9B8F105B /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F062734937516D6425456EA5 /* MainViewController.swift */; };
 		FDDEEEC85866E11FA2C47934 /* KellerApplePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43F1ACDEF3B7166289712205 /* KellerApplePlugin.swift */; };
+		FE7E4F59EC7CB705A97DF647 /* KellerWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DD491D3DFB7823BCFFCEF3 /* KellerWidgetView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,10 +40,33 @@
 			remoteGlobalIDString = 504EC3031FED79650016851F;
 			remoteInfo = App;
 		};
+		B9B2E53D4749FA3374A512F9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DF9BC528F943D08F08B456C1;
+			remoteInfo = KellerWidget;
+		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		C7AAA8C4081A68E78DC47C25 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				95CDBDD822241F4025FDFE69 /* KellerWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		00981484195816571600EB7B /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		0FB092AB2665F8355F7EB496 /* AppLock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
+		192D2066F06A830416B55DB6 /* Overview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Overview.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		43F1ACDEF3B7166289712205 /* KellerApplePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KellerApplePlugin.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -45,12 +76,18 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		5496351463E68838904666F7 /* KellerWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KellerWidget.swift; sourceTree = "<group>"; };
 		63623849F8BCF9269978916A /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6416490CAA5419F19D8E4758 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		66439E513015F37CF8C3C05C /* Reminders.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
+		75A9512214B16CDF57820AE7 /* KellerWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = KellerWidget.entitlements; sourceTree = "<group>"; };
 		8DC04A8C5A495ED6DDED6F34 /* StorageMirror.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StorageMirror.swift; sourceTree = "<group>"; };
+		92DD491D3DFB7823BCFFCEF3 /* KellerWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KellerWidgetView.swift; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		9F354156C18C20394563ADD2 /* QrScannerViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QrScannerViewController.swift; sourceTree = "<group>"; };
+		AD8939FA05C6BAEFC27BD2B2 /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		BA18A921AF983B385E5E6DE4 /* KellerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KellerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BFB51C81B15C7ABD0D9FF44F /* KellerUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KellerUITests.swift; sourceTree = "<group>"; };
 		F062734937516D6425456EA5 /* MainViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -71,6 +108,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DDEAA334461601B4F30F4A1D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -81,6 +125,7 @@
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
 				E3333D7A88CB2C53FE5FA8D7 /* AppUITests */,
+				9DA791218383213EE3DD2EA4 /* KellerWidget */,
 			);
 			sourceTree = "<group>";
 		};
@@ -89,6 +134,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				63623849F8BCF9269978916A /* AppUITests.xctest */,
+				BA18A921AF983B385E5E6DE4 /* KellerWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -110,8 +156,23 @@
 				0FB092AB2665F8355F7EB496 /* AppLock.swift */,
 				8DC04A8C5A495ED6DDED6F34 /* StorageMirror.swift */,
 				6416490CAA5419F19D8E4758 /* PrivacyInfo.xcprivacy */,
+				66439E513015F37CF8C3C05C /* Reminders.swift */,
+				AD8939FA05C6BAEFC27BD2B2 /* App.entitlements */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		9DA791218383213EE3DD2EA4 /* KellerWidget */ = {
+			isa = PBXGroup;
+			children = (
+				192D2066F06A830416B55DB6 /* Overview.swift */,
+				92DD491D3DFB7823BCFFCEF3 /* KellerWidgetView.swift */,
+				5496351463E68838904666F7 /* KellerWidget.swift */,
+				00981484195816571600EB7B /* Info.plist */,
+				75A9512214B16CDF57820AE7 /* KellerWidget.entitlements */,
+			);
+			name = KellerWidget;
+			path = KellerWidget;
 			sourceTree = "<group>";
 		};
 		E3333D7A88CB2C53FE5FA8D7 /* AppUITests */ = {
@@ -151,10 +212,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				C7AAA8C4081A68E78DC47C25 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				56BC5C945176D214CC2077ED /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -163,6 +226,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		DF9BC528F943D08F08B456C1 /* KellerWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 98A45CBEDB8B607AC98C47F0 /* Build configuration list for PBXNativeTarget "KellerWidget" */;
+			buildPhases = (
+				74971692B82B0BD737D0475B /* Sources */,
+				DDEAA334461601B4F30F4A1D /* Frameworks */,
+				1EAF5596DAF3384EDA2CB603 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KellerWidget;
+			productName = KellerWidget;
+			productReference = BA18A921AF983B385E5E6DE4 /* KellerWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -198,11 +278,19 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				06B49F3A61D031D2708E196C /* AppUITests */,
+				DF9BC528F943D08F08B456C1 /* KellerWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		1EAF5596DAF3384EDA2CB603 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		319CD26826CCD80040C14E45 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -237,6 +325,18 @@
 				90AD51DFFAE9E5081211E28A /* QrScannerViewController.swift in Sources */,
 				2D240F83C98C42A294ED379E /* AppLock.swift in Sources */,
 				7C643BDEDF3E4DCFCBF3BD14 /* StorageMirror.swift in Sources */,
+				B47368E6106D49945B2FC33F /* Reminders.swift in Sources */,
+				9249D4BE204219E537767863 /* Overview.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74971692B82B0BD737D0475B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5F218412C57EAFB9DFBD45A0 /* Overview.swift in Sources */,
+				FE7E4F59EC7CB705A97DF647 /* KellerWidgetView.swift in Sources */,
+				43CA95B265E9F6C039D2AAE2 /* KellerWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -245,12 +345,20 @@
 			buildActionMask = 2147483647;
 			files = (
 				9CAD3332B6BCB94F7E678019 /* KellerUITests.swift in Sources */,
+				C27C842A333124444875A4D2 /* Overview.swift in Sources */,
+				898F3F637E55DB996D4B3250 /* KellerWidgetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		56BC5C945176D214CC2077ED /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = KellerWidget;
+			target = DF9BC528F943D08F08B456C1 /* KellerWidget */;
+			targetProxy = B9B2E53D4749FA3374A512F9 /* PBXContainerItemProxy */;
+		};
 		E96F652BDC8524F6E874B330 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = App;
@@ -277,7 +385,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.vereinskeller.inventur.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -401,6 +509,7 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -423,6 +532,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -440,13 +550,41 @@
 			};
 			name = Release;
 		};
+		6A4885ADCD9B7C5BC782E85B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = KellerWidget/KellerWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KellerWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Keller;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.3.2;
+				PRODUCT_BUNDLE_IDENTIFIER = de.vereinskeller.inventur.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		772ABBE8D311463E55916EBE /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.vereinskeller.inventur.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -456,6 +594,33 @@
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
+		};
+		CB35EFCBA51151BAC41B4148 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = KellerWidget/KellerWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KellerWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Keller;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.3.2;
+				PRODUCT_BUNDLE_IDENTIFIER = de.vereinskeller.inventur.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 /* End XCBuildConfiguration section */
 
@@ -474,6 +639,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		98A45CBEDB8B607AC98C47F0 /* Build configuration list for PBXNativeTarget "KellerWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6A4885ADCD9B7C5BC782E85B /* Release */,
+				CB35EFCBA51151BAC41B4148 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
