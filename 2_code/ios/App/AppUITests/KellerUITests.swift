@@ -26,6 +26,7 @@ final class KellerUITests: XCTestCase {
         expectStatus("synchronisiert")
         snapshot("2 Buchen")
         bookOneCola()
+        expectText("19 Stück")
         expectStatus("synchronisiert")
         snapshot("3 Gebucht")
     }
@@ -34,12 +35,13 @@ final class KellerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Cola"].firstMatch.waitForExistence(timeout: 30), "Ohne Server fehlt der Bestand")
         snapshot("4 Ohne Server gestartet")
         bookOneCola()
-        XCTAssertTrue(app.staticTexts["1"].firstMatch.waitForExistence(timeout: 15))
+        expectText("18 Stück")
         snapshot("5 Ohne Server gebucht")
     }
 
     func testWiederVerbunden() {
         XCTAssertTrue(app.staticTexts["Cola"].firstMatch.waitForExistence(timeout: 30))
+        expectText("18 Stück")
         expectStatus("synchronisiert")
         snapshot("6 Wieder verbunden")
     }
@@ -78,6 +80,13 @@ final class KellerUITests: XCTestCase {
             return XCTFail("Der Knopf zum Buchen fehlt:\n\(app.debugDescription)")
         }
         book.tap()
+    }
+
+    private func expectText(_ text: String) {
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+                .waitForExistence(timeout: 15),
+            "„\(text)“ erscheint nicht:\n\(app.debugDescription)")
     }
 
     private func expectStatus(_ text: String) {

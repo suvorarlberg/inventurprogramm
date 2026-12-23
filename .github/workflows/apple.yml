@@ -73,10 +73,12 @@ jobs:
       - name: Ausprobieren, auch ohne Server
         working-directory: 2_code/ios/App
         run: |
+          FAILED=0
+          # Auch nach einem Fehler weitermachen, damit ein Lauf alles zeigt
           probe() {
             xcodebuild test-without-building -project App.xcodeproj -scheme App \
               -destination "id=$SIM" -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/$1.xcresult" \
-              -testLanguage de -testRegion AT -only-testing:"AppUITests/KellerUITests/$1"
+              -testLanguage de -testRegion AT -only-testing:"AppUITests/KellerUITests/$1" || FAILED=1
           }
           probe testAnmeldenUndBuchen
           kill "$(cat "$WORK/pb.pid")"
@@ -87,6 +89,7 @@ jobs:
           sleep 3
           probe testWiederVerbunden
           probe testScannerOhneKamera
+          exit $FAILED
 
       - name: Sind beide Buchungen auf dem Test-Server?
         run: |
@@ -108,6 +111,22 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bilder"
           for result in "$RUNNER_TEMP"/*.xcresult; do
             xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/bilder/$(basename "$result" .xcresult)" || true
+          done
+
+      # Klein auch ins Protokoll, damit man sie ohne Herunterladen des Pakets ansehen kann
+      - name: Bilder ins Protokoll
+        if: always()
+        run: |
+          for manifest in "$RUNNER_TEMP"/bilder/*/manifest.json; do
+            folder=$(dirname "$manifest")
+            node -e '
+              for (const test of JSON.parse(require("fs").readFileSync(process.argv[1])))
+                for (const a of test.attachments)
+                  if (/\.(png|jpe?g|heic)$/i.test(a.exportedFileName)) console.log(`${a.exportedFileName}\t${a.suggestedHumanReadableName}`)' "$manifest" |
+            while IFS=$'\t' read -r file name; do
+              sips -s format jpeg -s formatOptions 60 -Z 1100 "$folder/$file" --out "$RUNNER_TEMP/klein.jpg" >/dev/null
+              echo "BILD|$name|$(base64 -i "$RUNNER_TEMP/klein.jpg" | tr -d '\n')"
+            done
           done
 
       - uses: actions/upload-artifact@v4
