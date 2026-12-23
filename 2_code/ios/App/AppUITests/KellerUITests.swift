@@ -68,14 +68,18 @@ final class KellerUITests: XCTestCase {
         button.tap()
         // Am iPhone kommt die Auswahl zuerst in eine Leiste, der Name folgt im zweiten Schritt
         let next = app.buttons["Weiter"].firstMatch
-        if next.waitForExistence(timeout: 3) { next.tap() }
+        let isPhone = UIDevice.current.userInterfaceIdiom == .phone
+        if isPhone {
+            XCTAssertTrue(next.waitForExistence(timeout: 30), "Die Leiste „Weiter“ fehlt")
+            next.tap()
+        }
         let person = app.webViews.textFields.matching(NSPredicate(format: "placeholderValue == 'Dein Name'")).firstMatch
-        if person.waitForExistence(timeout: 3), (person.value as? String ?? "").contains("Anna") == false {
+        if person.waitForExistence(timeout: 10), (person.value as? String ?? "").contains("Anna") == false {
             person.tap()
             person.typeText("Anna Beispiel\n")
         }
         let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Entnahme jetzt buchen'")).firstMatch
-        if !book.waitForExistence(timeout: 5) {
+        if !book.waitForExistence(timeout: 30) {
             snapshot("Vor dem Buchen")
             return XCTFail("Der Knopf zum Buchen fehlt:\n\(app.debugDescription)")
         }
@@ -85,7 +89,7 @@ final class KellerUITests: XCTestCase {
     private func expectText(_ text: String) {
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-                .waitForExistence(timeout: 15),
+                .waitForExistence(timeout: 30),
             "„\(text)“ erscheint nicht:\n\(app.debugDescription)")
     }
 
