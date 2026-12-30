@@ -94,3 +94,70 @@ export function describePreset(cat: CategoryInfo): string {
 export function isBeverageCategory(cat: CategoryInfo | undefined): boolean {
   return cat?.defaultUnitProfile === 'beverage';
 }
+
+/** Kurzname für die Filter-Reiter, wenn keiner angegeben ist */
+export function defaultShortLabel(label: string): string {
+  return label.length > 18 ? label.slice(0, 16) + '…' : label;
+}
+
+/** Was sich an einer Kategorie ändern lässt. Die ID bleibt, damit alle Artikel zugeordnet bleiben. */
+export interface CategoryEdit {
+  label: string;
+  shortLabel: string;
+  unit: string;
+  isReturnable: boolean;
+  requiresExpiryDate: boolean;
+  allowFractions: boolean;
+}
+
+export function categoryToEdit(cat: CategoryInfo): CategoryEdit {
+  const { unit, isReturnable, requiresExpiryDate, allowFractions } = categoryPreset(cat);
+  return {
+    label: cat.label,
+    // Ein automatisch gebildeter Kurzname soll beim Umbenennen mitgehen
+    shortLabel: cat.shortLabel === defaultShortLabel(cat.label) ? '' : cat.shortLabel,
+    unit,
+    isReturnable,
+    requiresExpiryDate,
+    allowFractions,
+  };
+}
+
+/** Übernimmt die Änderung oder nennt den Grund, warum sie nicht geht */
+export function editCategory(
+  categories: CategoryInfo[],
+  id: string,
+  edit: CategoryEdit,
+): { categories: CategoryInfo[] } | { error: string } {
+  const label = edit.label.trim();
+  if (!label) return { error: 'Bitte gib einen Namen ein.' };
+  if (!categories.some((c) => c.id === id)) return { error: 'Diese Kategorie gibt es nicht mehr.' };
+  if (categories.some((c) => c.id !== id && sameLabel(c.label, label))) {
+    return { error: `Die Kategorie „${label}“ gibt es schon.` };
+  }
+  return {
+    categories: categories.map((cat) => {
+      if (cat.id !== id) return cat;
+      const next: CategoryInfo = {
+        ...cat,
+        label,
+        shortLabel: edit.shortLabel.trim() || defaultShortLabel(label),
+        defaultReturnable: edit.isReturnable,
+        requiresExpiryDate: edit.requiresExpiryDate,
+        defaultAllowFractions: edit.allowFractions,
+      };
+      // Einheiten-Art festhalten, sonst würde upgradeCategories sie später am Namen erraten
+      const { unitProfile } = categoryPreset(next);
+      next.defaultUnitProfile = unitProfile;
+      next.defaultUnit = unitProfile === 'beverage' ? 'Flasche' : edit.unit.trim() || 'Stück';
+      return next;
+    }),
+  };
+}
+
+/** Nach dem Umbenennen kann die ID eines alten Namens noch belegt sein, dann wird hochgezählt */
+export function freeCategoryId(categories: CategoryInfo[], wanted: string): string {
+  let id = wanted;
+  for (let n = 2; categories.some((c) => c.id === id); n++) id = `${wanted}-${n}`;
+  return id;
+}

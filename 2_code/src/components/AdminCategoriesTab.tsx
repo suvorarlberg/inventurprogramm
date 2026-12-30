@@ -1,13 +1,18 @@
-import React from 'react';
-import { Plus, Trash2, FolderPlus, Tag } from 'lucide-react';
+import React, { useState } from 'react';
+import { Plus, Trash2, FolderPlus, Pencil } from 'lucide-react';
+import type { CategoryInfo } from '../types';
+import { describePreset } from '../logic/categories';
 import type { AdminState } from './AdminView.state';
+import { CategoryEditModal } from './CategoryEditModal';
+import { Button } from './ui/Button';
 
-/** Kategorien anlegen und leere löschen. Früher stand das über dem Artikel-Formular. */
+/** Kategorien anlegen, bearbeiten und leere löschen. Früher stand das über dem Artikel-Formular. */
 export const AdminCategoriesTab: React.FC<{ s: AdminState }> = ({ s }) => {
   const {
     activeCategories,
     handleCreateCategory,
     handleDeleteCategory,
+    handleEditCategory,
     items,
     newCategoryName,
     newCategoryReturnable,
@@ -16,6 +21,7 @@ export const AdminCategoriesTab: React.FC<{ s: AdminState }> = ({ s }) => {
     setNewCategoryReturnable,
     setNewCategoryShort,
   } = s;
+  const [editing, setEditing] = useState<CategoryInfo | null>(null);
 
   return (
     <div className="space-y-5 no-print">
@@ -34,37 +40,42 @@ export const AdminCategoriesTab: React.FC<{ s: AdminState }> = ({ s }) => {
           </div>
         </div>
 
-        {/* Vorhandene Kategorien als Chips */}
-        <div className="flex flex-wrap gap-2">
+        {/* Vorhandene Kategorien */}
+        <ul className="divide-y divide-line rounded-lg border border-line">
           {activeCategories.map((cat) => {
             const count = items.filter((i) => i.category === cat.id).length;
             return (
-              <div
-                key={cat.id}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-page border border-line text-xs"
-              >
-                <Tag className="w-3.5 h-3.5 text-fg" />
-                <span className="font-semibold text-fg">{cat.label}</span>
-                <span className="text-muted">({count} Artikel)</span>
-                {cat.defaultReturnable && (
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-accent-500/15 text-fg">
-                    Leihgeräte
-                  </span>
-                )}
+              <li key={cat.id} className="flex items-center gap-2 py-1.5 pr-1.5 pl-3.5">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-fg wrap-anywhere">{cat.label}</p>
+                  <p className="text-xs text-muted">
+                    {count} Artikel · {describePreset(cat)}
+                  </p>
+                </div>
                 {count === 0 && activeCategories.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteCategory(cat.id)}
-                    className="text-muted hover:text-no ml-1 cursor-pointer"
+                  <Button
+                    variant="quiet"
+                    className="px-2.5"
+                    aria-label={`Kategorie „${cat.label}“ löschen`}
                     title="Leere Kategorie löschen"
+                    onClick={() => handleDeleteCategory(cat.id)}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                 )}
-              </div>
+                <Button
+                  variant="quiet"
+                  className="px-2.5"
+                  aria-label={`Kategorie „${cat.label}“ bearbeiten`}
+                  title="Kategorie bearbeiten"
+                  onClick={() => setEditing(cat)}
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </li>
             );
           })}
-        </div>
+        </ul>
 
         {/* Formular: Neue Kategorie anlegen */}
         <form
@@ -113,6 +124,13 @@ export const AdminCategoriesTab: React.FC<{ s: AdminState }> = ({ s }) => {
           </button>
         </form>
       </div>
+      {editing && (
+        <CategoryEditModal
+          category={editing}
+          onSave={(edit) => handleEditCategory(editing.id, edit)}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   );
 };

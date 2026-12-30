@@ -273,3 +273,35 @@ test('Eine ausgebuchte Kellerliste lässt sich nicht direkt noch einmal ausbuche
   await page.getByRole('button', { name: 'Wieder planen' }).click();
   await expect(bookOut).toBeVisible();
 });
+
+test('Admin benennt eine Kategorie um, Mitglieder sehen den neuen Namen', async ({ page }) => {
+  await login(page, ADMIN.email, ADMIN.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  await page.getByRole('button', { name: 'Admin', exact: true }).click();
+  await page.getByRole('button', { name: 'Kategorien', exact: true }).click();
+  await page.getByRole('button', { name: 'Kategorie „Verbrauchsmaterial“ bearbeiten' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Kategorie bearbeiten' });
+
+  // Ein vergebener Name wird abgelehnt
+  await dialog.getByLabel('Name', { exact: true }).fill('Lebensmittel');
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('gibt es schon');
+
+  await dialog.getByLabel('Name', { exact: true }).fill('Putzmittel');
+  await dialog.getByLabel('Kurzname').fill('Putzen');
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/4.png` });
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Putzmittel', { exact: true })).toBeVisible();
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/5.png` });
+  await expect
+    .poll(async () =>
+      JSON.stringify(await serverRecords('keller_items', superToken())).includes('Putzmittel'),
+    )
+    .toBe(true);
+
+  await page.getByRole('button', { name: 'Abmelden' }).click();
+  await page.evaluate(() => localStorage.clear());
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(page.getByRole('button', { name: /^Putzen/ })).toBeVisible();
+});

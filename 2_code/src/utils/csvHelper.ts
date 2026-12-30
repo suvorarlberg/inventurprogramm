@@ -312,6 +312,9 @@ export function parseInventoryCsv(
 
     // 3. Neue eigene Kategorie automatisch anlegen!
     const newId = slugifyCategoryId(trimmed);
+    // Alter Name einer inzwischen umbenannten Kategorie (z. B. aus einer früheren CSV-Datei)
+    const renamed = updatedCategories.find((c) => c.id === newId);
+    if (renamed) return { id: renamed.id, label: renamed.label };
     const shortLabel = trimmed.length > 18 ? trimmed.slice(0, 16) + '…' : trimmed;
     const newCat: CategoryInfo = {
       id: newId,
