@@ -30,6 +30,9 @@ import {
   itemMatchesLocationSpot,
   parseStorageLocationInput,
   SHELF_DEFINITIONS,
+  buildUniformPrintCountsMap,
+  SPOTS_PER_LEVEL_STEPS,
+  sumPrintCounts,
 } from '../utils/storageLocations';
 import { parseBulkSubItemLine } from '../components/SubItemsModal';
 
@@ -345,6 +348,12 @@ describe('Stellplatz- & QR-Code-System (GER, TMR, TSR, MR mit Ebenen 0–3 & 20 
     expect(ALL_PREPLANNED_LOCATIONS.length).toBe(4 * 4 * 20);
     expect(buildLocationCode('GER', 0, 1)).toBe('GER-001');
     expect(buildLocationCode('MR', 3, 20)).toBe('MR-320');
+  });
+
+  it('bietet Druckmengen in 5er-Schritten pro Regalebene an', () => {
+    expect(SPOTS_PER_LEVEL_STEPS).toEqual([5, 10, 15, 20]);
+    const totals = SPOTS_PER_LEVEL_STEPS.map((n) => sumPrintCounts(buildUniformPrintCountsMap(n)));
+    expect(totals).toEqual([80, 160, 240, 320]);
   });
 
   it('liefert eine Standard-Druckvorauswahl von ca. 50 Etiketten (52 Stück)', () => {

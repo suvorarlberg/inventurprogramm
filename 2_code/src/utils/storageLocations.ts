@@ -102,6 +102,11 @@ export const SHELF_DEFINITIONS: ShelfDefinition[] = [
 
 export const ALL_LEVELS = [0, 1, 2, 3] as const;
 export const MAX_SPOTS_PER_LEVEL = 20;
+/** Auswahl beim Drucken: Plätze pro Ebene in 5er-Schritten bis zum Maximum (5, 10, 15, 20) */
+export const SPOTS_PER_LEVEL_STEPS: number[] = Array.from(
+  { length: Math.floor(MAX_SPOTS_PER_LEVEL / 5) },
+  (_, i) => (i + 1) * 5,
+);
 
 export function formatSpotNumber(spot: number): string {
   return String(spot).padStart(2, '0');
@@ -167,6 +172,21 @@ export function buildDefaultPrintCountsMap(): Record<string, number> {
     }
   }
   return map;
+}
+
+/** Druck-Auswahl mit gleich vielen Plätzen auf jeder Ebene aller Regale. */
+export function buildUniformPrintCountsMap(spotsPerLevel: number): Record<string, number> {
+  const map: Record<string, number> = {};
+  for (const shelf of SHELF_DEFINITIONS) {
+    for (const level of shelf.levels) {
+      map[`${shelf.id}-E${level}`] = spotsPerLevel;
+    }
+  }
+  return map;
+}
+
+export function sumPrintCounts(counts: Record<string, number>): number {
+  return Object.values(counts).reduce((sum, count) => sum + count, 0);
 }
 
 /**
