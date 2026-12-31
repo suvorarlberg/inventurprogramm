@@ -5,6 +5,9 @@ import {
   deleteTransactionFromPocketBase,
   pushToPocketBase,
 } from '../utils/pocketbaseSync';
+import { followQuantity, recordEdits } from '../logic/itemEdits';
+import { getItemEdits, setItemEdits } from '../state/itemEdits';
+import { showMessage } from '../components/ui/dialogs';
 import { loadItems, loadTransactions, saveToStorage, STORAGE_KEYS } from '../state/storage';
 import {
   addSubItems,
@@ -20,6 +23,11 @@ import {
   undoTransaction,
   upsertItem,
 } from '../logic/inventory';
+
+/** Eine abgelehnte Änderung verschwindet beim nächsten Abgleich. Das soll nicht unbemerkt passieren. */
+export function reportRejectedEdits(names: string[]) {
+  if (names.length > 0) showMessage(`Vom Server abgelehnte Änderung: ${names.join(', ')}`, 'no');
+}
 
 /**
  * Bestand und Buchungen: liegen sofort auf dem Gerät und gehen, wenn möglich, gleich an den Server.
@@ -37,6 +45,7 @@ export function useInventory(settings: AppSettings) {
   /** Neuen Stand übernehmen und, wenn Empfang da ist, gleich hochladen */
   const commit = useCallback(
     (nextItems: InventoryItem[], nextTxs: InventoryTransaction[] = transactions) => {
+      setItemEdits(followQuantity(getItemEdits(), nextItems));
       setItems(nextItems);
       if (nextTxs !== transactions) setTransactions(nextTxs);
       if (!canPush || !navigator.onLine) return;
@@ -44,6 +53,7 @@ export function useInventory(settings: AppSettings) {
         .then((result) => {
           if (result) {
             setTransactions((prev) => applyPushResult(prev, result.pushed, result.rejected));
+            reportRejectedEdits(result.rejectedEdits);
           }
         })
         .catch(() => {});
@@ -52,6 +62,12 @@ export function useInventory(settings: AppSettings) {
   );
 
   const now = () => new Date().toISOString();
+
+  /** Artikel bearbeitet (keine Buchung): Änderung merken, bis sie sicher auf dem Server ist */
+  function commitEdit(nextItems: InventoryItem[]) {
+    if (canPush) setItemEdits(recordEdits(getItemEdits(), items, nextItems, now()));
+    commit(nextItems);
+  }
 
   const handlers = {
     executeBooking(params: BookingParams) {
@@ -93,12 +109,12 @@ export function useInventory(settings: AppSettings) {
     },
 
     upsertItem(item: InventoryItem) {
-      commit(upsertItem(items, item, now()));
+      commitEdit(upsertItem(items, item, now()));
     },
 
     bulkUpsertItems(itemsToSave: InventoryItem[]) {
       if (itemsToSave.length === 0) return;
-      commit(bulkUpsertItems(items, itemsToSave, now()));
+      commitEdit(bulkUpsertItems(items, itemsToSave, now()));
     },
 
     /** Ergebnis des Artikel-Formulars: Artikel speichern, entfernte Flaschengrößen löschen */
@@ -110,45 +126,45 @@ export function useInventory(settings: AppSettings) {
         }
         next = deleteItem(next, id, now());
       }
-      commit(next);
+      commitEdit(next);
     },
 
     updateItemExpiry(itemId: string, expiryDate?: string) {
-      commit(patchItem(items, itemId, { expiryDate: expiryDate || undefined }, now()));
+      commitEdit(patchItem(items, itemId, { expiryDate: expiryDate || undefined }, now()));
     },
 
     updateItemSpiceLevel(itemId: string, level: SpiceFillLevel) {
-      commit(patchItem(items, itemId, { openPackLevel: level }, now()));
+      commitEdit(patchItem(items, itemId, { openPackLevel: level }, now()));
     },
 
     updateItemLocation(itemId: string, location?: string) {
-      commit(bulkUpdateLocations(items, [itemId], location, now()));
+      commitEdit(bulkUpdateLocations(items, [itemId], location, now()));
     },
 
     bulkUpdateItemLocations(itemIds: string[], location?: string) {
       if (itemIds.length === 0) return;
-      commit(bulkUpdateLocations(items, itemIds, location, now()));
+      commitEdit(bulkUpdateLocations(items, itemIds, location, now()));
     },
 
     addSubItems(parentItem: InventoryItem, newSubItems: InventoryItem[]) {
       if (newSubItems.length === 0) return;
-      commit(addSubItems(items, parentItem, newSubItems, now()));
+      commitEdit(addSubItems(items, parentItem, newSubItems, now()));
     },
 
     assignItemToParent(itemId: string, parentItem: InventoryItem | null) {
-      commit(assignItemsToParent(items, [itemId], parentItem, now()));
+      commitEdit(assignItemsToParent(items, [itemId], parentItem, now()));
     },
 
     bulkAssignItemsToParent(itemIds: string[], parentItem: InventoryItem | null) {
       if (itemIds.length === 0) return;
-      commit(assignItemsToParent(items, itemIds, parentItem, now()));
+      commitEdit(assignItemsToParent(items, itemIds, parentItem, now()));
     },
 
     deleteItem(itemId: string) {
       if (canPush && navigator.onLine) {
         deleteItemFromPocketBase(settings, itemId).catch(() => {});
       }
-      commit(deleteItem(items, itemId, now()));
+      commitEdit(deleteItem(items, itemId, now()));
     },
 
     /** CSV-Import: ersetzt alle Artikel. Die Kategorien stehen schon in nextSettings. */
@@ -165,6 +181,8 @@ export function useInventory(settings: AppSettings) {
         synced: false,
       };
       const nextTxs = [importTx, ...transactions];
+      // Der Import ersetzt alles, frühere Änderungen gelten nicht mehr
+      setItemEdits({});
       setItems(newItems);
       setTransactions(nextTxs);
       if (nextSettings.pocketbaseUrl?.trim() && navigator.onLine) {

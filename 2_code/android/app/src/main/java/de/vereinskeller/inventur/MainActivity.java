@@ -1,7 +1,6 @@
 package de.vereinskeller.inventur;
 
 import android.os.Bundle;
-import android.webkit.WebSettings;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -10,11 +9,6 @@ public class MainActivity extends BridgeActivity {
         // Muss vor super.onCreate stehen, sonst kennt die Web-App das Plugin nicht
         registerPlugin(AppUpdatePlugin.class);
         super.onCreate(savedInstanceState);
-        if (this.bridge != null && this.bridge.getWebView() != null) {
-            WebSettings settings = this.bridge.getWebView().getSettings();
-            settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-            this.bridge.getWebView().clearCache(true);
-        }
     }
 }
 
