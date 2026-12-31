@@ -38,6 +38,8 @@ import {
 } from '../logic/reservations';
 import { Button } from './ui/Button';
 import { Modal } from './ui/Modal';
+import { useDelayedSearch } from '../hooks/useDelayedSearch';
+import { SearchInput } from './ui/SearchInput';
 import {
   formatEnteredAmount,
   formatExpiryDate,
@@ -86,7 +88,8 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
   const [newProjectNote, setNewProjectNote] = useState('');
 
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const search = useDelayedSearch();
+  const searchQuery = search.query;
   const [unitPreference, setUnitPreference] = useState<Record<string, string>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [shortages, setShortages] = useState<Shortage[]>([]);
@@ -681,10 +684,10 @@ export const KellerlisteView: React.FC<KellerlisteViewProps> = ({
 
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                <SearchInput
+                  key={search.revision}
+                  initialText={search.query}
+                  onType={search.type}
                   placeholder="Artikel suchen, um ihn zur Kellerliste hinzuzufügen..."
                   className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-panel border border-line focus:border-fg focus:outline-none text-xs sm:text-sm text-fg"
                 />

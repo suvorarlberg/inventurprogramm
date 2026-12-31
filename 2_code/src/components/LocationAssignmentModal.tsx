@@ -19,6 +19,8 @@ import {
   StorageLocationSpot,
 } from '../utils/storageLocations';
 import { formatStockDisplay } from '../utils/units';
+import { useDelayedSearch } from '../hooks/useDelayedSearch';
+import { SearchInput } from './ui/SearchInput';
 
 interface LocationAssignmentModalProps {
   spot: StorageLocationSpot | null;
@@ -41,7 +43,8 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
   onSwitchSpotRequest,
   onManageSubItems,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const search = useDelayedSearch();
+  const searchQuery = search.query;
   const [onlyUnassignedFilter, setOnlyUnassignedFilter] = useState(false);
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
 
@@ -321,10 +324,10 @@ export const LocationAssignmentModal: React.FC<LocationAssignmentModalProps> = (
 
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+            <SearchInput
+              key={search.revision}
+              initialText={search.query}
+              onType={search.type}
               placeholder="Artikel suchen..."
               className="w-full pl-8 pr-3 py-2 rounded-lg bg-page border border-control text-xs sm:text-sm text-fg focus:outline-none focus:border-fg"
             />

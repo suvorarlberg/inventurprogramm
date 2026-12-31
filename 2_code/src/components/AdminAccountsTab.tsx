@@ -19,6 +19,8 @@ import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
 import { RoleBadge } from './ui/RoleBadge';
 import { askConfirm, showMessage } from './ui/dialogs';
+import { useDelayedSearch } from '../hooks/useDelayedSearch';
+import { SearchInput } from './ui/SearchInput';
 import {
   AccountRow,
   BulkPasswordPicker,
@@ -36,7 +38,8 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
   const [accounts, setAccounts] = useState<MemberAccount[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [search, setSearch] = useState('');
+  const searchField = useDelayedSearch();
+  const search = searchField.query;
   const [filter, setFilter] = useState<Filter>('all');
   // Nur in dieser Ansicht neu gesetzte Passwörter, damit man sie einmal weitergeben kann
   const [newPasswords, setNewPasswords] = useState<Record<string, string>>({});
@@ -247,10 +250,11 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
         )}
 
         <Field label="Suchen">
-          <input
+          <SearchInput
             type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            key={searchField.revision}
+            initialText={searchField.query}
+            onType={searchField.type}
             placeholder="Name oder Benutzername"
             className={fieldClass}
           />

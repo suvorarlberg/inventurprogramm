@@ -1,5 +1,6 @@
 import { rankItems, scoreItem } from '../logic/search';
-import React, { startTransition, useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useDelayedSearch } from '../hooks/useDelayedSearch';
 import { findReservationConflicts } from '../logic/reservations';
 import {
   AppSettings,
@@ -17,9 +18,6 @@ import { isWithdrawalOpen, openBorrowedByItem, openQuantityOfLine } from '../log
 import { formatEnteredAmount, formatExpiryDate, getExpiryStatus, roundStock } from '../utils/units';
 import { parseFreeTextBlock } from '../utils/textParser';
 import { parseStorageLocationInput, StorageLocationSpot } from '../utils/storageLocations';
-
-/** So lange wartet die Artikelliste nach dem letzten Buchstaben */
-const SEARCH_DELAY_MS = 150;
 
 export interface OpenBookingViewProps {
   items: InventoryItem[];
@@ -100,35 +98,13 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
   }, [canBook, canRestock, mode]);
   const [inputMethod, setInputMethod] = useState<'list' | 'text'>('list');
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'all'>('all');
-  const [searchQuery, setSearchQueryState] = useState('');
-  // Zählt hoch, wenn die App die Suche setzt. Das Suchfeld übernimmt dann den neuen Text.
-  const [searchRevision, setSearchRevision] = useState(0);
-  const typedSearch = useRef('');
-  const searchTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
-
-  /** Suche von außen setzen, z. B. nach einem QR-Scan */
-  function setSearchQuery(text: string) {
-    window.clearTimeout(searchTimer.current);
-    typedSearch.current = text;
-    setSearchQueryState(text);
-    setSearchRevision((n) => n + 1);
-  }
-
-  /** Beim Tippen: Die Liste zieht nach einer kurzen Pause nach und hält die Eingabe nicht auf. */
-  function typeSearch(text: string) {
-    typedSearch.current = text;
-    window.clearTimeout(searchTimer.current);
-    searchTimer.current = window.setTimeout(
-      () => startTransition(() => setSearchQueryState(text)),
-      SEARCH_DELAY_MS,
-    );
-  }
+  const search = useDelayedSearch();
+  const searchQuery = search.query;
+  const setSearchQuery = search.set;
 
   /** Fenster „Neuer Artikel“ mit dem getippten Text öffnen, auch wenn die Liste noch nachzieht */
   function openNewItem() {
-    window.clearTimeout(searchTimer.current);
-    setSearchQueryState(typedSearch.current);
+    search.applyNow();
     setNewItemOpen(true);
   }
 
@@ -780,9 +756,8 @@ export function useOpenBookingState(props: OpenBookingViewProps) {
     selectedCategory,
     setSelectedCategory,
     searchQuery,
-    searchRevision,
+    search,
     setSearchQuery,
-    typeSearch,
     openNewItem,
     mhdEditingItem,
     setMhdEditingItem,

@@ -130,6 +130,7 @@ test('Kellerliste reserviert: die zweite Liste lässt sich nicht ausbuchen und n
     await page.getByRole('button', { name: 'Projekt anlegen' }).click();
     await expect(page.getByRole('heading', { name: `Projekt: ${name}` })).toBeVisible();
     await page.getByPlaceholder(/^Artikel suchen/).fill('Sandwichtoaster');
+    await expect(page.getByPlaceholder('0', { exact: true })).toHaveCount(1);
     await page.getByPlaceholder('0', { exact: true }).fill('1');
     await expect(page.getByText('1 Stück Sandwichtoaster')).toBeVisible();
   }
@@ -171,6 +172,7 @@ test('Reserviertes lässt sich einzeln nur für das Event der Kellerliste entneh
   await page.getByRole('button', { name: 'Projekt anlegen' }).click();
   await expect(page.getByRole('heading', { name: 'Projekt: Vereinsabend' })).toBeVisible();
   await page.getByPlaceholder(/^Artikel suchen/).fill('Beamer');
+  await expect(page.getByPlaceholder('0', { exact: true })).toHaveCount(1);
   await page.getByPlaceholder('0', { exact: true }).fill('1');
   await expect(page.getByText('1 Stück Beamer')).toBeVisible();
 
@@ -265,6 +267,7 @@ test('Eine ausgebuchte Kellerliste lässt sich nicht direkt noch einmal ausbuche
   await page.getByPlaceholder(/^Neues Projekt/).fill('Grillabend');
   await page.getByRole('button', { name: 'Projekt anlegen' }).click();
   await page.getByPlaceholder(/^Artikel suchen/).fill('Cola');
+  await expect(page.getByPlaceholder('0', { exact: true })).toHaveCount(1);
   await page.getByPlaceholder('0', { exact: true }).fill('1');
   const bookOut = page.getByRole('button', { name: /Ausbuchen/ });
   await bookOut.click();
@@ -429,4 +432,34 @@ test('Suche: Feld zeigt den Text sofort, die Liste zieht nach', async ({ page })
   await expect(search).toHaveValue('');
   await expect(page.getByRole('heading', { name: 'Beamer' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Entnahme jetzt buchen (1)' })).toBeVisible();
+});
+
+test('Suche in Inventur und Admin-Bereich: Liste zieht nach, neuer Artikel übernimmt den Text', async ({
+  page,
+}) => {
+  await login(page, ADMIN.email, ADMIN.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Inventur', exact: true }).click();
+  const search = page.getByLabel('Artikel suchen', { exact: true });
+  await search.pressSequentially('beam');
+  await expect(page.getByLabel('Gezählt: Beamer')).toBeVisible();
+  await expect(page.getByLabel('Gezählt: Kabeltrommel')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Suche leeren' }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.getByLabel('Gezählt: Kabeltrommel')).toBeVisible();
+
+  // Gleich nach dem letzten Buchstaben anlegen: Der ganze Text steht im Formular
+  await search.pressSequentially('Leinwand');
+  await page.getByRole('button', { name: 'Neuer Artikel' }).click();
+  await expect(page.locator('#item-name')).toHaveValue('Leinwand');
+  await page.keyboard.press('Escape');
+
+  await page
+    .getByRole('button', { name: /^Admin/ })
+    .first()
+    .click();
+  await page.getByPlaceholder('Suchen nach Name, Stellplatz').pressSequentially('kabel');
+  await expect(page.getByText('Kabeltrommel', { exact: true })).toBeVisible();
+  await expect(page.getByText('Beamer', { exact: true })).toHaveCount(0);
 });

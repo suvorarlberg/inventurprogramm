@@ -24,6 +24,8 @@ import {
 import { ItemFormFields, newItemId } from './ItemEditor';
 import { Modal } from './ui/Modal';
 import { Button } from './ui/Button';
+import { useDelayedSearch } from '../hooks/useDelayedSearch';
+import { SearchInput } from './ui/SearchInput';
 
 interface SubItemsModalProps {
   parentItem: InventoryItem | null;
@@ -143,7 +145,8 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
   const [draft, setDraft] = useState<ItemDraft>(() => emptyDraft(categories[0]));
   const [message, setMessage] = useState<{ tone: 'ok' | 'no'; text: string } | null>(null);
   const [bulkText, setBulkText] = useState('');
-  const [existingSearch, setExistingSearch] = useState('');
+  const search = useDelayedSearch();
+  const existingSearch = search.query;
 
   const parentId = parentItem?.id;
   const defaultCategory = useMemo(
@@ -168,7 +171,7 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
     setMobileTab('list');
     setMode(canCreate ? 'single' : 'existing');
     setBulkText('');
-    setExistingSearch('');
+    search.set('');
     startNew();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parentId]);
@@ -385,10 +388,10 @@ export const SubItemsModal: React.FC<SubItemsModalProps> = ({
               className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"
               aria-hidden="true"
             />
-            <input
-              type="text"
-              value={existingSearch}
-              onChange={(e) => setExistingSearch(e.target.value)}
+            <SearchInput
+              key={search.revision}
+              initialText={search.query}
+              onType={search.type}
               aria-label="Vorhandenen Artikel suchen"
               placeholder="Vorhandenen Artikel suchen"
               className="w-full min-h-11 pl-9 pr-3 rounded-lg bg-page border border-control text-base text-fg focus:outline-none focus:border-fg"
