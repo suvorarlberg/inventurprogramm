@@ -12,6 +12,8 @@ import {
   setAccountPassword,
   updateAccount,
 } from '../utils/auth';
+import { isMailEnabled, membersWithoutMail, sendInvites } from '../utils/accountMail';
+import { AccountMailModal } from './AccountMailModal';
 import type { AdminState } from './AdminView.state';
 import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
@@ -45,6 +47,8 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
   } | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [showBulkPicker, setShowBulkPicker] = useState(false);
+  const [canSendMail, setCanSendMail] = useState(false);
+  const [mailTargets, setMailTargets] = useState<MemberAccount[] | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -71,6 +75,7 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
 
   useEffect(() => {
     void reload();
+    void isMailEnabled(settings).then(setCanSendMail);
     // Nur beim Öffnen laden, danach über „Neu laden“ oder nach jeder Änderung
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -83,6 +88,11 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
   const missing = useMemo(
     () => (accounts ? findNamesWithoutAccount(settings.allowedMembers ?? [], accounts) : []),
     [accounts, settings.allowedMembers],
+  );
+
+  const withoutMail = useMemo(
+    () => (canSendMail ? membersWithoutMail(members) : []),
+    [canSendMail, members],
   );
 
   const filtered = useMemo(() => {
@@ -226,6 +236,16 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
           </div>
         )}
 
+        {withoutMail.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
+            <p className="min-w-0 flex-1 basis-64">
+              Bei {withoutMail.length} {withoutMail.length === 1 ? 'Mitglied' : 'Mitgliedern'} ist
+              die E-Mail-Adresse noch nicht bestätigt. „Passwort vergessen“ geht dort erst danach.
+            </p>
+            <Button onClick={() => setMailTargets(withoutMail)}>Adressen bestätigen</Button>
+          </div>
+        )}
+
         <Field label="Suchen">
           <input
             type="search"
@@ -273,6 +293,16 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
                     }));
                   return ok;
                 }}
+                onEditEmail={canSendMail ? () => setMailTargets([account]) : undefined}
+                onInvite={
+                  canSendMail
+                    ? () =>
+                        void run(async () => {
+                          const failed = await sendInvites(settings, [account.id]);
+                          if (failed.size > 0) throw new Error([...failed.values()][0]);
+                        }, `Link an ${account.username} gesendet.`)
+                    : undefined
+                }
                 onToggleDisabled={async () => {
                   const disable = !account.isDisabled;
                   if (
@@ -344,17 +374,42 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
       {showCreate && (
         <CreateAccountModal
           existing={accounts}
+          canSendMail={canSendMail}
           onClose={() => setShowCreate(false)}
-          onCreate={async (name, username, password) => {
+          onCreate={async (name, username, password, byMail) => {
             const ok = await run(
-              () => createAccount(settings, { name, username }, password),
-              `Konto für „${name}“ angelegt.`,
+              async () => {
+                const id = await createAccount(
+                  settings,
+                  { name, username, hasRealEmail: byMail },
+                  password,
+                );
+                if (!byMail) return;
+                const failed = await sendInvites(settings, [id]);
+                if (failed.size > 0) {
+                  throw new Error(
+                    `Das Konto ist angelegt, aber die Einladung ging nicht hinaus (${failed.get(id)}). Sende sie über „Bearbeiten“ noch einmal.`,
+                  );
+                }
+              },
+              byMail
+                ? `Konto für „${name}“ angelegt und Einladung an ${username} gesendet.`
+                : `Konto für „${name}“ angelegt.`,
             );
             if (ok) {
-              setNewPasswords((prev) => ({ ...prev, [username]: password }));
+              if (!byMail) setNewPasswords((prev) => ({ ...prev, [username]: password }));
               setShowCreate(false);
             }
           }}
+        />
+      )}
+
+      {mailTargets && (
+        <AccountMailModal
+          settings={settings}
+          members={mailTargets}
+          onClose={() => setMailTargets(null)}
+          onSaved={reload}
         />
       )}
 

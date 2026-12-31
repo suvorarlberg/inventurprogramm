@@ -13,6 +13,8 @@ interface PasswordChangeFormProps {
   title: string;
   description: string;
   submitLabel: string;
+  /** Speichert auf einem anderen Weg, z. B. über einen Link. Sonst prüft der Server das bisherige Passwort. */
+  submit?: (newPassword: string) => Promise<string | null>;
   onChanged: (newPassword: string) => void;
   onCancel: () => void;
 }
@@ -25,6 +27,7 @@ export const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({
   title,
   description,
   submitLabel,
+  submit,
   onChanged,
   onCancel,
 }) => {
@@ -55,7 +58,9 @@ export const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({
     }
     setBusy(true);
     setError(null);
-    const errorReason = await changeOwnPassword(settings, username, previousPassword, password);
+    const errorReason = submit
+      ? await submit(password)
+      : await changeOwnPassword(settings, username, previousPassword, password);
     setBusy(false);
     if (errorReason) setError(errorReason);
     else onChanged(password);

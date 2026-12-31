@@ -9,7 +9,7 @@
 // Die Fassung für PocketBase 0.22 liegt in server/pocketbase-0.22 (nur für den Rückweg).
 
 // Wichtig: PocketBase führt jeden Handler in einem eigenen Kontext aus. Variablen außerhalb eines
-// Handlers sind darin nicht sichtbar, deshalb stehen die Grenzwerte direkt im Handler.
+// Handlers sind darin nicht sichtbar, deshalb lädt jeder keller_mail.js (Grenzwerte für Passwörter) selbst.
 
 onRecordCreateRequest((e) => {
   e.record.set("mustChangePassword", e.record.getString("role") !== "admin");
@@ -43,18 +43,25 @@ onRecordAuthRefreshRequest((e) => {
   e.next();
 }, "users");
 
+// Passwort über den Link aus einer E-Mail (Einladung oder „Passwort vergessen“, siehe keller_mail.pb.js)
 onRecordConfirmPasswordResetRequest((e) => {
-  if (e.record && e.record.getString("role") === "admin") {
+  const mail = require(`${__hooks}/keller_mail.js`);
+  if (e.record.getString("role") === "admin") {
     throw new ForbiddenError("Admin-Passwörter ändert nur der Superuser im Dashboard.");
   }
+  if (e.record.getBool("isDisabled")) {
+    throw new ForbiddenError("Dieses Konto ist gesperrt.", { kellerDisabled: "true" });
+  }
+  const problem = mail.passwordProblem(String((e.requestInfo().body || {}).password || ""));
+  if (problem) throw new BadRequestError("Passwort", { kellerPassword: problem });
+  e.record.set("mustChangePassword", false); // Es ist ein eigenes Passwort, kein vorläufiges
   e.next();
 }, "users");
 
 // Eigenes Passwort ändern, ohne Anmeldung, aber nur mit dem bisherigen Passwort. So ersetzt man auch
 // ein vorläufiges Passwort. Danach meldet man sich mit dem neuen an.
 routerAdd("POST", "/api/keller/password", (e) => {
-  const MIN_LENGTH = 10; // Muss zu OWN_PASSWORD_MIN_LENGTH in 2_code/src/utils/auth.ts passen
-  const MAX_BYTES = 70; // Längere Passwörter kann PocketBase (bcrypt) nicht vollständig prüfen
+  const mail = require(`${__hooks}/keller_mail.js`);
   const data = e.requestInfo().body || {};
   const oldPassword = String(data.oldPassword || "");
   const newPassword = String(data.newPassword || "");
@@ -69,9 +76,8 @@ routerAdd("POST", "/api/keller/password", (e) => {
   if (user.getBool("isDisabled") || !user.validatePassword(oldPassword)) return fail("invalid");
   if (user.getString("role") === "admin") return fail("admin");
 
-  if (newPassword !== newPassword.trim()) return fail("spaces");
-  if (newPassword.length < MIN_LENGTH) return fail("too_short");
-  if (unescape(encodeURIComponent(newPassword)).length > MAX_BYTES) return fail("too_long");
+  const problem = mail.passwordProblem(newPassword);
+  if (problem) return fail(problem);
   if (newPassword === oldPassword) return fail("same");
 
   user.setPassword(newPassword); // beendet auch alle bisherigen Anmeldungen
