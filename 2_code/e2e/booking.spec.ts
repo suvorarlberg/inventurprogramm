@@ -432,3 +432,22 @@ test('Datenschutzerklärung ist ohne Anmeldung, in der App und direkt erreichbar
   await expect(page.getByRole('heading', { name: 'Datenschutzerklärung' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Zum Inventurprogramm' })).toBeVisible();
 });
+
+test('Suche: Feld zeigt den Text sofort, die Liste zieht nach', async ({ page }) => {
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  const search = page.getByLabel('Artikel oder Stellplatz suchen');
+
+  await search.pressSequentially('kabel');
+  await expect(search).toHaveValue('kabel');
+  await expect(page.getByRole('heading', { name: 'Kabeltrommel' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Beamer' })).toHaveCount(0);
+
+  // Karten arbeiten nach dem Suchen mit dem aktuellen Stand der Auswahl
+  await itemCard(page, 'Kabeltrommel').getByTitle('+1').click();
+  await itemCard(page, 'Kabeltrommel').getByTitle('+1').click();
+  await page.getByRole('button', { name: '✕' }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.getByRole('heading', { name: 'Beamer' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Entnahme jetzt buchen (1)' })).toBeVisible();
+});

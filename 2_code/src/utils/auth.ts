@@ -65,6 +65,7 @@ export function recordToAccount(record: RecordModel): MemberAccount {
     role: record.role === 'admin' ? 'admin' : 'mitglied',
     isDisabled: Boolean(record.isDisabled),
     mustChangePassword: Boolean(record.mustChangePassword),
+    hasRealEmail: Boolean(record.realEmail),
     createdAt: record.created,
   };
 }
@@ -216,15 +217,15 @@ export function sortAccountsByName(accounts: MemberAccount[]): MemberAccount[] {
   );
 }
 
-/** Neues Mitglied. Der Server markiert das Passwort als vorläufig. */
+/** Neues Mitglied. Der Server markiert das Passwort als vorläufig. Gibt die ID zurück. */
 export async function createAccount(
   settings: AppSettings,
-  account: { name: string; username: string },
+  account: { name: string; username: string; hasRealEmail?: boolean },
   password: string,
-): Promise<void> {
+): Promise<string> {
   const pb = getPocketBaseClient(settings);
   if (!pb) throw new Error(OFFLINE);
-  await pb.collection(PB_USERS_COLLECTION).create(
+  const record = await pb.collection(PB_USERS_COLLECTION).create(
     {
       email: toServerEmail(account.username),
       emailVisibility: false,
@@ -233,9 +234,11 @@ export async function createAccount(
       isDisabled: false,
       password,
       passwordConfirm: password,
+      ...(account.hasRealEmail ? { realEmail: true } : {}),
     },
     { requestKey: null },
   );
+  return record.id;
 }
 
 export async function updateAccount(

@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { readFileSync } from 'node:fs';
@@ -11,9 +11,21 @@ const { version } = JSON.parse(
   version: string;
 };
 
+/**
+ * Schreibt version.json neben die Webseite. Daran erkennt eine schon offene Android-App, dass
+ * inzwischen eine neue Version veröffentlicht wurde (src/utils/appUpdate.ts).
+ */
+const versionFile = (): Plugin => ({
+  name: 'version-file',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) });
+  },
+});
+
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), versionFile()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },

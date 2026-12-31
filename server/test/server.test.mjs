@@ -3,6 +3,7 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { startMailbox } from "./mailbox.mjs";
 
 const require = createRequire(import.meta.url);
 const totp = require("../pb_hooks/keller_totp.js");
@@ -522,5 +523,118 @@ test(
       ),
     );
     assert.ok(syncs.every((r) => r.status === 200));
+  },
+);
+
+test(
+  "Einladung und „Passwort vergessen“ gehen nur an bestätigte Adressen von Mitgliedern",
+  { skip: process.env.PB_MODE === "legacy" },
+  async () => {
+    const box = await startMailbox();
+    try {
+      const mailEnabled = async () => (await call("GET", "/api/keller/mail")).data.enabled;
+      const invite = (ids, token = accounts.admin.token) =>
+        call("POST", "/api/keller/invite", { token, body: { ids } });
+      const forgot = (email) =>
+        call("POST", "/api/collections/users/request-password-reset", { body: { email } });
+      const confirm = (token, password) =>
+        call("POST", "/api/collections/users/confirm-password-reset", {
+          body: { token, password, passwordConfirm: password },
+        });
+      const tokenOf = (mail) => mail.text.match(/#passwort=([\w.-]+)/)[1];
+
+      const member = await createUser("mia@example.test", "vorlaeufig-7", "mitglied");
+      assert.equal(await mailEnabled(), false);
+      assert.equal((await invite([member.id])).status, 400);
+      const smtp = await call("PATCH", "/api/settings", {
+        token: superToken,
+        body: { smtp: { enabled: true, host: "127.0.0.1", port: box.port, tls: false } },
+      });
+      assert.equal(smtp.status, 200, JSON.stringify(smtp.data));
+      assert.equal(await mailEnabled(), true);
+
+      // Unbestätigte Adresse und Admin: gleiche Antwort wie immer, aber keine E-Mail
+      assert.equal((await invite([member.id])).data.results[0].reason, "no_address");
+      await call("PATCH", `/api/collections/users/records/${accounts.admin.id}`, {
+        token: superToken,
+        body: { realEmail: true },
+      });
+      assert.equal((await invite([accounts.admin.id])).data.results[0].reason, "admin");
+      for (const email of ["mia@example.test", "admin@example.test", "niemand@example.test"]) {
+        assert.equal((await forgot(email)).status, 204, email);
+      }
+      await call("POST", "/api/collections/users/request-verification", {
+        body: { email: "mia@example.test" },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      assert.equal(box.mails.length, 0, JSON.stringify(box.mails));
+
+      // Nur Admins bestätigen Adressen und laden ein
+      const path = `/api/collections/users/records/${member.id}`;
+      const own = await call("PATCH", `/api/collections/users/records/${accounts.anna.id}`, {
+        token: accounts.anna.token,
+        body: { realEmail: true },
+      });
+      assert.notEqual(own.status, 200);
+      assert.equal((await invite([member.id], accounts.anna.token)).status, 403);
+      const changed = await call("PATCH", path, {
+        token: accounts.admin.token,
+        body: { email: "mia.neu@example.test", realEmail: true },
+      });
+      assert.equal(changed.status, 200, JSON.stringify(changed.data));
+
+      // Einladung: Link setzt ein eigenes Passwort, danach geht die Anmeldung
+      const sent = await invite([member.id, "gibtesnicht0000"]);
+      assert.deepEqual(sent.data.results, [
+        { id: member.id, sent: true },
+        { id: "gibtesnicht0000", sent: false, reason: "missing" },
+      ]);
+      const invitation = await box.next();
+      assert.deepEqual(invitation.to, ["mia.neu@example.test"]);
+      assert.match(invitation.text, /Lege über den Knopf dein Passwort fest/);
+      const token = tokenOf(invitation);
+      const { exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+      assert.ok(Math.abs((exp - Date.now() / 1000) / 86400 - 7) < 0.1);
+      const short = await confirm(token, "zu-kurz-1");
+      assert.equal(short.status, 400);
+      assert.ok(hasReason(short, "kellerPassword"), JSON.stringify(short.data));
+      const set = await confirm(token, "mia-eigenes-pw");
+      assert.equal(set.status, 204, JSON.stringify(set.data));
+      assert.equal((await login("mia.neu@example.test", "mia-eigenes-pw")).status, 200);
+      // Der Link gilt nur einmal
+      assert.equal((await confirm(token, "noch-ein-passwort")).status, 400);
+
+      // Passwort vergessen
+      assert.equal((await forgot("mia.neu@example.test")).status, 204);
+      const reset = await box.next();
+      assert.match(reset.text, /Der Link gilt 30 Minuten/);
+
+      // Ein gesperrtes Konto kommt auch mit einem gültigen Link nicht hinein
+      const disable = (isDisabled) =>
+        call("PATCH", path, { token: accounts.admin.token, body: { isDisabled } });
+      await disable(true);
+      assert.equal((await confirm(tokenOf(reset), "mia-zweites-pw")).status, 403);
+      assert.equal((await invite([member.id])).data.results[0].reason, "disabled");
+      await disable(false);
+      assert.equal((await confirm(tokenOf(reset), "mia-zweites-pw")).status, 204);
+      assert.equal((await login("mia.neu@example.test", "mia-zweites-pw")).status, 200);
+
+      // Niemand kann ein Postfach mit Anforderungen fluten
+      const statuses = [];
+      for (let i = 0; i < 6; i++) {
+        const res = await call("POST", "/api/collections/users/request-password-reset", {
+          body: { email: "niemand@example.test" },
+          headers: { "X-Forwarded-For": "203.0.113.50" },
+        });
+        statuses.push(res.status);
+      }
+      assert.deepEqual(statuses, [204, 204, 204, 204, 204, 429]);
+    } finally {
+      await call("PATCH", "/api/settings", {
+        token: superToken,
+        body: { smtp: { enabled: false } },
+      });
+      box.close();
+    }
   },
 );

@@ -179,6 +179,8 @@ export interface MemberAccount {
   isDisabled?: boolean;
   /** Muss bei der nächsten Anmeldung ein eigenes Passwort festlegen */
   mustChangePassword?: boolean;
+  /** Hinter der Adresse steckt ein echtes Postfach, ein Admin hat sie bestätigt */
+  hasRealEmail?: boolean;
   createdAt?: string;
 }
 
