@@ -79,7 +79,7 @@ jobs:
           probe() {
             xcodebuild test-without-building -project App.xcodeproj -scheme App \
               -destination "id=$SIM" -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/$1.xcresult" \
-              -testLanguage de -testRegion AT -only-testing:"AppUITests/KellerUITests/$1" "${@:2}" || FAILED=1
+              -testLanguage de -testRegion AT -only-testing:"AppUITests/KellerUITests/$1" || FAILED=1
           }
           probe testAnmeldenUndBuchen
           kill "$(cat "$WORK/pb.pid")"
@@ -91,8 +91,7 @@ jobs:
           probe testWiederVerbunden
           probe testScannerOhneKamera
           probe testErinnerungenEinschalten
-          # Mehrmals, weil genau dieser Start einmal nicht geklappt hat
-          probe testScannerVomAppSymbol -test-iterations 4 -run-tests-until-failure
+          probe testScannerVomAppSymbol
           probe testWidgetAussehen
           exit $FAILED
 

@@ -89,9 +89,12 @@ final class KellerUITests: XCTestCase {
         let scan = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'QR scannen'")).firstMatch
         XCTAssertTrue(scan.waitForExistence(timeout: 20), "„QR scannen“ fehlt:\n\(springboard.debugDescription)")
         snapshot("9 App-Symbol")
-        scan.tap()
-        // Trennt „Tippen ging im Simulator daneben“ von „App offen, aber ohne Scanner“
-        let opened = app.wait(for: .runningForeground, timeout: 60)
+        // Der Startbildschirm im Simulator verschluckt das Tippen manchmal, das Menü bleibt dann offen
+        var opened = false
+        for _ in 0..<3 where !opened {
+            if scan.exists { scan.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+            opened = app.wait(for: .runningForeground, timeout: 20)
+        }
         let scanner = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'keine Kamera'")).firstMatch
         let scannerOpened = opened && scanner.waitForExistence(timeout: 60)
         snapshot("10 Vom App-Symbol geöffnet")
