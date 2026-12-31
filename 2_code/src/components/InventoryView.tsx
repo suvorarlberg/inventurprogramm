@@ -7,6 +7,8 @@ import { parseNumber } from '../logic/itemDraft';
 import { formatGermanNumber, formatStockDisplay, pluralizeUnit, roundStock } from '../utils/units';
 import { ItemEditorModal } from './ItemEditor';
 import { Button } from './ui/Button';
+import { useDelayedSearch } from '../hooks/useDelayedSearch';
+import { SearchInput } from './ui/SearchInput';
 
 interface InventoryViewProps {
   items: InventoryItem[];
@@ -46,7 +48,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   onSaveCounts,
   onSaveItems,
 }) => {
-  const [query, setQuery] = useState('');
+  const search = useDelayedSearch();
+  const query = search.query;
   const [category, setCategory] = useState<string>('all');
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
@@ -118,6 +121,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   }
 
   function openNew() {
+    search.applyNow();
     setEditingItem(null);
     setEditorOpen(true);
   }
@@ -196,24 +200,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+          <SearchInput
+            key={search.revision}
+            initialText={search.query}
+            onType={search.type}
             placeholder="Artikel suchen oder neu anlegen"
             aria-label="Artikel suchen"
             className="w-full min-h-12 pl-9 pr-10 rounded-lg bg-panel border border-control text-base text-fg placeholder:text-muted focus:border-fg focus:outline-none"
+            clearButton={{
+              label: 'Suche leeren',
+              className:
+                'absolute right-1 top-1/2 -translate-y-1/2 min-h-10 min-w-10 flex items-center justify-center text-muted hover:text-fg cursor-pointer',
+              content: <X className="w-4 h-4" aria-hidden="true" />,
+            }}
           />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label="Suche leeren"
-              className="absolute right-1 top-1/2 -translate-y-1/2 min-h-10 min-w-10 flex items-center justify-center text-muted hover:text-fg cursor-pointer"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
         </label>
         {canCreateItems && (
           <Button onClick={openNew} className="shrink-0" aria-label="Neuer Artikel">
@@ -352,7 +352,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             `„${upserts[0]?.drinkGroupName || upserts[0]?.name}“ wurde ${editingItem ? 'gespeichert' : 'angelegt'}.`,
           );
           setTimeout(() => setBanner(null), 4000);
-          if (!editingItem) setQuery('');
+          if (!editingItem) search.set('');
         }}
       />
     </div>

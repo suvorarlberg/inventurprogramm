@@ -1,12 +1,12 @@
 import { drinkGroupMembers } from '../logic/stock';
 import { scoreItem } from '../logic/search';
 import React, { useMemo } from 'react';
-import { Plus, QrCode } from 'lucide-react';
+import { Plus, QrCode, Search } from 'lucide-react';
 import type { InventoryItem } from '../types';
 import { CATEGORIES } from '../data/defaultData';
 import type { OpenBookingViewState } from './OpenBookingView.state';
 import { BookingCard } from './BookingCard';
-import { BookingSearchField } from './BookingSearchField';
+import { SearchInput } from './ui/SearchInput';
 
 /** Teil von OpenBookingView, aus OpenBookingView.tsx herausgelöst. */
 export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) => {
@@ -18,10 +18,9 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
     mode,
     openWithdrawnByItem,
     searchQuery,
-    searchRevision,
+    search,
     selectedCategory,
     setGlobalScannerOpen,
-    typeSearch,
     setSearchFocused,
     canCreateItems,
     openNewItem,
@@ -108,12 +107,24 @@ export const BookingItemList: React.FC<{ s: OpenBookingViewState }> = ({ s }) =>
         </div>
 
         <div className="flex gap-2">
-          <BookingSearchField
-            key={searchRevision}
-            initialText={searchQuery}
-            onType={typeSearch}
-            onFocusChange={setSearchFocused}
-          />
+          <div className="relative min-w-0 flex-1">
+            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <SearchInput
+              key={search.revision}
+              initialText={search.query}
+              onType={search.type}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              aria-label="Artikel oder Stellplatz suchen"
+              placeholder="Artikel oder Stellplatz suchen (z. B. Bier, GER-E0-P01)..."
+              className="w-full pl-9 pr-8 py-2 rounded-lg bg-panel border border-line focus:border-fg focus:outline-none text-sm text-fg placeholder:text-muted"
+              clearButton={{
+                className:
+                  'absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted hover:text-fg cursor-pointer',
+                content: '✕',
+              }}
+            />
+          </div>
           <button
             type="button"
             onClick={() => setGlobalScannerOpen(true)}

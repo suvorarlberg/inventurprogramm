@@ -16,6 +16,8 @@ import {
 import { InventoryItem, InventoryTransaction, TransactionType } from '../types';
 import { formatEnteredAmount } from '../utils/units';
 import { isWithdrawalOpen, lineReturnInfo } from '../logic/inventory';
+import { useDelayedSearch } from '../hooks/useDelayedSearch';
+import { SearchInput } from './ui/SearchInput';
 
 interface HistoryLogViewProps {
   transactions: InventoryTransaction[];
@@ -41,7 +43,8 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   const [filterType, setFilterType] = useState<TransactionType | 'all' | 'open_loans'>('all');
-  const [search, setSearch] = useState('');
+  const searchField = useDelayedSearch();
+  const search = searchField.query;
 
   const filtered = useMemo(() => {
     return transactions.filter((tx) => {
@@ -133,10 +136,10 @@ export const HistoryLogView: React.FC<HistoryLogViewProps> = ({
 
           <div className="relative">
             <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+            <SearchInput
+              key={searchField.revision}
+              initialText={searchField.query}
+              onType={searchField.type}
               placeholder="Nach Person, Event oder Artikel filtern..."
               className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-page border border-line text-xs sm:text-sm text-fg placeholder:text-muted focus:border-fg focus:outline-none"
             />
