@@ -47,7 +47,12 @@ export const LEGACY_SECRET_FIELDS = [
 ];
 
 /** Davon hält die Apple-App eine Zweitkopie. Ohne TX_PULL_CURSOR holt sie danach einfach alles neu. */
-const MIRRORED_KEYS = [STORAGE_KEYS.ITEMS, STORAGE_KEYS.TRANSACTIONS, STORAGE_KEYS.SETTINGS];
+const MIRRORED_KEYS = [
+  STORAGE_KEYS.ITEMS,
+  STORAGE_KEYS.TRANSACTIONS,
+  STORAGE_KEYS.ITEM_EDITS,
+  STORAGE_KEYS.SETTINGS,
+];
 
 const TABS: ActiveTab[] = ['booking', 'inventory', 'kellerliste', 'history', 'shopping', 'admin'];
 

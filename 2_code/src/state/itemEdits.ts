@@ -12,20 +12,21 @@ function load(): ItemEdits {
   }
 }
 
-let current: ItemEdits = load();
+/** Erst beim ersten Zugriff gelesen: Die Apple-App holt vorher eine Zweitkopie zurück (main.tsx) */
+let current: ItemEdits | undefined;
 const listeners = new Set<() => void>();
 
-export const getItemEdits = () => current;
+export const getItemEdits = (): ItemEdits => (current ??= load());
 
 export function setItemEdits(next: ItemEdits) {
-  if (next === current) return;
+  if (next === getItemEdits()) return;
   current = next;
   saveToStorage(STORAGE_KEYS.ITEM_EDITS, next);
   listeners.forEach((listener) => listener());
 }
 
 export function clearItemEdits(done: ItemEdits) {
-  if (Object.keys(done).length > 0) setItemEdits(withoutEdits(current, done));
+  if (Object.keys(done).length > 0) setItemEdits(withoutEdits(getItemEdits(), done));
 }
 
 export function useItemEditCount(): number {
