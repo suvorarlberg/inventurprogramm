@@ -80,11 +80,7 @@ final class KellerUITests: XCTestCase {
     /// Langer Druck aufs App-Symbol, einmal aus dem beendeten Zustand
     func testScannerVomAppSymbol() {
         XCTAssertTrue(app.staticTexts["Cola"].firstMatch.waitForExistence(timeout: 60))
-        app.terminate()
-        XCUIDevice.shared.press(.home)
-        // Das Symbol kann auf einer anderen Seite des Startbildschirms liegen
         let icon = springboard.icons["Inventurprogramm"].firstMatch
-        for _ in 0..<3 where !icon.waitForExistence(timeout: 5) || !icon.isHittable { springboard.swipeLeft() }
         let scan = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'QR scannen'")).firstMatch
         // Der Startbildschirm im Simulator verschluckt langes Drücken oder Tippen manchmal
         var menuOpened = false
@@ -94,6 +90,9 @@ final class KellerUITests: XCTestCase {
                 // Aus langem Drücken kann ein kurzes geworden sein, dann läuft die App schon
                 app.terminate()
                 XCUIDevice.shared.press(.home)
+                // Das Symbol kann auf einer anderen Seite des Startbildschirms liegen
+                for _ in 0..<3 where !icon.waitForExistence(timeout: 5) || !icon.isHittable { springboard.swipeLeft() }
+                guard icon.isHittable else { continue }
                 icon.press(forDuration: 1.5)
             }
             guard scan.waitForExistence(timeout: 20) else { continue }
