@@ -7,10 +7,11 @@ import {
   sortAccountsByName,
   generateRandomMemberPassword,
   PB_MIN_PASSWORD_LENGTH,
+  LOGIN_EXAMPLE,
   toServerEmail,
 } from '../utils/auth';
 import { clubMailProblem } from '../utils/accountMail';
-import { buildMemberUsername } from '../data/defaultData';
+import { nameFromAddress } from '../data/defaultData';
 import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
 import { Modal } from './ui/Modal';
@@ -168,25 +169,23 @@ export const CreateAccountModal: React.FC<{
   canSendMail: boolean;
   onCreate: (name: string, username: string, password: string, byMail: boolean) => Promise<void>;
 }> = ({ existing, canSendMail, onClose, onCreate }) => {
-  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  // null: Der Name folgt der Adresse, bis ihn jemand von Hand ändert
+  const [editedName, setEditedName] = useState<string | null>(null);
   const [password, setPassword] = useState(generateRandomMemberPassword());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Mit Einladung zählt das echte Postfach, der Vorschlag aus dem Namen lässt sich ändern
   const [byMail, setByMail] = useState(canSendMail);
-  const [email, setEmail] = useState<string | null>(null);
-
-  const suggested = name.trim() ? buildMemberUsername(name) : '';
-  const mailAddress = email ?? suggested;
+  const name = editedName ?? nameFromAddress(address);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleanName = name.trim().replace(/\s+/g, ' ');
-    // Ohne Einladung ergibt sich der Benutzername aus dem Namen, damit niemand raten muss
-    const finalUsername = byMail ? mailAddress.trim().toLowerCase() : toServerEmail(suggested);
+    // „vorname.nachname“ ohne Endung reicht, die Vereinsadresse ergänzt die App
+    const finalUsername = toServerEmail(address);
     if (!cleanName) return;
-    const mailProblem = byMail ? clubMailProblem(finalUsername) : null;
+    const mailProblem = clubMailProblem(finalUsername);
     if (mailProblem) {
       setError(mailProblem);
       return;
@@ -222,13 +221,34 @@ export const CreateAccountModal: React.FC<{
   return (
     <Modal title="Konto anlegen" subtitle="Rolle: Mitglied" maxWidth="lg" onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <Field label="Vor- und Nachname" hint="Jeder Name darf nur einmal vorkommen.">
+        <Field
+          label="E-Mail-Adresse"
+          hint="Die Vereinsadresse der Person. Damit meldet sie sich an."
+        >
+          <input
+            type="text"
+            inputMode="email"
+            required
+            autoFocus
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            placeholder={LOGIN_EXAMPLE}
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            className={fieldClass}
+          />
+        </Field>
+        <Field
+          label="Vor- und Nachname"
+          hint="Kommt aus der Adresse. Bitte prüfen, vor allem Umlaute, und bei Bedarf ändern."
+        >
           <input
             type="text"
             required
-            autoFocus
+            autoComplete="off"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setEditedName(e.target.value)}
             className={fieldClass}
           />
         </Field>
@@ -244,53 +264,33 @@ export const CreateAccountModal: React.FC<{
           </label>
         )}
         {byMail ? (
-          <Field
-            label="E-Mail-Adresse"
-            hint="Die Vereinsadresse der Person. Sie bekommt einen Link und legt ihr Passwort selbst fest."
-          >
-            <input
-              type="email"
-              required
-              autoCapitalize="none"
-              autoCorrect="off"
-              autoComplete="off"
-              value={mailAddress}
-              onChange={(e) => setEmail(e.target.value)}
-              className={fieldClass}
-            />
-          </Field>
+          <p className="text-[15px] text-muted">
+            Die Person bekommt einen Link und legt ihr Passwort selbst fest.
+          </p>
         ) : (
-          <>
-            <div className="flex flex-col gap-1">
-              <span className="text-[15px] text-muted">Benutzername</span>
-              <span className="font-mono text-[15px]">
-                {suggested || 'ergibt sich aus dem Namen (vorname.nachname)'}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="min-w-0 flex-1 basis-56">
-                <Field
-                  label="Vorläufiges Passwort"
-                  hint="Bei der ersten Anmeldung legt die Person ein eigenes fest."
-                >
-                  <input
-                    type="text"
-                    required
-                    autoComplete="off"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className={`${fieldClass} font-mono`}
-                  />
-                </Field>
-              </div>
-              <Button
-                className="min-h-12"
-                onClick={() => setPassword(generateRandomMemberPassword())}
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1 basis-56">
+              <Field
+                label="Vorläufiges Passwort"
+                hint="Bei der ersten Anmeldung legt die Person ein eigenes fest."
               >
-                Neues erzeugen
-              </Button>
+                <input
+                  type="text"
+                  required
+                  autoComplete="off"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={`${fieldClass} font-mono`}
+                />
+              </Field>
             </div>
-          </>
+            <Button
+              className="min-h-12"
+              onClick={() => setPassword(generateRandomMemberPassword())}
+            >
+              Neues erzeugen
+            </Button>
+          </div>
         )}
         {error && <Notice tone="no">{error}</Notice>}
         <div className="flex flex-wrap justify-end gap-2">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 import { clubMailProblem, membersWithoutMail, parsePasswordLink } from '../utils/accountMail';
+import { buildMemberUsername, nameFromAddress } from '../data/defaultData';
 import { OWN_PASSWORD_MIN_LENGTH } from '../utils/auth';
 
 const mail = createRequire(import.meta.url)('../../../server/pb_hooks/keller_mail.js');
@@ -12,6 +13,23 @@ describe('E-Mail-Adressen und Links', () => {
     expect(clubMailProblem('lena@boese-schuelerunion.at')).toContain('Vereinsadresse');
     expect(clubMailProblem('lena.bäcker@schuelerunion.at')).toContain('ohne Umlaute');
     expect(clubMailProblem('lena')).toContain('vollständige');
+  });
+
+  it('schlägt aus der Adresse den Namen vor', () => {
+    for (const name of [
+      'Mia Muster',
+      'Anna-Lena Bäcker',
+      'Jürgen Müller-Köhler',
+      'Manuel Bauer',
+      'Michaela Neuer',
+      'Samuel Böll',
+      'Noel Quer',
+      'Zoe Schütz',
+    ]) {
+      expect(nameFromAddress(buildMemberUsername(name))).toBe(name);
+    }
+    expect(nameFromAddress('mia.muster')).toBe('Mia Muster');
+    expect(nameFromAddress('')).toBe('');
   });
 
   it('liest den Link, den der Server verschickt', () => {

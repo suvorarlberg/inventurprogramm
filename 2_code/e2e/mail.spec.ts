@@ -62,11 +62,17 @@ test('Admin lädt ein, Mitglied legt sein Passwort fest und setzt es später zur
   await page.getByRole('button', { name: 'Mitglieder', exact: true }).click();
   await page.getByRole('button', { name: 'Konto anlegen', exact: true }).click();
   const create = page.getByRole('dialog', { name: 'Konto anlegen' });
-  await create.getByLabel('Vor- und Nachname').fill('Mia Muster');
-  await expect(create.getByLabel('E-Mail-Adresse')).toHaveValue('mia.muster@schuelerunion.at');
+  const name = create.getByLabel('Vor- und Nachname');
+  await create.getByLabel('E-Mail-Adresse').fill('mia.muster@schuelerunion.at');
+  await expect(name).toHaveValue('Mia Muster');
+  // Von Hand geändert bleibt der Name, auch wenn sich die Adresse danach noch ändert
+  await name.fill('Mia Sophie Muster');
+  await create.getByLabel('E-Mail-Adresse').fill('mia.muster');
+  await expect(name).toHaveValue('Mia Sophie Muster');
   await shot(page, 'anlegen');
   await create.getByRole('button', { name: 'Anlegen und einladen' }).click();
   await expect(page.getByText(/Einladung an mia.muster@schuelerunion.at gesendet/)).toBeVisible();
+  await expect(page.getByText('Mia Sophie Muster', { exact: true })).toBeVisible();
 
   const invitation = await box.next();
   expect(invitation.to).toEqual(['mia.muster@schuelerunion.at']);
