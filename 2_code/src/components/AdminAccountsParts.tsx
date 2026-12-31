@@ -147,9 +147,10 @@ export const AccountRow: React.FC<{
           {onEditEmail && !account.isDisabled && (
             <Button onClick={onEditEmail}>E-Mail-Adresse ändern</Button>
           )}
-          {onInvite && account.hasRealEmail && !account.isDisabled && (
-            <Button onClick={onInvite}>Link per E-Mail senden</Button>
-          )}
+          {onInvite &&
+            account.hasRealEmail &&
+            account.mustChangePassword &&
+            !account.isDisabled && <Button onClick={onInvite}>Einladung senden</Button>}
           <Button variant={account.isDisabled ? 'secondary' : 'no'} onClick={onToggleDisabled}>
             {account.isDisabled ? 'Entsperren' : 'Sperren'}
           </Button>

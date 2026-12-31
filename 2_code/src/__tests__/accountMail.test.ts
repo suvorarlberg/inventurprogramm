@@ -70,7 +70,7 @@ describe('Server-Regeln für E-Mails (keller_mail.js)', () => {
   });
 
   it('macht Namen in der E-Mail unschädlich', () => {
-    const { html } = mail.inviteMail({ name: '<img src=x>', email: 'a@b.at' }, 't', true);
+    const { html } = mail.inviteMail({ name: '<img src=x>', email: 'a@b.at' }, 't');
     expect(html).toContain('&lt;img src=x&gt;');
     expect(html).not.toContain('<img');
   });

@@ -95,7 +95,7 @@ von vor der Umstellung nötig.
    und 465. Das Passwort gehört nur dorthin, nicht ins Repository.
 3. Dort mit „Send test email“ eine Test-E-Mail an sich selbst senden.
 4. In der App unter Admin → Mitglieder → Konten „Adressen bestätigen“ öffnen, jede Adresse prüfen und
-   speichern. Die Person bekommt gleich die E-Mail mit dem Link.
+   speichern. Dabei geht keine E-Mail hinaus. „Passwort vergessen“ funktioniert ab dann.
 
 **Zurück:** Mailserver im Dashboard ausschalten. Für den vollen Rückweg die beiden `keller_mail`-Dateien
 entfernen, die alte `keller_accounts.pb.js` einspielen, die Migration löschen und den Dienst neu starten.

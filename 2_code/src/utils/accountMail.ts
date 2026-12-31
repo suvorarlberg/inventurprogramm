@@ -52,11 +52,12 @@ const INVITE_REASONS: Record<string, string> = {
   no_address: 'keine bestätigte E-Mail-Adresse',
   disabled: 'Konto ist gesperrt',
   admin: 'Admins bekommen keine Links',
+  has_password: 'hat schon ein eigenes Passwort',
   missing: 'Konto nicht gefunden',
   failed: 'der Mailserver hat die E-Mail nicht angenommen',
 };
 
-/** Sendet die E-Mail mit dem Link zum Festlegen des Passworts. Gibt Fehler je Konto-ID zurück. */
+/** Sendet die Einladung an Mitglieder ohne eigenes Passwort. Gibt Fehler je Konto-ID zurück. */
 export async function sendInvites(
   settings: AppSettings,
   ids: string[],
