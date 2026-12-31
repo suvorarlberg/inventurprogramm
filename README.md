@@ -33,7 +33,7 @@ Store Connect. In der App öffnet sie der Knopf „Datenschutz“ unten auf jede
 
 Die Löschfristen darin hält das Programm nicht von selbst ein: Konten 30 Tage nach dem Ausscheiden
 löschen, einmal im Jahr das Logbuch abschließen, Archivdateien und Kellerlisten nach 1 Jahr löschen,
-Sicherungen außerhalb des Servers nach 3 Monaten.
+Sicherungen außerhalb des Servers nach 3 Monaten, gesendete E-Mails im Postfach nach 30 Tagen.
 
 ## Lokal entwickeln
 
