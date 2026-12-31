@@ -117,6 +117,10 @@ Vor einem Rückweg auf PocketBase 0.22 die Migration immer löschen.
     Codes ist die Anmeldung 15 Minuten gesperrt.
   - **Handy verloren:** im Dashboard in `keller_totp` den Eintrag mit der ID des Kontos (Feld `user`) löschen.
     Dann geht die Anmeldung wieder nur mit Passwort.
+  - Wird ein Konto gelöscht, löscht der Server auch sein 2FA-Geheimnis (nur Fassung für 0.40, ab App-Version
+    2.8.0). Dafür nur die neue `keller_twofactor.pb.js` nach `/opt/pb_inventur/pb_hooks` kopieren und
+    `systemctl restart pocketbase-inventur`. Für vorher gelöschte Admins einmal im Dashboard in `keller_totp`
+    nachsehen: Einträge, deren `user` es in `users` nicht mehr gibt, von Hand löschen.
 - Die Regeln testet die App mit (`serverRights.test.ts`, `serverTotp.test.ts`, gegen die Testwerte aus RFC 6238).
 - Erst einspielen, wenn die App-Version mit „2FA“ im Admin-Bereich online ist.
 - Zurück: die drei Hook-Dateien entfernen, `pocketbase migrate down 1`, Dienst neu starten.

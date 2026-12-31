@@ -47,6 +47,19 @@ onRecordAuthWithPasswordRequest((e) => {
   e.next();
 }, "users");
 
+// Wird ein Konto gelöscht, verschwindet auch sein 2FA-Geheimnis (so steht es in der Datenschutzerklärung).
+// Erst nach dem Löschen: Schlägt es fehl, bleibt die 2FA des Kontos eingeschaltet.
+onRecordAfterDeleteSuccess((e) => {
+  let entry = null;
+  try {
+    entry = e.app.findFirstRecordByData("keller_totp", "user", e.record.id);
+  } catch (_) {
+    // keine 2FA eingerichtet
+  }
+  if (entry) e.app.delete(entry);
+  e.next();
+}, "users");
+
 // Ist 2FA für das eigene Konto eingeschaltet?
 routerAdd(
   "GET",

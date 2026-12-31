@@ -308,6 +308,43 @@ test("Admins mit 2FA brauchen beim Anmelden einen Code, der nur einmal gilt", as
   assert.equal(members.status, 403);
 });
 
+test(
+  "mit einem Konto verschwindet auch sein 2FA-Geheimnis, andere bleiben",
+  { skip: process.env.PB_MODE === "legacy" },
+  async () => {
+    const setUp = async (email) => {
+      const user = await createUser(email, "admin-passwort-1", "admin");
+      const { data } = await login(email, "admin-passwort-1");
+      const res = await call("POST", "/api/keller/2fa/setup", {
+        token: data.token,
+      });
+      assert.equal(res.status, 200, JSON.stringify(res.data));
+      return user.id;
+    };
+    const secretsOf = async (id) => {
+      const res = await call(
+        "GET",
+        `/api/collections/keller_totp/records?filter=${encodeURIComponent(`user="${id}"`)}`,
+        { token: superToken },
+      );
+      assert.equal(res.status, 200, JSON.stringify(res.data));
+      return res.data.items.length;
+    };
+    const gone = await setUp("weg@example.test");
+    const stays = await setUp("bleibt@example.test");
+    assert.equal(await secretsOf(gone), 1);
+
+    const deleted = await call(
+      "DELETE",
+      `/api/collections/users/records/${gone}`,
+      { token: superToken },
+    );
+    assert.equal(deleted.status, 204);
+    assert.equal(await secretsOf(gone), 0);
+    assert.equal(await secretsOf(stays), 1);
+  },
+);
+
 test("die App kann nur geänderte Buchungen abholen (Filter auf updated)", async () => {
   const list = (filter) =>
     call(
