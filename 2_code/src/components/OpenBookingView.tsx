@@ -19,6 +19,8 @@ import { BookingTextInput } from './BookingTextInput';
 import { BookingItemList } from './BookingItemList';
 import { BookingCheckout, BookingNextBar } from './BookingCheckout';
 import { ItemEditorModal } from './ItemEditor';
+import { Modal } from './ui/Modal';
+import { Button } from './ui/Button';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 
 export type { OpenBookingViewProps } from './OpenBookingView.state';
@@ -86,7 +88,7 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = (props) => {
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
-      <div className={`space-y-5 min-w-0 ${showCart && !isWide ? 'pb-28' : 'pb-10'}`}>
+      <div className={`space-y-3 sm:space-y-5 min-w-0 ${showCart && !isWide ? 'pb-28' : 'pb-10'}`}>
         {/* Erfolgs-Banner */}
         {successBanner && (
           <div className="flex items-center gap-3 p-4 rounded-lg bg-accent-500/20 border border-ok text-ok animate-fade-in">
@@ -182,8 +184,9 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = (props) => {
         {mode === 'return' && <BookingReturnSection s={s} />}
 
         {/* 2. Umschalter zwischen "Kategorisierte Klick-Liste" und "Textblock einfügen" */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-panel border border-line rounded-lg p-3.5">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:bg-panel sm:border border-line rounded-lg sm:p-3.5">
+          {/* Am Handy weggelassen, damit die Artikel gleich zu sehen sind */}
+          <div className="hidden sm:block">
             <span
               className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full border mb-1 ${modeConfig.badgeClass}`}
             >
@@ -226,66 +229,47 @@ export const OpenBookingView: React.FC<OpenBookingViewProps> = (props) => {
         )}
         {/* MHD Bearbeitungs-Modal */}
         {mhdEditingItem && (
-          <div className="fixed inset-0 z-50 bg-page backdrop-blur-sm flex items-center justify-center p-4 no-print">
-            <div className="bg-panel border border-control rounded-lg p-5 max-w-sm w-full space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-fg text-base flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-fg" />
-                  <span>Ablaufdatum / MHD</span>
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setMhdEditingItem(null)}
-                  className="text-muted hover:text-fg p-1 rounded-lg cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-              <div>
-                <div className="text-xs text-muted">Artikel:</div>
-                <div className="font-semibold text-fg text-sm">{mhdEditingItem.name}</div>
-              </div>
-              <div>
-                <label className="block text-xs text-fg mb-1">
-                  Ablaufdatum (Mindesthaltbarkeitsdatum):
-                </label>
-                <input
-                  type="date"
-                  value={mhdDateDraft}
-                  onChange={(e) => setMhdDateDraft(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-page border border-control text-sm text-fg [color-scheme:dark] focus:outline-none focus:border-fg"
-                />
-              </div>
-              <div className="flex items-center gap-2 pt-2">
+          <Modal
+            onClose={() => setMhdEditingItem(null)}
+            title="Ablaufdatum / MHD"
+            subtitle={mhdEditingItem.name}
+            icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
+            maxWidth="md"
+            footer={
+              <>
                 {mhdEditingItem.expiryDate && (
-                  <button
-                    type="button"
+                  <Button
                     onClick={() => {
-                      if (onUpdateItemExpiry) {
-                        onUpdateItemExpiry(mhdEditingItem.id, undefined);
-                      }
+                      onUpdateItemExpiry?.(mhdEditingItem.id, undefined);
                       setMhdEditingItem(null);
                     }}
-                    className="flex-1 py-2 px-3 rounded-lg bg-no/20 hover:bg-no/30 text-no text-xs font-semibold border border-no cursor-pointer"
                   >
                     MHD entfernen
-                  </button>
+                  </Button>
                 )}
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
                   onClick={() => {
-                    if (onUpdateItemExpiry) {
-                      onUpdateItemExpiry(mhdEditingItem.id, mhdDateDraft.trim() || undefined);
-                    }
+                    onUpdateItemExpiry?.(mhdEditingItem.id, mhdDateDraft.trim() || undefined);
                     setMhdEditingItem(null);
                   }}
-                  className="flex-1 py-2 px-3 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent text-xs font-bold cursor-pointer"
                 >
                   Speichern
-                </button>
-              </div>
-            </div>
-          </div>
+                </Button>
+              </>
+            }
+          >
+            <label className="mb-1 block text-xs font-semibold text-muted" htmlFor="booking-expiry">
+              Mindestens haltbar bis
+            </label>
+            <input
+              id="booking-expiry"
+              type="date"
+              value={mhdDateDraft}
+              onChange={(e) => setMhdDateDraft(e.target.value)}
+              className="min-h-11 w-full rounded-lg border border-control bg-page px-3 py-2 text-base text-fg focus:border-fg focus:outline-none"
+            />
+          </Modal>
         )}
 
         {/* Stellplatz einem einzelnen Artikel per QR-Scan oder Auswahl zuweisen */}

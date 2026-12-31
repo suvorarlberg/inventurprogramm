@@ -305,3 +305,109 @@ test('Admin benennt eine Kategorie um, Mitglieder sehen den neuen Namen', async 
   await login(page, MEMBER.email, MEMBER.password);
   await expect(page.getByRole('button', { name: /^Putzen/ })).toBeVisible();
 });
+
+/** Karte in der Klick-Liste mit genau diesem Namen */
+function bookingCard(page: Page, name: string) {
+  return page
+    .locator('div.grid > div', { has: page.getByRole('heading', { name, exact: true }) })
+    .last();
+}
+
+/** Wie beim Zurückkehren in die App: Abgleich sofort statt nach 15 Sekunden */
+async function syncNow(page: Page) {
+  const pulled = page.waitForResponse(
+    (r) => r.url().includes('/keller_transactions/records') && r.request().method() === 'GET',
+  );
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await pulled;
+  await page.waitForTimeout(500);
+}
+
+async function enterExpiry(page: Page, name: string, date: string) {
+  await bookingCard(page, name)
+    .getByTitle(/Ablaufdatum/)
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Ablaufdatum / MHD' });
+  await dialog.getByLabel('Mindestens haltbar bis').fill(date);
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
+const serverExpiry = async (name: string) =>
+  (
+    (await serverRecords('keller_items', superToken())).find((i) => i.name === name)?.payload as {
+      expiryDate?: string;
+    }
+  )?.expiryDate;
+
+test('MHD ohne Empfang eingetragen kommt später am Server an', async ({ page, context }) => {
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  await context.setOffline(true);
+  await enterExpiry(page, 'Kabeltrommel', '2031-06-06');
+  await expect(syncState(page, 'offline, 1 ausstehend')).toBeVisible();
+  await context.setOffline(false);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible({ timeout: 20_000 });
+  await expect(bookingCard(page, 'Kabeltrommel').getByText('MHD: 06.06.2031')).toBeVisible();
+  expect(await serverExpiry('Kabeltrommel')).toBe('2031-06-06');
+});
+
+test('MHD bleibt sichtbar, wenn während des Hochladens abgeglichen wird', async ({ page }) => {
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/keller_items/records/**', async (route) => {
+    if (route.request().method() === 'PATCH') await held;
+    await route.continue();
+  });
+  await enterExpiry(page, 'Cola', '2031-07-07');
+  // Ein Abgleich lädt zuerst hoch und wartet, deshalb hier nur kurz anstoßen
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(1500);
+  await expect(bookingCard(page, 'Cola').getByText('MHD: 07.07.2031')).toBeVisible();
+  release();
+  await expect.poll(() => serverExpiry('Cola')).toBe('2031-07-07');
+  await syncNow(page);
+  await expect(bookingCard(page, 'Cola').getByText('MHD: 07.07.2031')).toBeVisible();
+});
+
+test('MHD lässt sich im Formular und beim Klonen ohne Unterbrechung eintippen', async ({
+  page,
+}) => {
+  await login(page, ADMIN.email, ADMIN.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  await page.getByRole('button', { name: 'Inventur', exact: true }).click();
+  await page
+    .getByRole('button', { name: /Neuer Artikel|^Neu/ })
+    .first()
+    .click();
+  const form = page.getByRole('dialog', { name: 'Neuer Artikel' });
+  await form.getByRole('button', { name: /Technik/ }).click();
+  await form.getByText('Weitere Angaben').click();
+  const expiry = form.getByLabel(/^MHD/);
+  await expiry.click({ position: { x: 15, y: 20 } });
+  await page.keyboard.type('03032031');
+  await expect(expiry).toHaveValue('2031-03-03');
+  await expect(expiry).toBeFocused();
+  await form.getByRole('button', { name: 'Abbrechen' }).click();
+
+  await page.getByRole('button', { name: 'Admin', exact: true }).click();
+  await page.locator('main [title*="lon"]').first().click();
+  const name = page.locator('form input[type=text]').first();
+  const cloneExpiry = page.locator('form input[type=date]').first();
+  await name.fill('Mein Klon');
+  await cloneExpiry.fill('2031-05-05');
+  await syncNow(page);
+  await expect(name).toHaveValue('Mein Klon');
+  await expect(cloneExpiry).toHaveValue('2031-05-05');
+});
+
+test('Am kleinen Handy ist der erste Artikel ohne Scrollen zu sehen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  const first = page.locator('div.grid > div', { has: page.getByRole('heading') }).first();
+  await expect(first).toBeInViewport({ ratio: 1 });
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/6.png` });
+});
