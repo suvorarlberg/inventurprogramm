@@ -137,6 +137,32 @@ export function buildMemberUsername(fullName: string): string {
 }
 
 /**
+ * Schlägt aus der Vereinsadresse den Namen vor: anna-lena.baecker@… wird zu „Anna-Lena Bäcker“.
+ * Umlaute sind geraten („Manuel“, „Michael“ und „Bauer“ bleiben), deshalb lässt sich der Name ändern.
+ */
+export function nameFromAddress(address: string): string {
+  return address
+    .trim()
+    .toLowerCase()
+    .split('@')[0]
+    .split(/[._\s]+/)
+    .map((word) =>
+      word
+        .split('-')
+        .map((part) => {
+          const text = part
+            .replace(/ae(?!l(a|e)?$)/g, 'ä')
+            .replace(/oe(?!$|l(le)?$)/g, 'ö')
+            .replace(/(?<![aeoq])ue(?!$|l(a|e|la)?$)/g, 'ü');
+          return text.charAt(0).toLocaleUpperCase('de') + text.slice(1);
+        })
+        .join('-'),
+    )
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
  * Normalisiert einen eingegebenen Benutzernamen für den Login-Vergleich
  * (damit z. B. sowohl "lena.baecker@schuelerunion.at" als auch "lena.bäcker@schuelerunion.at" akzeptiert wird).
  */

@@ -7,9 +7,11 @@ import {
   sortAccountsByName,
   generateRandomMemberPassword,
   PB_MIN_PASSWORD_LENGTH,
+  LOGIN_EXAMPLE,
   toServerEmail,
 } from '../utils/auth';
-import { buildMemberUsername } from '../data/defaultData';
+import { clubMailProblem } from '../utils/accountMail';
+import { nameFromAddress } from '../data/defaultData';
 import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
 import { Modal } from './ui/Modal';
@@ -31,7 +33,18 @@ export const AccountRow: React.FC<{
   onSetPassword: (password: string) => Promise<boolean>;
   onToggleDisabled: () => void;
   onDelete: () => void;
-}> = ({ account, newPassword, onSetPassword, onToggleDisabled, onDelete }) => {
+  /** Nur wenn der Server E-Mails senden kann */
+  onEditEmail?: () => void;
+  onInvite?: () => void;
+}> = ({
+  account,
+  newPassword,
+  onSetPassword,
+  onToggleDisabled,
+  onDelete,
+  onEditEmail,
+  onInvite,
+}) => {
   const [open, setOpen] = useState<'password' | 'edit' | null>(null);
   const [password, setPassword] = useState('');
   const [copied, setCopied] = useState(false);
@@ -53,6 +66,9 @@ export const AccountRow: React.FC<{
         <div className="min-w-0 flex-1 basis-60">
           <p className="text-[17px] font-semibold wrap-anywhere">{account.name}</p>
           <p className="text-[15px] text-muted wrap-anywhere">{account.username}</p>
+          {onEditEmail && !account.hasRealEmail && (
+            <p className="text-[15px] text-warn">E-Mail-Adresse noch nicht bestätigt</p>
+          )}
         </div>
         <p className="min-w-0 flex-1 basis-48 text-[15px] text-muted">
           {account.isDisabled ? (
@@ -128,6 +144,12 @@ export const AccountRow: React.FC<{
           {!newPassword && (
             <Button onClick={copy}>{copied ? 'Kopiert' : 'Zugangsdaten kopieren'}</Button>
           )}
+          {onEditEmail && !account.isDisabled && (
+            <Button onClick={onEditEmail}>E-Mail-Adresse ändern</Button>
+          )}
+          {onInvite && account.hasRealEmail && !account.isDisabled && (
+            <Button onClick={onInvite}>Link per E-Mail senden</Button>
+          )}
           <Button variant={account.isDisabled ? 'secondary' : 'no'} onClick={onToggleDisabled}>
             {account.isDisabled ? 'Entsperren' : 'Sperren'}
           </Button>
@@ -143,21 +165,31 @@ export const AccountRow: React.FC<{
 export const CreateAccountModal: React.FC<{
   existing: MemberAccount[];
   onClose: () => void;
-  onCreate: (name: string, username: string, password: string) => Promise<void>;
-}> = ({ existing, onClose, onCreate }) => {
-  const [name, setName] = useState('');
+  /** Der Server kann E-Mails senden: Einladung statt vorläufigem Passwort */
+  canSendMail: boolean;
+  onCreate: (name: string, username: string, password: string, byMail: boolean) => Promise<void>;
+}> = ({ existing, canSendMail, onClose, onCreate }) => {
+  const [address, setAddress] = useState('');
+  // null: Der Name folgt der Adresse, bis ihn jemand von Hand ändert
+  const [editedName, setEditedName] = useState<string | null>(null);
   const [password, setPassword] = useState(generateRandomMemberPassword());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const suggested = name.trim() ? buildMemberUsername(name) : '';
+  const [byMail, setByMail] = useState(canSendMail);
+  const name = editedName ?? nameFromAddress(address);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleanName = name.trim().replace(/\s+/g, ' ');
-    // Der Benutzername ergibt sich immer aus dem Namen, damit niemand raten muss, wie er lautet
-    const finalUsername = toServerEmail(suggested);
+    // „vorname.nachname“ ohne Endung reicht, die Vereinsadresse ergänzt die App
+    const finalUsername = toServerEmail(address);
     if (!cleanName) return;
+    const mailProblem = clubMailProblem(finalUsername);
+    if (mailProblem) {
+      setError(mailProblem);
+      return;
+    }
     if (
       existing.some((a) => a.name.toLocaleLowerCase('de') === cleanName.toLocaleLowerCase('de'))
     ) {
@@ -170,60 +202,101 @@ export const CreateAccountModal: React.FC<{
       setError('Diesen Benutzernamen gibt es schon.');
       return;
     }
-    if (password.trim().length < PB_MIN_PASSWORD_LENGTH) {
+    if (!byMail && password.trim().length < PB_MIN_PASSWORD_LENGTH) {
       setError(`Das Passwort muss mindestens ${PB_MIN_PASSWORD_LENGTH} Zeichen haben.`);
       return;
     }
     setBusy(true);
     setError(null);
-    await onCreate(cleanName, finalUsername, password.trim());
+    // Mit Einladung kennt niemand das vorläufige Passwort, der Link ersetzt es
+    await onCreate(
+      cleanName,
+      finalUsername,
+      byMail ? generateRandomMemberPassword() : password.trim(),
+      byMail,
+    );
     setBusy(false);
   }
 
   return (
     <Modal title="Konto anlegen" subtitle="Rolle: Mitglied" maxWidth="lg" onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <Field label="Vor- und Nachname" hint="Jeder Name darf nur einmal vorkommen.">
+        <Field
+          label="E-Mail-Adresse"
+          hint="Die Vereinsadresse der Person. Damit meldet sie sich an."
+        >
           <input
             type="text"
+            inputMode="email"
             required
             autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            placeholder={LOGIN_EXAMPLE}
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
             className={fieldClass}
           />
         </Field>
-        <div className="flex flex-col gap-1">
-          <span className="text-[15px] text-muted">Benutzername</span>
-          <span className="font-mono text-[15px]">
-            {suggested || 'ergibt sich aus dem Namen (vorname.nachname)'}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-0 flex-1 basis-56">
-            <Field
-              label="Vorläufiges Passwort"
-              hint="Bei der ersten Anmeldung legt die Person ein eigenes fest."
+        <Field
+          label="Vor- und Nachname"
+          hint="Kommt aus der Adresse. Bitte prüfen, vor allem Umlaute, und bei Bedarf ändern."
+        >
+          <input
+            type="text"
+            required
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setEditedName(e.target.value)}
+            className={fieldClass}
+          />
+        </Field>
+        {canSendMail && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+            <input
+              type="checkbox"
+              className="h-5 w-5 shrink-0"
+              checked={byMail}
+              onChange={(e) => setByMail(e.target.checked)}
+            />
+            Einladung per E-Mail senden
+          </label>
+        )}
+        {byMail ? (
+          <p className="text-[15px] text-muted">
+            Die Person bekommt einen Link und legt ihr Passwort selbst fest.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1 basis-56">
+              <Field
+                label="Vorläufiges Passwort"
+                hint="Bei der ersten Anmeldung legt die Person ein eigenes fest."
+              >
+                <input
+                  type="text"
+                  required
+                  autoComplete="off"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={`${fieldClass} font-mono`}
+                />
+              </Field>
+            </div>
+            <Button
+              className="min-h-12"
+              onClick={() => setPassword(generateRandomMemberPassword())}
             >
-              <input
-                type="text"
-                required
-                autoComplete="off"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={`${fieldClass} font-mono`}
-              />
-            </Field>
+              Neues erzeugen
+            </Button>
           </div>
-          <Button className="min-h-12" onClick={() => setPassword(generateRandomMemberPassword())}>
-            Neues erzeugen
-          </Button>
-        </div>
+        )}
         {error && <Notice tone="no">{error}</Notice>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button onClick={onClose}>Abbrechen</Button>
           <Button type="submit" variant="primary" isLoading={busy}>
-            Konto anlegen
+            {byMail ? 'Anlegen und einladen' : 'Konto anlegen'}
           </Button>
         </div>
       </form>
