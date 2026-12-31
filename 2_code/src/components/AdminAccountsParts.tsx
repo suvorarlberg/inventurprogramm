@@ -3,13 +3,13 @@ import React, { useMemo, useState } from 'react';
 import { MemberAccount } from '../types';
 import {
   buildCredentialsText,
-  downloadText,
   sortAccountsByName,
   generateRandomMemberPassword,
   PB_MIN_PASSWORD_LENGTH,
   LOGIN_EXAMPLE,
   toServerEmail,
 } from '../utils/auth';
+import { saveTextFile } from '../utils/saveFile';
 import { clubMailProblem } from '../utils/accountMail';
 import { nameFromAddress } from '../data/defaultData';
 import { Button } from './ui/Button';
@@ -432,8 +432,10 @@ export const BulkResultModal: React.FC<{
             variant="primary"
             disabled={succeeded.length === 0}
             onClick={() => {
-              downloadText(`Zugangsdaten-${new Date().toISOString().slice(0, 10)}.txt`, text);
-              setSaved(true);
+              const filename = `Zugangsdaten-${new Date().toISOString().slice(0, 10)}.txt`;
+              void saveTextFile(text, filename, 'text/plain').then((ok) => {
+                if (ok) setSaved(true);
+              });
             }}
           >
             Als Datei speichern

@@ -1,11 +1,11 @@
 import React from 'react';
 import { Download, Upload } from 'lucide-react';
 import {
-  downloadTextFile,
   exportInventoryToCsv,
   exportTransactionsToCsv,
   generateCsvTemplate,
 } from '../utils/csvHelper';
+import { saveTextFile } from '../utils/saveFile';
 import type { AdminState } from './AdminView.state';
 import { LogbookCutPanel } from './LogbookCutPanel';
 
@@ -38,7 +38,7 @@ export const AdminCsvTab: React.FC<{ s: AdminState }> = ({ s }) => {
           <button
             type="button"
             onClick={() =>
-              downloadTextFile(generateCsvTemplate(), 'Vereinskeller_Erstinventur_Vorlage.csv')
+              void saveTextFile(generateCsvTemplate(), 'Vereinskeller_Erstinventur_Vorlage.csv')
             }
             className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-raised hover:bg-raised text-fg text-xs sm:text-sm font-semibold border border-control cursor-pointer"
           >
@@ -74,7 +74,7 @@ export const AdminCsvTab: React.FC<{ s: AdminState }> = ({ s }) => {
           <button
             type="button"
             onClick={() =>
-              downloadTextFile(
+              void saveTextFile(
                 exportInventoryToCsv(items, activeCategories),
                 `Vereinskeller_Bestand_${new Date().toISOString().slice(0, 10)}.csv`,
               )
@@ -88,7 +88,7 @@ export const AdminCsvTab: React.FC<{ s: AdminState }> = ({ s }) => {
           <button
             type="button"
             onClick={() =>
-              downloadTextFile(
+              void saveTextFile(
                 exportTransactionsToCsv(transactions),
                 `Vereinskeller_Logbuch_${new Date().toISOString().slice(0, 10)}.csv`,
               )

@@ -3,7 +3,8 @@ import { Archive, Download } from 'lucide-react';
 import { AppSettings, InventoryItem, InventoryTransaction } from '../types';
 import { planLogbookCut } from '../logic/inventory';
 import { deleteTransactionsFromPocketBase } from '../utils/pocketbaseSync';
-import { downloadTextFile, exportTransactionsToCsv } from '../utils/csvHelper';
+import { exportTransactionsToCsv } from '../utils/csvHelper';
+import { saveTextFile } from '../utils/saveFile';
 import { askConfirm, showMessage } from './ui/dialogs';
 
 interface Props {
@@ -29,18 +30,19 @@ export const LogbookCutPanel: React.FC<Props> = ({
   const openCount = keep.filter((t) => t.type === 'withdraw').length;
 
   /** Schritt 1: alle Buchungen als Datei sichern (Excel-Tabelle und vollständig als JSON) */
-  function backup() {
+  async function backup() {
     const date = new Date().toISOString().slice(0, 10);
-    downloadTextFile(
+    const csvSaved = await saveTextFile(
       exportTransactionsToCsv(transactions),
       `Vereinskeller_Logbuch_bis_${date}.csv`,
     );
-    downloadTextFile(
+    if (!csvSaved) return;
+    const jsonSaved = await saveTextFile(
       JSON.stringify(transactions, null, 2),
       `Vereinskeller_Logbuch_bis_${date}.json`,
-      'application/json;charset=utf-8;',
+      'application/json',
     );
-    setBackedUp(true);
+    if (jsonSaved) setBackedUp(true);
   }
 
   /** Schritt 2: Erledigtes vom Server entfernen */
@@ -58,7 +60,7 @@ export const LogbookCutPanel: React.FC<Props> = ({
     }
     const ok = await askConfirm({
       title: 'Logbuch abschließen?',
-      message: `${remove.length} erledigte Buchungen werden vom Server entfernt. ${openCount} offene Entnahmen bleiben. Hast du die beiden Sicherungsdateien in deinem Download-Ordner? Die Bestände ändern sich nicht. Das lässt sich nicht rückgängig machen.`,
+      message: `${remove.length} erledigte Buchungen werden vom Server entfernt. ${openCount} offene Entnahmen bleiben. Hast du die beiden Sicherungsdateien (CSV und JSON) gespeichert? Die Bestände ändern sich nicht. Das lässt sich nicht rückgängig machen.`,
       confirmLabel: 'Ja, abschließen',
       danger: true,
     });
@@ -105,7 +107,7 @@ export const LogbookCutPanel: React.FC<Props> = ({
       <div className="flex flex-wrap gap-2.5">
         <button
           type="button"
-          onClick={backup}
+          onClick={() => void backup()}
           disabled={progress !== null || remove.length === 0}
           className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >

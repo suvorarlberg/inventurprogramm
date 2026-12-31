@@ -69,6 +69,12 @@ verfügbar“. „Aktualisieren“ gleicht offene Buchungen ab, lädt die APK un
 Android. Beim ersten Mal fragt Android, ob die App andere Apps installieren darf. Die Daten auf dem
 Handy bleiben erhalten. Apps vor 2.3.0 kennen das noch nicht und werden einmal von Hand aktualisiert.
 
+### Dateien speichern
+
+Im Browser sind CSV-Export, Logbuch-Sicherung und Zugangsdaten normale Downloads. In der Android-App
+öffnet sich der Speichern-Dialog von Android (`FileSavePlugin.java`), weil die App Downloads aus der
+Webseite sonst verwirft. Apps vor 2.7.2 können das noch nicht und zeigen einen Hinweis.
+
 ## Server-Änderungen
 
 Änderungen am Server (Ordner `server/`) gehen nicht automatisch online. Sie werden von Hand auf dem
