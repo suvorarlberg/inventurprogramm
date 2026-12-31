@@ -8,6 +8,13 @@ import {
 } from '../types';
 import { CATEGORIES, DEFAULT_ALLOWED_MEMBERS } from '../data/defaultData';
 import { formatGermanNumber, normalizeExpiryDate, roundStock } from '../utils/units';
+import {
+  defaultShortLabel,
+  editCategory,
+  freeCategoryId,
+  sameLabel,
+  type CategoryEdit,
+} from '../logic/categories';
 import { parseInventoryCsv, slugifyCategoryId } from '../utils/csvHelper';
 import { buildShareableAppUrl } from '../utils/pocketbaseSync';
 import { StorageLocationSpot } from '../utils/storageLocations';
@@ -164,19 +171,15 @@ export function useAdminState(props: AdminViewProps) {
     const label = newCategoryName.trim();
     if (!label) return;
 
-    const id = slugifyCategoryId(label);
-    if (
-      activeCategories.some((c) => c.id === id || c.label.toLowerCase() === label.toLowerCase())
-    ) {
+    if (activeCategories.some((c) => sameLabel(c.label, label))) {
       showBanner(`Die Kategorie „${label}“ existiert bereits.`);
       return;
     }
 
-    const shortLabel =
-      newCategoryShort.trim() || (label.length > 18 ? label.slice(0, 16) + '…' : label);
+    const shortLabel = newCategoryShort.trim() || defaultShortLabel(label);
 
     const newCat: CategoryInfo = {
-      id,
+      id: freeCategoryId(activeCategories, slugifyCategoryId(label)),
       label,
       shortLabel,
       description: newCategoryReturnable
@@ -195,6 +198,21 @@ export function useAdminState(props: AdminViewProps) {
     setNewCategoryShort('');
     setNewCategoryReturnable(false);
     showBanner(`Neue Kategorie „${newCat.label}“ erfolgreich angelegt!`);
+  }
+
+  /** Speichert eine geänderte Kategorie. Gibt den Grund zurück, wenn es nicht geht. */
+  function handleEditCategory(catId: string, edit: CategoryEdit): string | null {
+    // Beim Abgleich gilt der Server, eine Änderung ohne Empfang ginge also wieder verloren
+    if (settings.pocketbaseUrl && !navigator.onLine) {
+      return 'Kategorien lassen sich nur mit Internetverbindung ändern.';
+    }
+    const result = editCategory(activeCategories, catId, edit);
+    if ('error' in result) return result.error;
+    const nextSettings = { ...settings, categories: result.categories };
+    setSettingsForm(nextSettings);
+    onUpdateSettings(nextSettings);
+    showBanner(`Kategorie „${edit.label.trim()}“ wurde gespeichert.`);
+    return null;
   }
 
   function handleDeleteCategory(catId: string) {
@@ -375,6 +393,7 @@ export function useAdminState(props: AdminViewProps) {
     showBanner,
     buildInitialCountState,
     handleCreateCategory,
+    handleEditCategory,
     handleDeleteCategory,
     handleSaveInventoryCounts,
     startEditItem,

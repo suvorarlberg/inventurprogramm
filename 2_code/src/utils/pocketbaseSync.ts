@@ -9,6 +9,8 @@ import {
   MemberPermissions,
 } from '../types';
 import { KellerAuthStore } from './authStore';
+import type { ItemEdits } from '../logic/itemEdits';
+import { clearItemEdits, getItemEdits } from '../state/itemEdits';
 import { MEMBER_ITEM_FIELDS, planItemPush, ServerItemRow } from '../logic/syncPlan';
 
 export const CONFIG_ROW_ID = '__keller_config__';
@@ -401,6 +403,8 @@ export async function pushConfigToPocketBase(
 export interface PushResult {
   pushed: InventoryTransaction[];
   rejected: Map<string, string>;
+  /** Namen der Artikel, deren Änderung der Server abgelehnt hat */
+  rejectedEdits: string[];
 }
 
 /** Ein Fehler ohne Antwort (kein Empfang) oder ein vorübergehender Server-Fehler */
@@ -447,6 +451,7 @@ async function pushNow(
   if (!client || !navigator.onLine) return null;
 
   const now = new Date().toISOString();
+  const edits = getItemEdits();
 
   // Ohne aktuellen Stand vom Server wird nichts hochgeladen, sonst könnten Buchungen doppelt zählen
   const [existingItemsRes, existingTxsRes] = await Promise.all([
@@ -518,12 +523,14 @@ async function pushNow(
         false,
         settings.memberOverrides,
       ).canCreateItems,
+    edits,
   ).filter(
     // Ein Artikel, dessen Buchung nicht ankam, bleibt wie auf dem Server, bis sie ankommt
-    (item) => !failedItemIds.has(item.id) || pushedItemIds.has(item.id),
+    // (eine Änderung wie das MHD hängt nicht an der Buchung)
+    (item) => !failedItemIds.has(item.id) || pushedItemIds.has(item.id) || Boolean(edits[item.id]),
   );
 
-  await Promise.all(
+  const itemOutcomes = await Promise.allSettled(
     itemsToSync.map((item) =>
       upsertPocketBaseRecord(
         client,
@@ -540,10 +547,28 @@ async function pushNow(
       ),
     ),
   );
+  const settledEdits: ItemEdits = {};
+  const rejectedEdits: string[] = [];
+  let itemError: unknown = null;
+  itemOutcomes.forEach((outcome, i) => {
+    const item = itemsToSync[i];
+    const edit = edits[item.id];
+    if (outcome.status === 'rejected') {
+      if (!edit || isTemporaryError(outcome.reason) || outcome.reason.status === 401) {
+        itemError ??= outcome.reason;
+        return;
+      }
+      // Endgültig abgelehnt: nicht bei jedem Abgleich neu versuchen
+      rejectedEdits.push(item.name);
+    }
+    if (edit) settledEdits[item.id] = edit;
+  });
+  clearItemEdits(settledEdits);
+  if (itemError) throw itemError;
 
   // Ohne Empfang bricht der Abgleich ab, die Buchungen bleiben offen und gehen beim nächsten Mal hoch
   if (temporaryError && pushed.length === 0 && rejected.size === 0) throw temporaryError;
-  return { pushed, rejected };
+  return { pushed, rejected, rejectedEdits };
 }
 
 /** Was von einer Buchung auf den Server geht. Wer sie angelegt hat, setzt der Server selbst. */

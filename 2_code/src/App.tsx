@@ -24,6 +24,8 @@ import { HistoryLogView } from './components/HistoryLogView';
 import { ShoppingListView } from './components/ShoppingListView';
 import { InventoryView } from './components/InventoryView';
 import { MemberLoginView } from './components/MemberLoginView';
+import { PasswordLinkView } from './components/PasswordLinkView';
+import { parsePasswordLink } from './utils/accountMail';
 import { PasswordChangeForm } from './components/PasswordChangeForm';
 import { AppUpdateNotice } from './components/AppUpdateNotice';
 import { Modal } from './components/ui/Modal';
@@ -62,6 +64,18 @@ export const App: React.FC = () => {
     setSettings,
   });
   const { syncWithCloud } = sync;
+
+  const [passwordLink, setPasswordLink] = useState(() => parsePasswordLink(window.location.hash));
+  const [passwordSetFor, setPasswordSetFor] = useState<string>();
+  useEffect(() => {
+    // Die App ist schon offen, und der Link wird im selben Tab geöffnet
+    const onHash = () => {
+      const link = parsePasswordLink(window.location.hash);
+      if (link) setPasswordLink(link);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => saveToStorage(STORAGE_KEYS.SETTINGS, settings), [settings]);
   useEffect(() => saveToStorage(STORAGE_KEYS.ACTIVE_TAB, activeTab), [activeTab]);
@@ -168,13 +182,36 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [mayOpenAdmin]);
 
+  // Link aus einer E-Mail: Passwort festlegen, auch wenn auf dem Gerät noch jemand angemeldet ist
+  if (passwordLink) {
+    const closeLink = () => {
+      // Der Link soll nicht im Verlauf stehen bleiben
+      window.history.replaceState({}, document.title, window.location.pathname);
+      setPasswordLink(null);
+    };
+    return (
+      <PasswordLinkView
+        link={passwordLink}
+        settings={settings}
+        onCancel={closeLink}
+        onDone={() => {
+          setPasswordSetFor(passwordLink.email);
+          closeLink();
+          if (loggedInMember) void handleLogout();
+        }}
+      />
+    );
+  }
+
   // Vor dem Eintritt in das Programm meldet man sich mit seinem Konto aus PocketBase an
   if (!loggedInMember) {
     return (
       <MemberLoginView
         clubName={settings.clubName}
         settings={settings}
+        initialUsername={passwordSetFor}
         onLoginSuccess={(account) => {
+          setPasswordSetFor(undefined);
           session.setAccount(account);
           saveToStorage(STORAGE_KEYS.LAST_PERSON_NAME, account.name);
           void syncWithCloud();

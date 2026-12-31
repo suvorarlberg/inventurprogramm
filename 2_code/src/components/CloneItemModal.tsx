@@ -113,7 +113,9 @@ export const CloneItemModal: React.FC<CloneItemModalProps> = ({
         included: true, // Standardmäßig aktiviert!
       })),
     );
-  }, [sourceItem, items]);
+    // Nur beim Öffnen, sonst setzt jeder Abgleich mit dem Server die Eingaben zurück
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceItem?.id]);
 
   if (!sourceItem) return null;
 

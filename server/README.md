@@ -16,7 +16,8 @@ Dienst `pocketbase-inventur`, Ordner `/opt/pb_inventur`). **Nicht** auf den SiP-
 Fassung für das alte PocketBase 0.22.27 liegt in `pocketbase-0.22/pb_hooks/` (die `.pb.js`-Dateien, dazu
 `keller_rights.js` und `keller_totp.js` aus `pb_hooks/`) und ist nur noch für den Rückweg da. Das Update
 beschreibt `UPDATE_POCKETBASE.md` Schritt für Schritt. Die Migrationen in `pb_migrations/` sind im alten
-Format und auf dem Server schon eingespielt, außer `1797900000_keller_stay_signed_in.js` und `1798000000_keller_rate_limits.js` (neues Format). Neue Migrationen müssen im Format der neuen Version geschrieben
+Format und auf dem Server schon eingespielt, außer `1797900000_keller_stay_signed_in.js`, `1798000000_keller_rate_limits.js` und
+`1798100000_keller_mail.js` (neues Format). Neue Migrationen müssen im Format der neuen Version geschrieben
 werden. Vor dem Einspielen prüfen, dass das Feld `role` in `users` existiert und das eigene Konto dort
 `admin` hat.
 
@@ -75,6 +76,30 @@ von vor der Umstellung nötig.
   erreichbar sein (`--http 127.0.0.1:…`).
 - Zurück: im Dashboard unter Settings → Application „Rate limiting“ ausschalten. Vor einem Rückweg auf
   PocketBase 0.22 die Datei aus `/opt/pb_inventur/pb_migrations` löschen.
+
+## Einladung und „Passwort vergessen“ per E-Mail
+
+- `pb_hooks/keller_mail.pb.js`, `pb_hooks/keller_mail.js`, die neue Fassung von `pb_hooks/keller_accounts.pb.js`
+  (alle drei gehören zusammen) und `pb_migrations/1798100000_keller_mail.js` (Format von 0.40).
+- E-Mails gehen nur an Mitglieder, deren Adresse ein Admin in der App bestätigt hat (Feld `realEmail` in
+  `users`). Alle anderen Benutzernamen sehen nur aus wie Adressen. Admin-Konten bekommen nie einen Link.
+- Der Link aus der Einladung gilt 7 Tage, der aus „Passwort vergessen“ 30 Minuten, beide nur einmal.
+- Solange kein Mailserver eingetragen ist, zeigt die App nichts davon an und alles läuft wie bisher.
+
+**Einspielen (Reihenfolge einhalten):**
+
+1. Im Dashboard ein Backup anlegen. Die vier Dateien nach `/opt/pb_inventur/pb_hooks` und
+   `/opt/pb_inventur/pb_migrations` kopieren, dann `systemctl restart pocketbase-inventur`.
+2. Im Dashboard unter Settings → Mail settings den Absender (Name und Adresse) eintragen, „Use SMTP mail
+   server“ einschalten und Server, Port 587, Benutzername und Passwort eintragen. Hetzner sperrt die Ports 25
+   und 465. Das Passwort gehört nur dorthin, nicht ins Repository.
+3. Dort mit „Send test email“ eine Test-E-Mail an sich selbst senden.
+4. In der App unter Admin → Mitglieder → Konten „Adressen bestätigen“ öffnen, jede Adresse prüfen und
+   speichern. Die Person bekommt gleich die E-Mail mit dem Link.
+
+**Zurück:** Mailserver im Dashboard ausschalten. Für den vollen Rückweg die beiden `keller_mail`-Dateien
+entfernen, die alte `keller_accounts.pb.js` einspielen, die Migration löschen und den Dienst neu starten.
+Vor einem Rückweg auf PocketBase 0.22 die Migration immer löschen.
 
 ## Logbuch schützen und 2FA für Admins
 

@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Eye, EyeOff, Smartphone } from 'lucide-react';
 import logo from '../assets/logo.svg';
 import { AppSettings, MemberAccount } from '../types';
-import { LOGIN_EXAMPLE, OWN_PASSWORD_MIN_LENGTH, signIn } from '../utils/auth';
+import { isMailEnabled, requestPasswordLink } from '../utils/accountMail';
+import {
+  LOGIN_ADDRESS_ERROR,
+  LOGIN_EXAMPLE,
+  OWN_PASSWORD_MIN_LENGTH,
+  signIn,
+  toLoginEmail,
+} from '../utils/auth';
 import { Copyright } from './ui/Copyright';
 import { APK_DOWNLOAD_URL, APK_FILE_NAME } from '../utils/pocketbaseSync';
 import { Button } from './ui/Button';
@@ -14,13 +21,23 @@ import { CodeInput } from './ui/CodeInput';
 interface MemberLoginViewProps {
   clubName: string;
   settings: AppSettings;
+  /** Nach dem Festlegen des Passworts über einen Link: Adresse schon eingetragen */
+  initialUsername?: string;
   onLoginSuccess: (account: MemberAccount) => void;
 }
 
 /** Anmeldung wie in SiP: Konto aus PocketBase, beim ersten Mal ein eigenes Passwort festlegen. */
-export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLoginSuccess }) => {
-  const [stage, setStage] = useState<'credentials' | 'change_password'>('credentials');
-  const [usernameInput, setUsernameInput] = useState('');
+export const MemberLoginView: React.FC<MemberLoginViewProps> = ({
+  settings,
+  initialUsername,
+  onLoginSuccess,
+}) => {
+  const [stage, setStage] = useState<'credentials' | 'change_password' | 'forgot'>('credentials');
+  const [usernameInput, setUsernameInput] = useState(initialUsername ?? '');
+  const [okMsg, setOkMsg] = useState<string | null>(
+    initialUsername === undefined ? null : 'Dein Passwort ist gespeichert. Melde dich jetzt an.',
+  );
+  const [canSendMail, setCanSendMail] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -31,9 +48,38 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
   const isNativeApp = Capacitor.isNativePlatform();
   const [remember, setRemember] = useState(true);
 
+  useEffect(() => {
+    let active = true;
+    void isMailEnabled(settings).then((enabled) => {
+      if (active) setCanSendMail(enabled);
+    });
+    return () => {
+      active = false;
+    };
+  }, [settings]);
+
+  async function submitForgot() {
+    if (isVerifying) return;
+    const email = toLoginEmail(usernameInput);
+    setErrorMsg(email ? null : LOGIN_ADDRESS_ERROR);
+    if (!email) return;
+    setIsVerifying(true);
+    const problem = await requestPasswordLink(settings, email);
+    setIsVerifying(false);
+    if (problem) {
+      setErrorMsg(problem);
+      return;
+    }
+    setStage('credentials');
+    setOkMsg(
+      `Wenn es ein Konto mit ${email} gibt, bekommst du gleich eine E-Mail mit einem Link. Er gilt 30 Minuten. Kommt nichts an, schau im Spam-Ordner nach oder wende dich an die Admins.`,
+    );
+  }
+
   async function submitLogin(password: string) {
     if (isVerifying) return;
     setErrorMsg(null);
+    setOkMsg(null);
     if (!usernameInput.trim() || !password) {
       setErrorMsg('Bitte gib deinen Benutzernamen und dein Passwort ein.');
       return;
@@ -84,6 +130,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
         </div>
 
         {errorMsg && <Notice tone="no">{errorMsg}</Notice>}
+        {okMsg && stage === 'credentials' && <Notice tone="ok">{okMsg}</Notice>}
 
         {stage === 'credentials' && (
           <form
@@ -159,6 +206,47 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
           </form>
         )}
 
+        {stage === 'forgot' && (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitForgot();
+            }}
+          >
+            <div>
+              <h2 className="text-[17px] font-bold">Passwort vergessen</h2>
+              <p className="mt-1 text-[15px] text-muted">
+                Du bekommst einen Link per E-Mail und legst damit ein neues fest. Admins wenden sich
+                an den Superuser.
+              </p>
+            </div>
+            <Field label="E-Mail-Adresse">
+              <input
+                type="text"
+                required
+                autoFocus
+                autoComplete="username"
+                inputMode="email"
+                placeholder={LOGIN_EXAMPLE}
+                autoCapitalize="none"
+                autoCorrect="off"
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                className={fieldClass}
+              />
+            </Field>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button disabled={isVerifying} onClick={backToCredentials}>
+                Zurück
+              </Button>
+              <Button type="submit" variant="primary" isLoading={isVerifying}>
+                Link senden
+              </Button>
+            </div>
+          </form>
+        )}
+
         {stage === 'change_password' && (
           <PasswordChangeForm
             settings={settings}
@@ -176,7 +264,24 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
         )}
 
         <div className="flex flex-col gap-3 border-t border-line pt-4 text-[15px] text-muted">
-          <p>Zugangsdaten vergessen? Wende dich an die Admins.</p>
+          {!canSendMail ? (
+            <p>Zugangsdaten vergessen? Wende dich an die Admins.</p>
+          ) : (
+            stage === 'credentials' && (
+              <div>
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setOkMsg(null);
+                    setStage('forgot');
+                  }}
+                >
+                  Passwort vergessen?
+                </Button>
+              </div>
+            )
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Copyright />
             {/* Vor der Anmeldung gilt, was zuletzt für Mitglieder eingestellt war */}

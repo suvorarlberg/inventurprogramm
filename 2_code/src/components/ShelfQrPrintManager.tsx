@@ -5,12 +5,15 @@ import { AppSettings, InventoryItem } from '../types';
 import {
   ALL_LEVELS,
   buildDefaultPrintCountsMap,
+  buildUniformPrintCountsMap,
   buildLocationQrPayload,
   createStorageLocationSpot,
   itemMatchesLocationSpot,
   MAX_SPOTS_PER_LEVEL,
   SHELF_DEFINITIONS,
+  SPOTS_PER_LEVEL_STEPS,
   StorageLocationSpot,
+  sumPrintCounts,
 } from '../utils/storageLocations';
 
 interface ShelfQrPrintManagerProps {
@@ -65,29 +68,27 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
     });
   }
 
-  function applyPreset(preset: 'default_50' | 'all_20_per_level' | 'clear') {
-    let next: Record<string, number> = {};
-    if (preset === 'default_50') {
-      next = buildDefaultPrintCountsMap();
-    } else if (preset === 'all_20_per_level') {
-      for (const shelf of SHELF_DEFINITIONS) {
-        for (const lvl of shelf.levels) {
-          next[`${shelf.id}-E${lvl}`] = MAX_SPOTS_PER_LEVEL;
-        }
-      }
-    } else {
-      for (const shelf of SHELF_DEFINITIONS) {
-        for (const lvl of shelf.levels) {
-          next[`${shelf.id}-E${lvl}`] = 0;
-        }
-      }
-    }
+  function applyCounts(next: Record<string, number>) {
     setCountsByShelfLevel(next);
     try {
       localStorage.setItem(STORAGE_KEY_PRINT_COUNTS, JSON.stringify(next));
     } catch {
       // Speicher nicht verfügbar: nur für diese Sitzung merken
     }
+  }
+
+  const defaultCounts = buildDefaultPrintCountsMap();
+
+  function isActivePreset(preset: Record<string, number>): boolean {
+    return Object.entries(preset).every(([key, count]) => countsByShelfLevel[key] === count);
+  }
+
+  function presetClass(active: boolean): string {
+    return `flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+      active
+        ? 'bg-accent-500 text-on-accent border-accent-500'
+        : 'bg-raised hover:bg-raised text-fg border-control'
+    }`;
   }
 
   const activeSpotsToPrint = useMemo(() => {
@@ -156,22 +157,32 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
-                onClick={() => applyPreset('default_50')}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent-500/15 hover:bg-accent-500/25 text-fg border border-control text-xs font-semibold cursor-pointer"
+                onClick={() => applyCounts(defaultCounts)}
+                aria-pressed={isActivePreset(defaultCounts)}
+                className={presetClass(isActivePreset(defaultCounts))}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Standard (~52 QR-Codes)</span>
+                <span>Standard ({sumPrintCounts(defaultCounts)} QR-Codes)</span>
               </button>
+              {SPOTS_PER_LEVEL_STEPS.map((step) => {
+                const counts = buildUniformPrintCountsMap(step);
+                return (
+                  <button
+                    key={step}
+                    type="button"
+                    onClick={() => applyCounts(counts)}
+                    aria-pressed={isActivePreset(counts)}
+                    className={presetClass(isActivePreset(counts))}
+                  >
+                    <span>
+                      {step} pro Ebene ({sumPrintCounts(counts)})
+                    </span>
+                  </button>
+                );
+              })}
               <button
                 type="button"
-                onClick={() => applyPreset('all_20_per_level')}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-raised hover:bg-raised text-fg border border-control text-xs font-medium cursor-pointer"
-              >
-                <span>Maximal-Vorrat (alle 20 pro Ebene = 320)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('clear')}
+                onClick={() => applyCounts(buildUniformPrintCountsMap(0))}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-raised hover:bg-raised text-muted border border-control text-xs cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
@@ -234,6 +245,24 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
                             >
                               <Plus className="w-3 h-3" />
                             </button>
+                          </div>
+                          <div className="grid grid-cols-4 gap-1 w-full">
+                            {SPOTS_PER_LEVEL_STEPS.map((step) => (
+                              <button
+                                key={step}
+                                type="button"
+                                onClick={() => updateCount(key, step)}
+                                aria-label={`${shelf.id} Ebene ${lvl}: ${step} Plätze`}
+                                aria-pressed={val === step}
+                                className={`min-h-7 rounded border text-[11px] font-semibold cursor-pointer ${
+                                  val === step
+                                    ? 'bg-accent-500 text-on-accent border-accent-500'
+                                    : 'bg-raised text-fg border-control'
+                                }`}
+                              >
+                                {step}
+                              </button>
+                            ))}
                           </div>
                           <span className="text-[10px] text-muted">
                             {val > 0 ? `P01–P${String(val).padStart(2, '0')}` : 'Keine'}
@@ -333,8 +362,8 @@ export const ShelfQrPrintManager: React.FC<ShelfQrPrintManagerProps> = ({
 
         {activeSpotsToPrint.length === 0 ? (
           <div className="p-8 text-center text-xs text-muted bg-page rounded-lg border border-line">
-            Keine Stellplätze ausgewählt. Erhöhe oben die Anzahl bei Ebene 0–3 oder klicke auf
-            „Standard (~52 QR-Codes)“.
+            Keine Stellplätze ausgewählt. Erhöhe oben die Anzahl bei Ebene 0–3 oder klicke auf „5
+            pro Ebene“.
           </div>
         ) : (
           <div

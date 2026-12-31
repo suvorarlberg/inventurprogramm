@@ -1,4 +1,5 @@
 import { InventoryItem, InventoryTransaction } from '../types';
+import { applyEdit, ItemEdits } from './itemEdits';
 import { roundStock } from '../utils/units';
 
 /**
@@ -35,6 +36,7 @@ function time(iso?: string): number {
  *   gerechnet (Server-Bestand + Entnahmen/Rückgaben/Befüllungen dieses Geräts). Die übrigen Angaben
  *   des Artikels kommen dabei vom Server, damit z. B. ein neuer Name eines Admins erhalten bleibt.
  * - Eine Zählung setzt den Bestand fest, so wie gezählt.
+ * - Noch nicht hochgeladene Änderungen (`edits`, z. B. MHD) kommen auf den Stand des Servers.
  * - Ohne neue Buchung wird ein Artikel nur hochgeladen, wenn er auf dem Gerät neuer ist als auf dem
  *   Server, also dort zuletzt bearbeitet wurde.
  * - Artikel, die der Server nicht kennt, sind neu und werden angelegt.
@@ -51,6 +53,7 @@ export function planItemPush(
   memberFields?: readonly string[],
   /** Mitglied mit dem Recht „Neue Artikel anlegen“ */
   memberCanCreate = false,
+  edits: ItemEdits = {},
 ): InventoryItem[] {
   const delta = new Map<string, number>();
   const counted = new Set<string>();
@@ -83,6 +86,19 @@ export function planItemPush(
     }
 
     const change = delta.get(item.id);
+    const edit = edits[item.id];
+    if (edit && row.payload) {
+      const base = { ...row.payload, id: item.id, quantity: row.quantity };
+      const edited = applyEdit(base, edit);
+      // Von Hand geänderter Bestand enthält die Buchungen dieses Geräts schon (followQuantity)
+      if (!('quantity' in edit.fields)) {
+        edited.quantity = roundStock(Math.max(0, row.quantity + (change ?? 0)));
+      }
+      if (restocked.has(item.id) && item.expiryDate) edited.expiryDate = item.expiryDate;
+      result.push(edited);
+      continue;
+    }
+
     if (change !== undefined) {
       const base = row.payload ? { ...row.payload, id: item.id } : item;
       result.push({

@@ -16,7 +16,7 @@ import {
   litersOfRow,
 } from '../logic/itemDraft';
 import { formatLiters } from '../logic/stock';
-import { SPICE_FILL_CONFIG } from '../utils/units';
+import { formatExpiryDate, SPICE_FILL_CONFIG } from '../utils/units';
 import { QrScannerModal } from './QrScannerModal';
 import { Modal } from './ui/Modal';
 import { Button } from './ui/Button';
@@ -51,7 +51,9 @@ export const ItemFormFields: React.FC<ItemFormFieldsProps> = ({
   const [scanner, setScanner] = useState<'camera' | 'picker' | null>(null);
   const drink = isDrinkDraft(draft);
   const cat = categories.find((c) => c.id === draft.category);
-  const showExpiryInline = drink || Boolean(cat?.requiresExpiryDate) || Boolean(draft.expiryDate);
+  // Nur von der Kategorie abhängig: Würde das Feld beim Eintippen des Datums den Platz wechseln, wäre
+  // der Cursor weg und die Eingabe abgebrochen
+  const showExpiryInline = drink || Boolean(cat?.requiresExpiryDate);
   const isSubItem = Boolean(draft.parentItemId);
   const set = (patch: Partial<ItemDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
 
@@ -391,7 +393,8 @@ export const ItemFormFields: React.FC<ItemFormFieldsProps> = ({
             Weitere Angaben
             <span className="ml-2 font-normal text-muted">
               {drink ? 'Suchbegriffe' : 'Untereinheit, Teilmengen, Leihgerät, Suchbegriffe'}
-              {!showExpiryInline && !drink ? ', MHD' : ''}
+              {!showExpiryInline &&
+                (draft.expiryDate ? `, MHD ${formatExpiryDate(draft.expiryDate)}` : ', MHD')}
             </span>
           </span>
           <ChevronDown

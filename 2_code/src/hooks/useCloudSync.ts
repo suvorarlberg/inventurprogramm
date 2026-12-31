@@ -14,6 +14,9 @@ import {
   mergeAfterPull,
   sortByNewest,
 } from '../logic/inventory';
+import { applyEdits, editsOfDeletedItems } from '../logic/itemEdits';
+import { clearItemEdits, getItemEdits, useItemEditCount } from '../state/itemEdits';
+import { reportRejectedEdits } from './useInventory';
 import { loadTxPullCursor, saveTxPullCursor } from '../state/storage';
 import { mergeRemoteConfig } from '../logic/config';
 
@@ -49,7 +52,10 @@ export function useCloudSync({
   const pullCursor = useRef<TxPullCursor | null>(loadTxPullCursor());
 
   const hasCloudConfig = Boolean(settings.pocketbaseUrl?.trim());
-  const unsyncedCount = useMemo(() => transactions.filter((t) => !t.synced).length, [transactions]);
+  const editCount = useItemEditCount();
+  const openTxCount = useMemo(() => transactions.filter((t) => !t.synced).length, [transactions]);
+  /** Buchungen und Änderungen an Artikeln, die noch nicht auf dem Server sind */
+  const unsyncedCount = openTxCount + (hasCloudConfig ? editCount : 0);
   const rejectedCount = useMemo(
     () => transactions.filter((t) => !t.synced && t.syncError).length,
     [transactions],
@@ -73,20 +79,25 @@ export function useCloudSync({
 
       setIsSyncing(true);
       try {
-        if (currentTxs.some((t) => !t.synced)) {
+        if (currentTxs.some((t) => !t.synced) || Object.keys(getItemEdits()).length > 0) {
           const result = await pushToPocketBase(currentSettings, currentItems, currentTxs);
           if (result) {
             setTransactions((prev) => applyPushResult(prev, result.pushed, result.rejected));
+            reportRejectedEdits(result.rejectedEdits);
           }
         }
 
+        // Was beim Abholen noch hochlädt, fehlt vielleicht in der Antwort und wird darübergelegt
+        const editsBefore = getItemEdits();
         const remote = await pullFromPocketBase(currentSettings, {
           cursor: fullPull ? null : pullCursor.current,
           knownTxs: currentTxs,
         });
         if (!remote) return;
 
-        const remoteItems = cleanItems(remote.items);
+        const serverItems = cleanItems(remote.items);
+        clearItemEdits(editsOfDeletedItems(editsBefore, serverItems));
+        const remoteItems = applyEdits(serverItems, editsBefore);
         const remoteTxs = cleanTransactions(remote.transactions);
         // Was auf dem Gerät während des Abgleichs passiert ist, bleibt erhalten. Buchungen, die noch
         // nicht oben sind (z. B. vom Server abgelehnt), gehen dabei nie verloren.

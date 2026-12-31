@@ -18,6 +18,7 @@ export const STORAGE_KEYS = {
   SETTINGS: 'vk_app_settings_v1',
   ACTIVE_TAB: 'vk_active_tab_v1',
   LAST_PERSON_NAME: 'vk_last_person_name',
+  ITEM_EDITS: 'vk_item_edits_v1',
   TX_PULL_CURSOR: 'vk_tx_pull_cursor_v1',
 };
 
