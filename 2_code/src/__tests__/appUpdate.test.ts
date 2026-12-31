@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNewerVersion, isUpdateAvailable } from '../utils/appUpdate';
+import { findUpdate, isNewerVersion } from '../utils/appUpdate';
 
 describe('Update der Android-App', () => {
   it('erkennt neuere Versionen an jeder Stelle', () => {
@@ -17,6 +17,6 @@ describe('Update der Android-App', () => {
   });
 
   it('meldet im Browser nie ein Update', async () => {
-    expect(await isUpdateAvailable('99.0.0')).toBe(false);
+    expect(await findUpdate('99.0.0')).toBeNull();
   });
 });

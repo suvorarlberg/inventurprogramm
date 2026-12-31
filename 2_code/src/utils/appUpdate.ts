@@ -1,9 +1,9 @@
 import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core';
 
 /**
- * Update der Android-App. Die App zeigt immer die aktuelle Webseite an, und Webseite und APK werden
- * zusammen veröffentlicht. Ist die installierte Android-App älter als die Webseite, gibt es also eine
- * neue APK. Den Download und die Installation macht AppUpdatePlugin.java.
+ * Update der Android-App. Webseite und APK werden zusammen veröffentlicht. Ist die installierte
+ * Android-App älter als die veröffentlichte Webseite (version.json), gibt es also eine neue APK. Den
+ * Download und die Installation macht AppUpdatePlugin.java.
  */
 interface AppUpdatePlugin {
   getInfo(): Promise<{ versionName: string }>;
@@ -28,16 +28,34 @@ export function isNewerVersion(candidate: string, installed: string): boolean {
   return false;
 }
 
-/** Gibt es zur installierten Android-App ein Update? Im Browser und in älteren Apps immer nein. */
-export async function isUpdateAvailable(webVersion: string): Promise<boolean> {
-  if (!webVersion || !Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('AppUpdate')) {
-    return false;
-  }
+/** Veröffentlichte Version vom Server, null ohne Empfang (und beim lokalen Entwickeln) */
+async function fetchPublishedVersion(): Promise<string | null> {
   try {
-    const { versionName } = await AppUpdate.getInfo();
-    return isNewerVersion(webVersion, versionName);
+    const response = await fetch('./version.json', { cache: 'no-store' });
+    const { version } = (await response.json()) as { version?: unknown };
+    return response.ok && typeof version === 'string' ? version : null;
   } catch {
-    return false;
+    return null;
+  }
+}
+
+/**
+ * Neue Version für die installierte Android-App, sonst null. Im Browser und in älteren Apps immer null.
+ * `loadedVersion` ist die Version der gerade geladenen Webseite. Sie gilt, wenn version.json fehlt.
+ */
+export async function findUpdate(loadedVersion: string): Promise<string | null> {
+  if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('AppUpdate')) return null;
+  try {
+    const [{ versionName }, published] = await Promise.all([
+      AppUpdate.getInfo(),
+      fetchPublishedVersion(),
+    ]);
+    // Bei schwachem Empfang kann version.json aus dem Speicher kommen und älter sein
+    const newest =
+      published && isNewerVersion(published, loadedVersion) ? published : loadedVersion;
+    return newest && isNewerVersion(newest, versionName) ? newest : null;
+  } catch {
+    return null;
   }
 }
 
