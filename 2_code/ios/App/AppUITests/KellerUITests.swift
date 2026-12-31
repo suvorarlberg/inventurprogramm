@@ -85,16 +85,24 @@ final class KellerUITests: XCTestCase {
         // Das Symbol kann auf einer anderen Seite des Startbildschirms liegen
         let icon = springboard.icons["Inventurprogramm"].firstMatch
         for _ in 0..<3 where !icon.waitForExistence(timeout: 5) || !icon.isHittable { springboard.swipeLeft() }
-        icon.press(forDuration: 1.5)
         let scan = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'QR scannen'")).firstMatch
-        XCTAssertTrue(scan.waitForExistence(timeout: 20), "„QR scannen“ fehlt:\n\(springboard.debugDescription)")
-        snapshot("9 App-Symbol")
-        // Der Startbildschirm im Simulator verschluckt das Tippen manchmal, das Menü bleibt dann offen
+        // Der Startbildschirm im Simulator verschluckt langes Drücken oder Tippen manchmal
+        var menuOpened = false
         var opened = false
         for _ in 0..<3 where !opened {
-            if scan.exists { scan.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+            if !scan.exists {
+                // Aus langem Drücken kann ein kurzes geworden sein, dann läuft die App schon
+                app.terminate()
+                XCUIDevice.shared.press(.home)
+                icon.press(forDuration: 1.5)
+            }
+            guard scan.waitForExistence(timeout: 20) else { continue }
+            if !menuOpened { snapshot("9 App-Symbol") }
+            menuOpened = true
+            scan.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             opened = app.wait(for: .runningForeground, timeout: 20)
         }
+        XCTAssertTrue(menuOpened, "„QR scannen“ fehlt:\n\(springboard.debugDescription)")
         let scanner = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'keine Kamera'")).firstMatch
         let scannerOpened = opened && scanner.waitForExistence(timeout: 60)
         snapshot("10 Vom App-Symbol geöffnet")
