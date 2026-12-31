@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
+      # Nacheinander: GitHub hat oft nur einen Mac frei und bricht wartende Jobs nach 15 Minuten ab
+      max-parallel: 1
       matrix:
         device: [iPhone, iPad]
     env:
@@ -77,7 +79,7 @@ jobs:
           probe() {
             xcodebuild test-without-building -project App.xcodeproj -scheme App \
               -destination "id=$SIM" -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/$1.xcresult" \
-              -testLanguage de -testRegion AT -only-testing:"AppUITests/KellerUITests/$1" || FAILED=1
+              -testLanguage de -testRegion AT -only-testing:"AppUITests/KellerUITests/$1" "${@:2}" || FAILED=1
           }
           probe testAnmeldenUndBuchen
           kill "$(cat "$WORK/pb.pid")"
@@ -89,7 +91,8 @@ jobs:
           probe testWiederVerbunden
           probe testScannerOhneKamera
           probe testErinnerungenEinschalten
-          probe testScannerVomAppSymbol
+          # Mehrmals, weil genau dieser Start einmal nicht geklappt hat
+          probe testScannerVomAppSymbol -test-iterations 4 -run-tests-until-failure
           probe testWidgetAussehen
           exit $FAILED
 
@@ -145,6 +148,8 @@ jobs:
           path: ${{ runner.temp }}/bilder
 
   geraet:
+    needs: simulator
+    if: "!cancelled()"
     # Für echte Geräte übersetzen, ohne Unterschrift. Die gibt es erst mit dem Apple-Entwicklerkonto.
     runs-on: macos-26
     timeout-minutes: 30
