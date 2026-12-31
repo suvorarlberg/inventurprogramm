@@ -90,9 +90,13 @@ final class KellerUITests: XCTestCase {
         XCTAssertTrue(scan.waitForExistence(timeout: 20), "„QR scannen“ fehlt:\n\(springboard.debugDescription)")
         snapshot("9 App-Symbol")
         scan.tap()
-        XCTAssertTrue(
-            app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'keine Kamera'")).firstMatch
-                .waitForExistence(timeout: 60), "Der Scanner öffnet sich nicht")
+        // Trennt „Tippen ging im Simulator daneben“ von „App offen, aber ohne Scanner“
+        let opened = app.wait(for: .runningForeground, timeout: 60)
+        let scanner = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'keine Kamera'")).firstMatch
+        let scannerOpened = opened && scanner.waitForExistence(timeout: 60)
+        snapshot("10 Vom App-Symbol geöffnet")
+        XCTAssertTrue(opened, "Die App hat sich nicht geöffnet:\n\(springboard.debugDescription)")
+        XCTAssertTrue(scannerOpened, "Der Scanner öffnet sich nicht:\n\(app.debugDescription)")
     }
 
     /// Zeichnet das Widget in seinen echten Größen, damit man es ansehen kann
