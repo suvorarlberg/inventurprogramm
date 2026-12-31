@@ -5,6 +5,7 @@ import logo from '../assets/logo.svg';
 import { AppSettings, MemberAccount } from '../types';
 import { LOGIN_EXAMPLE, OWN_PASSWORD_MIN_LENGTH, signIn } from '../utils/auth';
 import { Copyright } from './ui/Copyright';
+import { PrivacyLink } from './ui/PrivacyLink';
 import { APK_DOWNLOAD_URL, APK_FILE_NAME } from '../utils/pocketbaseSync';
 import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
@@ -179,6 +180,7 @@ export const MemberLoginView: React.FC<MemberLoginViewProps> = ({ settings, onLo
           <p>Zugangsdaten vergessen? Wende dich an die Admins.</p>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Copyright />
+            <PrivacyLink />
             {/* Vor der Anmeldung gilt, was zuletzt für Mitglieder eingestellt war */}
             {!isAndroidApp && settings.memberPermissions?.canDownloadApp && (
               <a

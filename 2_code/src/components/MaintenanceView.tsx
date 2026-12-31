@@ -3,6 +3,7 @@ import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
 import { Modal } from './ui/Modal';
 import { Copyright } from './ui/Copyright';
+import { PrivacyLink } from './ui/PrivacyLink';
 import logo from '../assets/logo.svg';
 import { loginServerAdmin } from '../utils/maintenance';
 
@@ -90,6 +91,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-[15px] text-muted sm:px-5">
         <Copyright />
+        <PrivacyLink />
         <Button variant="quiet" onClick={() => setShowAdminBypass(true)}>
           Admin-Zugang
         </Button>

@@ -26,6 +26,7 @@ import { PasswordChangeForm } from './components/PasswordChangeForm';
 import { AppUpdateNotice } from './components/AppUpdateNotice';
 import { Modal } from './components/ui/Modal';
 import { Copyright } from './components/ui/Copyright';
+import { PrivacyLink } from './components/ui/PrivacyLink';
 
 /**
  * Den Admin-Bereich lädt die App als eigenes Paket nach. Das hält den Start klein. Damit er auch im
@@ -321,6 +322,9 @@ export const App: React.FC = () => {
 
       <footer className="mx-auto max-w-5xl px-4 pb-6 text-center text-xs text-muted sm:px-6 no-print">
         <Copyright />
+        <span className="ml-1">
+          <PrivacyLink />
+        </span>
       </footer>
 
       {/* Eigenes Passwort ändern. Admin-Passwörter ändert der Superuser im Dashboard (wie in SiP). */}

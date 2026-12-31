@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Datenschutzerklärung – Inventurprogramm</title>
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <!--
+      Einzige Fassung der Datenschutzerklärung. Die App zeigt diese Seite in einem Fenster
+      (src/components/ui/PrivacyLink.tsx), im App Store ist sie direkt verlinkt.
+      Bei Änderungen das Datum unter „Stand“ anpassen.
+    -->
+    <script>
+      try {
+        // Gleicher Schlüssel wie src/utils/theme.ts. Dunkel ist Standard.
+        if (localStorage.getItem('keller_theme_v1') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch (e) {}
+      // Im Fenster der App stehen Titel und Schließen-Knopf schon außen herum
+      if (window.self !== window.top) document.documentElement.dataset.embedded = '';
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page: #232426;
+        --panel: #2b2c2f;
+        --line: #44464d;
+        --fg: #f4f2ed;
+        --muted: #b9b6af;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+        --page: #f5f4f0;
+        --panel: #ffffff;
+        --line: #d2cfc7;
+        --fg: #232426;
+        --muted: #5c5a55;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--fg);
+        font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+      }
+      main {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 1.5rem 1rem 3rem;
+      }
+      h1 {
+        font-size: 1.75rem;
+        line-height: 1.2;
+        margin: 1rem 0 0.25rem;
+      }
+      h2 {
+        font-size: 1.25rem;
+        line-height: 1.3;
+        margin: 2rem 0 0.5rem;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 3px;
+      }
+      .muted {
+        color: var(--muted);
+        margin-top: 0;
+      }
+      li {
+        margin: 0.4rem 0;
+      }
+      ul {
+        padding-left: 1.25rem;
+      }
+      table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        background: var(--panel);
+      }
+      th,
+      td {
+        width: 50%;
+        border: 1px solid var(--line);
+        padding: 0.5rem 0.75rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      [data-embedded] body {
+        background: var(--panel);
+      }
+      [data-embedded] main {
+        padding: 0 0.25rem 1rem;
+      }
+      [data-embedded] :is(h1, .back) {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="./">Zum Inventurprogramm</a>
+      <h1>Datenschutzerklärung</h1>
+      <p class="muted">Stand: 31. Dezember 2026</p>
+
+      <p>
+        Diese Erklärung gilt für das Inventurprogramm der Schülerunion Vorarlberg: die Webseite
+        keller.schuelerunion-vorarlberg.at, die Android-App und die App für iPhone, iPad und Mac. Mit dem Programm
+        verwalten wir, was in unserem Vereinskeller liegt und wer etwas entnimmt oder zurückbringt.
+      </p>
+      <p>Das Programm enthält keine Werbung und kein Tracking. Wir verkaufen keine Daten.</p>
+
+      <h2>1. Wer verantwortlich ist</h2>
+      <p>
+        Schülerunion Vorarlberg<br />
+        Wichnergasse 6, 6800 Feldkirch, Österreich<br />
+        ZVR-Zahl: 501836815<br />
+        E-Mail: <a href="mailto:vbg@schuelerunion.at">vbg@schuelerunion.at</a>
+      </p>
+      <p>An diese Adresse kannst du dich mit allen Fragen zum Datenschutz wenden.</p>
+
+      <h2>2. Welche Daten wir verarbeiten und wozu</h2>
+      <table>
+        <thead>
+          <tr><th>Daten</th><th>Wozu</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <strong>Konto:</strong> Name, Benutzername (vorname.nachname, intern als E-Mail-Adresse gespeichert),
+              Rolle, deine Rechte im Programm, ob das Konto gesperrt ist, Datum der Anlage
+            </td>
+            <td>Damit nur Berechtigte Zugang haben und jeder nur tun kann, was er darf</td>
+          </tr>
+          <tr>
+            <td><strong>Passwort:</strong> nur verschlüsselt als Prüfwert (Hash), nie im Klartext lesbar</td>
+            <td>Anmeldung</td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Code-Anmeldung (2FA), nur bei Admins:</strong> geheimer Schlüssel, Zahl der Fehlversuche
+            </td>
+            <td>Zusätzlicher Schutz der Admin-Konten</td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Buchungen:</strong> dein Name, Konto-Kennung, Zeitpunkt, Artikel und Menge, Event, Notiz, was
+              zurückgegeben wurde
+            </td>
+            <td>Nachvollziehen, wo die Sachen des Vereins sind und was fehlt</td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Kellerlisten:</strong> Name der Person, die sie angelegt hat, Zeitpunkt, Event, Artikel
+            </td>
+            <td>Veranstaltungen planen und Artikel reservieren</td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Anmeldungen:</strong> ein Kennwert, der aus Internetadresse (IP-Adresse) und Browser- oder
+              Gerätetyp berechnet wird
+            </td>
+            <td>Anmeldungen von neuen Geräten erkennen</td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Technische Protokolle:</strong> IP-Adresse, Browser- oder Gerätetyp, Zeitpunkt und aufgerufene
+              Adresse
+            </td>
+            <td>Fehler finden, Angriffe und das Durchprobieren von Passwörtern abwehren</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Dein Konto legt ein Admin an. Dein Name kommt also von dir oder von der Schülerunion Vorarlberg. Ohne Konto
+        kannst du das Programm nicht verwenden. Trage in Notizen und Eventnamen bitte nichts Privates über andere
+        Personen ein.
+      </p>
+      <p>
+        <strong>Rechtsgrundlage</strong> ist unser berechtigtes Interesse, das Eigentum des Vereins ordentlich zu
+        verwalten und das Programm sicher zu betreiben (Art. 6 Abs. 1 lit. f DSGVO). Ein Konto kann erkennen lassen,
+        dass du der Schülerunion nahestehst, und damit etwas über deine politische Einstellung verraten. Solche Daten
+        verarbeiten wir nur intern, für Mitglieder, ehemalige Mitglieder und Personen, die regelmäßig mit uns zu tun
+        haben (Art. 9 Abs. 2 lit. d DSGVO).
+      </p>
+      <p>Es gibt keine automatischen Entscheidungen über dich und kein Profiling.</p>
+
+      <h2>3. Was auf deinem Gerät gespeichert wird</h2>
+      <p>
+        Das Programm funktioniert auch im Keller ohne Empfang. Deshalb speichert es Bestand, Buchungen, Kellerlisten,
+        Namensliste und Einstellungen auf deinem Gerät, ebenso deine Anmeldung. Die Webseite und die Android-App nutzen
+        dafür den Speicher des Browsers, aber keine Cookies. Die Apple-App legt zusätzlich eine Zweitkopie an, damit
+        keine Buchung verloren geht. Dieser Speicher ist für die Funktion unbedingt erforderlich, daher brauchen wir
+        dafür keine Einwilligung (§ 165 Abs. 3 TKG 2021).
+      </p>
+      <p>
+        Beim Abmelden wird nur deine Anmeldung gelöscht. Die übrigen Daten bleiben auf dem Gerät, bis du die App oder im
+        Browser die Websitedaten löschst. Gleiche vorher ab, damit keine Buchung verloren geht. Sicherst du dein Gerät
+        bei Apple oder Google, können diese Daten in der Sicherung enthalten sein.
+      </p>
+
+      <h2>4. Wer die Daten bekommt</h2>
+      <ul>
+        <li>
+          <strong>Angemeldete Mitglieder:</strong> Namen, Buchungen und Kellerlisten werden auf die Geräte aller
+          angemeldeten Mitglieder übertragen. Was jemand davon sieht, hängt von seinen Rechten ab. Die Kontenliste sehen
+          nur Admins.
+        </li>
+        <li>
+          <strong>Server-Anbieter:</strong> Die Datenbank betreiben wir selbst auf einem gemieteten Server in Deutschland
+          bei der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Deutschland. Der Anbieter verarbeitet Daten
+          nur in unserem Auftrag (Art. 28 DSGVO).
+        </li>
+        <li>
+          <strong>GitHub:</strong> Die Webseite und die Installationsdatei für Android liegen bei GitHub Pages (GitHub,
+          Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, USA). Wenn du die Webseite oder die Android-App
+          öffnest,
+          <a
+            href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages"
+            target="_blank"
+            rel="noopener"
+            >speichert GitHub deine IP-Adresse aus Sicherheitsgründen</a
+          >. Konten und Buchungen liegen nicht dort. GitHub ist nach dem EU-US-Datenschutzrahmen zertifiziert, Näheres
+          steht in der
+          <a
+            href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+            target="_blank"
+            rel="noopener"
+            >Datenschutzerklärung von GitHub</a
+          >. Die Apple-App bringt ihre Dateien selbst mit und ruft diese Seite dafür nicht auf.
+        </li>
+        <li>
+          <strong>Apple:</strong> Lädst du die App aus dem App Store, verarbeitet Apple dabei Daten nach seinen eigenen
+          Datenschutzbestimmungen.
+        </li>
+      </ul>
+      <p>
+        Sonst geben wir keine Daten weiter, außer ein Gesetz verpflichtet uns dazu. Wer in unserem Auftrag Daten
+        verarbeitet, muss sie genauso schützen, wie es in dieser Erklärung steht.
+      </p>
+
+      <h2>5. Wie lange wir die Daten speichern</h2>
+      <table>
+        <thead>
+          <tr><th>Daten</th><th>Speicherdauer</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Konto</td>
+            <td>
+              Bis du nicht mehr mitarbeitest oder die Löschung verlangst, danach löschen wir es innerhalb von 30 Tagen
+            </td>
+          </tr>
+          <tr>
+            <td>Buchungen</td>
+            <td>
+              Erledigte Buchungen entfernen wir einmal im Jahr vom Server. Offene Entnahmen bleiben, bis alles zurück ist
+            </td>
+          </tr>
+          <tr><td>Archivdatei der entfernten Buchungen, bei den Admins</td><td>Höchstens 1 Jahr</td></tr>
+          <tr><td>Kellerlisten</td><td>Bis sie gelöscht werden, spätestens nach 1 Jahr</td></tr>
+          <tr><td>Technische Protokolle auf unserem Server</td><td>5 Tage</td></tr>
+          <tr><td>Sicherungskopien auf dem Server</td><td>Jede Nacht eine, die letzten 14 bleiben erhalten</td></tr>
+          <tr><td>Sicherungskopien außerhalb des Servers</td><td>Höchstens 3 Monate</td></tr>
+        </tbody>
+      </table>
+      <p>
+        Wird dein Konto gelöscht, bleibt dein Name in alten Buchungen und Kellerlisten stehen, bis diese entfernt werden.
+        Aus den Sicherungskopien verschwinden gelöschte Daten, sobald die Kopien ablaufen.
+      </p>
+
+      <h2>6. Berechtigungen auf deinem Gerät</h2>
+      <ul>
+        <li>
+          <strong>Kamera:</strong> nur für den QR-Scanner an den Regalen. Das Bild wird direkt auf dem Gerät ausgewertet,
+          nicht gespeichert und nicht übertragen.
+        </li>
+        <li>
+          <strong>Face ID oder Touch ID (nur Apple-App):</strong> nur wenn du die Sperre einschaltest. Die Prüfung macht
+          dein Gerät. Wir erfahren nur, ob sie geklappt hat, und bekommen keine Gesichts- oder Fingerdaten.
+        </li>
+        <li>
+          <strong>Mitteilungen (nur Apple-App):</strong> nur wenn du Erinnerungen einschaltest. Sie entstehen auf deinem
+          Gerät, ohne unseren Server.
+        </li>
+        <li>
+          <strong>Widget (nur Apple-App):</strong> zeigt knappe und verliehene Artikel, aber keine Personennamen.
+        </li>
+        <li><strong>Apps installieren (nur Android-App):</strong> nur für Updates des Inventurprogramms.</li>
+      </ul>
+      <p>
+        Jede Erlaubnis kannst du in den Einstellungen deines Geräts wieder entziehen. Das Programm funktioniert auch ohne
+        sie, den Stellplatz wählst du dann von Hand.
+      </p>
+
+      <h2>7. Wie wir die Daten schützen</h2>
+      <p>
+        Daten werden nur verschlüsselt übertragen (HTTPS). Ohne Anmeldung gibt der Server keine Konten, Artikel oder
+        Buchungen heraus. Die Zahl der Anmeldeversuche ist begrenzt.
+      </p>
+
+      <h2>8. Deine Rechte</h2>
+      <p>Du hast das Recht auf:</p>
+      <ul>
+        <li>Auskunft über deine Daten</li>
+        <li>Berichtigung falscher Daten</li>
+        <li>Löschung</li>
+        <li>Einschränkung der Verarbeitung</li>
+        <li>Datenübertragbarkeit, soweit die gesetzlichen Voraussetzungen vorliegen</li>
+      </ul>
+      <p>
+        <strong>Widerspruch:</strong> Weil wir uns auf unser berechtigtes Interesse stützen, kannst du der Verarbeitung aus
+        Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen.
+      </p>
+      <p>
+        Schreib uns dafür einfach an <a href="mailto:vbg@schuelerunion.at">vbg@schuelerunion.at</a>, auch wenn du dein
+        Konto löschen lassen willst. Wir antworten innerhalb eines Monats.
+      </p>
+      <p>
+        Glaubst du, dass wir deine Daten nicht richtig verarbeiten, kannst du dich bei der
+        <a href="https://dsb.gv.at/eingabe-an-die-dsb/beschwerde" target="_blank" rel="noopener">Datenschutzbehörde</a>
+        beschweren: Barichgasse 40-42, 1030 Wien, dsb@dsb.gv.at, +43 1 52 152-0.
+      </p>
+
+      <h2>9. Änderungen</h2>
+      <p>
+        Ändert sich das Programm, passen wir diese Erklärung an. Es gilt die Fassung mit dem oben angegebenen Stand.
+      </p>
+    </main>
+  </body>
+</html>

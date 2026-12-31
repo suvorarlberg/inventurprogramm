@@ -24,6 +24,17 @@ dem PocketBase-Server abgeglichen.
 - Was Mitglieder dürfen, stellt ein Admin unter Admin → Mitglieder → Rechte ein.
 - Ohne Anmeldung gibt der Server keine Daten heraus.
 
+## Datenschutzerklärung
+
+Der Text steht nur in `2_code/public/datenschutz.html` und ist ohne Anmeldung unter
+https://keller.schuelerunion-vorarlberg.at/datenschutz.html erreichbar. Diese Adresse gehört auch in App
+Store Connect. In der App öffnet sie der Knopf „Datenschutz“ unten auf jeder Seite. Speichert oder
+überträgt das Programm künftig andere Daten, muss der Text mit neuem Datum angepasst werden.
+
+Die Löschfristen darin hält das Programm nicht von selbst ein: Konten 30 Tage nach dem Ausscheiden
+löschen, einmal im Jahr das Logbuch abschließen, Archivdateien und Kellerlisten nach 1 Jahr löschen,
+Sicherungen außerhalb des Servers nach 3 Monaten.
+
 ## Lokal entwickeln
 
 Im Ordner `2_code`:

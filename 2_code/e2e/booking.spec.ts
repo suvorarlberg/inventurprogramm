@@ -411,3 +411,24 @@ test('Am kleinen Handy ist der erste Artikel ohne Scrollen zu sehen', async ({ p
   await expect(first).toBeInViewport({ ratio: 1 });
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/6.png` });
 });
+
+test('Datenschutzerklärung ist ohne Anmeldung, in der App und direkt erreichbar', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Datenschutz' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Datenschutzerklärung' });
+  const text = dialog.frameLocator('iframe');
+  await expect(text.getByRole('heading', { name: '1. Wer verantwortlich ist' })).toBeVisible();
+  // Titel und Link zurück stehen im Fenster schon außen herum
+  await expect(text.getByText('Zum Inventurprogramm')).toBeHidden();
+  await dialog.getByRole('button', { name: 'Fenster schließen' }).click();
+
+  await login(page, MEMBER.email, MEMBER.password);
+  await expect(syncState(page, 'synchronisiert')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Datenschutz' })).toBeVisible();
+
+  await page.goto('/datenschutz.html');
+  await expect(page.getByRole('heading', { name: 'Datenschutzerklärung' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Zum Inventurprogramm' })).toBeVisible();
+});

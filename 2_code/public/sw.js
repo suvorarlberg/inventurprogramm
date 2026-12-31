@@ -1,5 +1,11 @@
-const CACHE_NAME = 'vereinskeller-cache-v7';
-const ASSETS_TO_CACHE = ['./', './index.html', './icon.svg', './manifest.webmanifest'];
+const CACHE_NAME = 'vereinskeller-cache-v8';
+const ASSETS_TO_CACHE = [
+  './',
+  './index.html',
+  './datenschutz.html',
+  './icon.svg',
+  './manifest.webmanifest',
+];
 /** So lange wartet der Start bei schwachem Empfang auf die neue Seite, dann kommt die gespeicherte */
 const NETWORK_TIMEOUT_MS = 2500;
 
