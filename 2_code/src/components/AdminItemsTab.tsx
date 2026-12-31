@@ -19,6 +19,7 @@ import {
 import type { AdminState } from './AdminView.state';
 import { ItemEditorModal } from './ItemEditor';
 import { Button } from './ui/Button';
+import { SearchInput } from './ui/SearchInput';
 
 /** Admin-Bereich „items“, aus AdminView.tsx herausgelöst. */
 export const AdminItemsTab: React.FC<{ s: AdminState }> = ({ s }) => {
@@ -29,7 +30,6 @@ export const AdminItemsTab: React.FC<{ s: AdminState }> = ({ s }) => {
     items,
     onDeleteItem,
     setAdminItemFilter,
-    setAdminItemSearch,
     setAdminQuickSpotItem,
     setAdminSubItemsParent,
     setCloningItem,
@@ -113,22 +113,18 @@ export const AdminItemsTab: React.FC<{ s: AdminState }> = ({ s }) => {
 
         {/* Schnelle Artikelsuche */}
         <div className="relative">
-          <input
-            type="text"
-            value={adminItemSearch}
-            onChange={(e) => setAdminItemSearch(e.target.value)}
+          <SearchInput
+            key={adminItemSearch.revision}
+            initialText={adminItemSearch.query}
+            onType={adminItemSearch.type}
             placeholder="Suchen nach Name, Stellplatz, Suchbegriff oder Ablaufdatum"
             className="w-full pl-3 pr-8 py-2 rounded-lg bg-page border border-control text-sm text-fg placeholder-muted focus:outline-none focus:border-fg"
+            clearButton={{
+              className:
+                'absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted hover:text-fg',
+              content: '✕',
+            }}
           />
-          {adminItemSearch && (
-            <button
-              type="button"
-              onClick={() => setAdminItemSearch('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted hover:text-fg"
-            >
-              ✕
-            </button>
-          )}
         </div>
 
         <div className="space-y-2">
@@ -140,8 +136,8 @@ export const AdminItemsTab: React.FC<{ s: AdminState }> = ({ s }) => {
               if (adminItemFilter === 'warning' && getExpiryStatus(item.expiryDate) !== 'warning') {
                 return false;
               }
-              if (adminItemSearch.trim()) {
-                const q = adminItemSearch.toLowerCase();
+              if (adminItemSearch.query.trim()) {
+                const q = adminItemSearch.query.toLowerCase();
                 const matchName = item.name.toLowerCase().includes(q);
                 const matchLoc = (item.location || '').toLowerCase().includes(q);
                 const matchAlias = item.aliases.some((a) => a.toLowerCase().includes(q));

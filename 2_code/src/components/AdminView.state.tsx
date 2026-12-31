@@ -1,3 +1,4 @@
+import { useDelayedSearch } from '../hooks/useDelayedSearch';
 import React, { useState, useEffect } from 'react';
 import {
   AppSettings,
@@ -126,7 +127,7 @@ export function useAdminState(props: AdminViewProps) {
   // Das Artikel-Formular öffnet sich als Fenster, erst auf Klick
   const [itemFormOpen, setItemFormOpen] = useState(false);
   const [adminItemFilter, setAdminItemFilter] = useState<'all' | 'expired' | 'warning'>('all');
-  const [adminItemSearch, setAdminItemSearch] = useState('');
+  const adminItemSearch = useDelayedSearch();
   // State für Einstellungen
   const [settingsForm, setSettingsForm] = useState<AppSettings>(settings);
   const [copiedSql, setCopiedSql] = useState(false);
@@ -383,7 +384,6 @@ export function useAdminState(props: AdminViewProps) {
     adminItemFilter,
     setAdminItemFilter,
     adminItemSearch,
-    setAdminItemSearch,
     settingsForm,
     setSettingsForm,
     copiedSql,
