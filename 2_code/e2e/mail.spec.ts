@@ -105,7 +105,7 @@ test('Admin lädt ein, Mitglied legt sein Passwort fest und setzt es später zur
   await expect(other.getByText('Dieser Link gilt nicht mehr')).toBeVisible();
 });
 
-test('Admin bestätigt die Adresse eines bestehenden Mitglieds', async ({ page }) => {
+test('Admin bestätigt die Adresse eines bestehenden Mitglieds', async ({ page, browser }) => {
   await page.goto('/');
   await fillLogin(page, ADMIN.email, ADMIN.password);
   await page.getByRole('button', { name: 'Admin', exact: true }).click();
@@ -114,13 +114,19 @@ test('Admin bestätigt die Adresse eines bestehenden Mitglieds', async ({ page }
   const dialog = page.getByRole('dialog');
   const input = dialog.getByRole('textbox', { name: /Alt/ });
   await input.fill('privat@gmail.com');
-  await dialog.getByRole('button', { name: /^(Für 1 s|S)peichern und E-Mail senden$/ }).click();
+  await dialog.getByRole('button', { name: /^(Für 1 bestätigen|Speichern)$/ }).click();
   await expect(dialog.getByRole('alert')).toContainText('Vereinsadresse');
   await input.fill('alt.mitglied@schuelerunion.at');
   await shot(page, 'adressen');
-  await dialog.getByRole('button', { name: /^(Für 1 s|S)peichern und E-Mail senden$/ }).click();
-  await expect(dialog.getByText('Gespeichert, E-Mail gesendet')).toBeVisible();
+  await dialog.getByRole('button', { name: /^(Für 1 bestätigen|Speichern)$/ }).click();
+  await expect(dialog.getByText('Gespeichert', { exact: true })).toBeVisible();
+  // Dabei geht keine E-Mail hinaus, „Passwort vergessen“ geht aber ab jetzt
+  const other = await (await browser.newContext({ baseURL: 'http://localhost:5174' })).newPage();
+  await other.goto('/');
+  await other.getByRole('button', { name: 'Passwort vergessen?' }).click();
+  await other.getByLabel('E-Mail-Adresse').fill('alt.mitglied@schuelerunion.at');
+  await other.getByRole('button', { name: 'Link senden' }).click();
   const mail = await box.next();
   expect(mail.to).toEqual(['alt.mitglied@schuelerunion.at']);
-  expect(mail.text).toContain('Dein bisheriges Passwort bleibt gültig');
+  expect(mail.text).toContain('Zurücksetzen des Passworts');
 });

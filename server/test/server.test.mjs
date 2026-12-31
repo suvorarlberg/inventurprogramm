@@ -601,6 +601,7 @@ test(
       const set = await confirm(token, "mia-eigenes-pw");
       assert.equal(set.status, 204, JSON.stringify(set.data));
       assert.equal((await login("mia.neu@example.test", "mia-eigenes-pw")).status, 200);
+      assert.equal((await invite([member.id])).data.results[0].reason, "has_password");
       // Der Link gilt nur einmal
       assert.equal((await confirm(token, "noch-ein-passwort")).status, 400);
 

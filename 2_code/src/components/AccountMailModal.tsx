@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { AppSettings, MemberAccount } from '../types';
-import { clubMailProblem, sendInvites, setAccountEmail } from '../utils/accountMail';
+import { clubMailProblem, setAccountEmail } from '../utils/accountMail';
 import { describeAccountError } from '../utils/auth';
 import { Button } from './ui/Button';
 import { fieldClass, Notice } from './ui/Field';
 import { Modal } from './ui/Modal';
 
 /**
- * Echte E-Mail-Adressen eintragen, für ein Mitglied oder viele. Wer angehakt ist, bekommt danach die
- * E-Mail mit dem Link. Vorgeschlagen wird die bisherige Adresse, bestätigen muss sie ein Mensch.
+ * Echte E-Mail-Adressen bestätigen, für ein Mitglied oder viele. Dabei geht keine E-Mail hinaus.
+ * Vorgeschlagen wird die bisherige Adresse, bestätigen muss sie ein Mensch.
  */
 export const AccountMailModal: React.FC<{
   settings: AppSettings;
@@ -59,13 +59,7 @@ export const AccountMailModal: React.FC<{
         problems.set(m.id, describeAccountError(err));
       }
     }
-    if (saved.length > 0) {
-      const failed = await sendInvites(settings, saved);
-      for (const [id, reason] of failed) {
-        problems.set(id, `Adresse gespeichert, aber keine E-Mail gesendet: ${reason}`);
-      }
-      setDone((prev) => new Set([...prev, ...saved.filter((id) => !failed.has(id))]));
-    }
+    setDone((prev) => new Set([...prev, ...saved]));
     setErrors(new Map(problems));
     setBusy(false);
     await onSaved();
@@ -79,9 +73,17 @@ export const AccountMailModal: React.FC<{
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p className="text-[15px] text-muted">
-          Prüfe, ob es das Postfach wirklich gibt. Die Person meldet sich danach mit dieser Adresse
-          an und bekommt einen Link, um ihr Passwort festzulegen. Ein eigenes Passwort gilt weiter.
+          Prüfe, ob es das Postfach wirklich gibt. Danach kann die Person ihr Passwort selbst
+          zurücksetzen. Es geht jetzt keine E-Mail hinaus, und das bisherige Passwort gilt weiter.
+          Änderst du eine Adresse, sag der Person Bescheid: Sie meldet sich ab dann damit an.
         </p>
+        {members.length > 1 && (
+          <div>
+            <Button disabled={busy} onClick={() => setChosen(new Set(members.map((m) => m.id)))}>
+              Alle auswählen
+            </Button>
+          </div>
+        )}
         <ul className="rounded-lg border border-line">
           {members.map((m) => (
             <li
@@ -115,9 +117,7 @@ export const AccountMailModal: React.FC<{
                 }}
                 className={fieldClass}
               />
-              {done.has(m.id) && (
-                <p className="text-[15px] text-ok">Gespeichert, E-Mail gesendet</p>
-              )}
+              {done.has(m.id) && <p className="text-[15px] text-ok">Gespeichert</p>}
               {errors.has(m.id) && <Notice tone="no">{errors.get(m.id)}</Notice>}
             </li>
           ))}
@@ -125,9 +125,7 @@ export const AccountMailModal: React.FC<{
         <div className="flex flex-wrap justify-end gap-2">
           <Button onClick={onClose}>{done.size > 0 ? 'Fertig' : 'Abbrechen'}</Button>
           <Button type="submit" variant="primary" disabled={targets.length === 0} isLoading={busy}>
-            {members.length === 1
-              ? 'Speichern und E-Mail senden'
-              : `Für ${targets.length} speichern und E-Mail senden`}
+            {members.length === 1 ? 'Speichern' : `Für ${targets.length} bestätigen`}
           </Button>
         </div>
       </form>

@@ -34,18 +34,13 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;");
 }
 
-/** E-Mail mit dem Link zum Festlegen des Passworts. isNew: Die Person hat noch kein eigenes Passwort. */
-function inviteMail(account, token, isNew) {
-  const intro = isNew
-    ? "für dich wurde ein Benutzerkonto im Inventurprogramm der Schülerunion Vorarlberg eingerichtet. Bitte lege über den folgenden Link dein persönliches Passwort fest."
-    : "die Anmeldung im Inventurprogramm der Schülerunion Vorarlberg erfolgt ab sofort mit deiner Vereinsadresse. Dein bisheriges Passwort bleibt gültig. Falls du es nicht mehr kennst, kannst du über den folgenden Link ein neues festlegen.";
+/** Einladung mit dem Link zum Festlegen des Passworts */
+function inviteMail(account, token) {
   return {
-    subject: isNew
-      ? "Dein Benutzerkonto im Inventurprogramm"
-      : "Änderung deiner Anmeldung im Inventurprogramm",
+    subject: "Dein Benutzerkonto im Inventurprogramm",
     html:
       `<p>Hallo ${escapeHtml(account.name)},</p>` +
-      `<p>${intro}</p>` +
+      "<p>für dich wurde ein Benutzerkonto im Inventurprogramm der Schülerunion Vorarlberg eingerichtet. Bitte lege über den folgenden Link dein persönliches Passwort fest.</p>" +
       `<p>Benutzername: <strong>${escapeHtml(account.email)}</strong></p>` +
       `<p><a class="btn" href="${APP_LINK}${token}" target="_blank" rel="noopener">Passwort festlegen</a></p>` +
       `<p>Der Link ist ${INVITE_DAYS} Tage gültig und kann einmal verwendet werden.</p>` +

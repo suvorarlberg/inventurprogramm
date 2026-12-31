@@ -42,7 +42,9 @@ routerAdd(
         isDisabled: user.getBool("isDisabled"),
         realEmail: user.getBool("realEmail"),
       };
-      const reason = mail.mailBlockedReason(account);
+      // Wer schon ein eigenes Passwort hat, nimmt „Passwort vergessen“
+      const reason =
+        mail.mailBlockedReason(account) || (user.getBool("mustChangePassword") ? "" : "has_password");
       if (reason) {
         results.push({ id: id, sent: false, reason: reason });
         continue;
@@ -55,7 +57,7 @@ routerAdd(
           user.tokenKey() + collection.passwordResetToken.secret,
           mail.INVITE_DAYS * 24 * 60 * 60,
         );
-        const content = mail.inviteMail(account, token, user.getBool("mustChangePassword"));
+        const content = mail.inviteMail(account, token);
         $app.newMailClient().send(
           new MailerMessage({
             from: { name: settings.meta.senderName, address: settings.meta.senderAddress },

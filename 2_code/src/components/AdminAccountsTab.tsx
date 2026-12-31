@@ -300,7 +300,7 @@ export const AdminAccountsTab: React.FC<{ s: AdminState }> = ({ s }) => {
                         void run(async () => {
                           const failed = await sendInvites(settings, [account.id]);
                           if (failed.size > 0) throw new Error([...failed.values()][0]);
-                        }, `Link an ${account.username} gesendet.`)
+                        }, `Einladung an ${account.username} gesendet.`)
                     : undefined
                 }
                 onToggleDisabled={async () => {
