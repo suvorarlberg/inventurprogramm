@@ -48,7 +48,7 @@ function inviteMail(account, token, isNew) {
       `<p>${intro}</p>` +
       `<p>Benutzername: <strong>${escapeHtml(account.email)}</strong></p>` +
       `<p><a class="btn" href="${APP_LINK}${token}" target="_blank" rel="noopener">Passwort festlegen</a></p>` +
-      `<p>Der Link ist ${INVITE_DAYS} Tage gültig und kann einmal verwendet werden. Nach Ablauf kannst du auf der Anmeldeseite unter „Passwort vergessen?“ einen neuen anfordern.</p>` +
+      `<p>Der Link ist ${INVITE_DAYS} Tage gültig und kann einmal verwendet werden.</p>` +
       '<p>Bei Fragen wende dich bitte an <a href="mailto:it.vorarlberg@schuelerunion.at">it.vorarlberg@schuelerunion.at</a>.</p>' +
       "<p>Freundliche Grüße<br>Schülerunion Vorarlberg</p>",
   };
