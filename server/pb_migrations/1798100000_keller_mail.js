@@ -12,21 +12,23 @@ migrate(
     if (!users.fields.getByName("realEmail")) {
       users.fields.add(new BoolField({ name: "realEmail" }));
     }
-    users.resetPasswordTemplate.subject = "Neues Passwort für das Inventurprogramm";
+    users.resetPasswordTemplate.subject = "Passwort für das Inventurprogramm zurücksetzen";
     users.resetPasswordTemplate.body =
       "<p>Hallo,</p>" +
-      "<p>für dein Konto im Inventurprogramm wurde ein neues Passwort angefordert. Lege es über den Knopf fest.</p>" +
-      '<p><a class="btn" href="https://keller.schuelerunion-vorarlberg.at/#passwort={TOKEN}" target="_blank" rel="noopener">Passwort festlegen</a></p>' +
-      "<p>Der Link gilt 30 Minuten. Hast du das nicht angefordert, kannst du diese E-Mail ignorieren. Dein Passwort bleibt dann gleich.</p>" +
-      "<p>Schülerunion Vorarlberg</p>";
+      "<p>für dein Benutzerkonto im Inventurprogramm der Schülerunion Vorarlberg wurde das Zurücksetzen des Passworts angefordert. Über den folgenden Link kannst du ein neues Passwort festlegen.</p>" +
+      '<p><a class="btn" href="https://keller.schuelerunion-vorarlberg.at/#passwort={TOKEN}" target="_blank" rel="noopener">Neues Passwort festlegen</a></p>' +
+      "<p>Der Link ist 30 Minuten gültig und kann einmal verwendet werden. Falls du diese Anforderung nicht gestellt hast, ist nichts weiter zu tun. Dein bisheriges Passwort bleibt gültig.</p>" +
+      '<p>Bei Fragen wende dich bitte an <a href="mailto:it.vorarlberg@schuelerunion.at">it.vorarlberg@schuelerunion.at</a>.</p>' +
+      "<p>Freundliche Grüße<br>Schülerunion Vorarlberg</p>";
     users.passwordResetToken.duration = 30 * 60;
-    users.authAlert.emailTemplate.subject = "Neue Anmeldung im Inventurprogramm";
+    users.authAlert.emailTemplate.subject = "Neue Anmeldung in deinem Benutzerkonto";
     users.authAlert.emailTemplate.body =
       "<p>Hallo,</p>" +
-      "<p>bei deinem Konto im Inventurprogramm gab es eine Anmeldung von einem neuen Gerät oder Ort:</p>" +
+      "<p>in deinem Benutzerkonto im Inventurprogramm der Schülerunion Vorarlberg wurde eine Anmeldung von einem neuen Gerät oder Standort festgestellt:</p>" +
       "<p><em>{ALERT_INFO}</em></p>" +
-      "<p>Warst du das, musst du nichts tun. Wenn nicht, ändere gleich dein Passwort und sag den Admins Bescheid.</p>" +
-      "<p>Schülerunion Vorarlberg</p>";
+      "<p>Falls du dich selbst angemeldet hast, ist nichts weiter zu tun. Andernfalls ändere bitte umgehend dein Passwort und informiere die Administration.</p>" +
+      '<p>Bei Fragen wende dich bitte an <a href="mailto:it.vorarlberg@schuelerunion.at">it.vorarlberg@schuelerunion.at</a>.</p>' +
+      "<p>Freundliche Grüße<br>Schülerunion Vorarlberg</p>";
     app.save(users);
 
     const settings = app.settings();
