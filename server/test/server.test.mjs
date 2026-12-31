@@ -591,7 +591,7 @@ test(
       ]);
       const invitation = await box.next();
       assert.deepEqual(invitation.to, ["mia.neu@example.test"]);
-      assert.match(invitation.text, /Lege über den Knopf dein Passwort fest/);
+      assert.match(invitation.text, /dein persönliches Passwort fest/);
       const token = tokenOf(invitation);
       const { exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
       assert.ok(Math.abs((exp - Date.now() / 1000) / 86400 - 7) < 0.1);
@@ -607,7 +607,7 @@ test(
       // Passwort vergessen
       assert.equal((await forgot("mia.neu@example.test")).status, 204);
       const reset = await box.next();
-      assert.match(reset.text, /Der Link gilt 30 Minuten/);
+      assert.match(reset.text, /Der Link ist 30 Minuten gültig/);
 
       // Ein gesperrtes Konto kommt auch mit einem gültigen Link nicht hinein
       const disable = (isDisabled) =>

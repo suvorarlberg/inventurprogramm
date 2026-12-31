@@ -122,5 +122,5 @@ test('Admin bestätigt die Adresse eines bestehenden Mitglieds', async ({ page }
   await expect(dialog.getByText('Gespeichert, E-Mail gesendet')).toBeVisible();
   const mail = await box.next();
   expect(mail.to).toEqual(['alt.mitglied@schuelerunion.at']);
-  expect(mail.text).toContain('Dein bisheriges Passwort gilt weiter');
+  expect(mail.text).toContain('Dein bisheriges Passwort bleibt gültig');
 });
