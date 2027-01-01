@@ -387,17 +387,6 @@ export function buildCredentialsText(
   ].join('\n');
 }
 
-export function downloadText(filename: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
 /** Namen aus der bisherigen Namensliste, für die es in PocketBase noch kein Konto gibt */
 export function findNamesWithoutAccount(
   names: string[],
